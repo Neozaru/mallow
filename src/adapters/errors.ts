@@ -1,0 +1,71 @@
+import { isAxiosError } from 'axios'
+
+/**
+ * - endpoint_gone: the source no longer exists (404/410, redirected away, DNS failure, no contract code).
+ * - schema_changed: the source answers but not in the shape we read (GraphQL validation, missing fields).
+ * - transient: timeout, rate limit, 5xx, network blip. Retry later.
+ * - unexpected: anything else (usually a bug in the adapter).
+ */
+export type AdapterErrorKind = 'endpoint_gone' | 'schema_changed' | 'transient' | 'unexpected'
+
+export class AdapterError extends Error {
+  readonly kind: AdapterErrorKind
+  readonly source?: string
+
+  constructor(kind: AdapterErrorKind, message: string, options: { source?: string; cause?: unknown } = {}) {
+    super(message, { cause: options.cause })
+    this.name = 'AdapterError'
+    this.kind = kind
+    this.source = options.source
+  }
+}
+
+export function kindFromHttpStatus(status: number): AdapterErrorKind {
+  if (status === 404 || status === 410 || status === 401 || status === 403) return 'endpoint_gone'
+  if (status === 408 || status === 429 || status >= 500) return 'transient'
+  if (status >= 300 && status < 400) return 'endpoint_gone'
+  return 'schema_changed' // other 4xx: the API rejects the request we send
+}
+
+/** Throw schema_changed when a field the adapter reads is missing or has the wrong type. */
+export function assertShape(condition: unknown, message: string, source?: string): asserts condition {
+  if (!condition) {
+    throw new AdapterError('schema_changed', message, { source })
+  }
+}
+
+const TRANSIENT_CODES = ['TIMEOUT', 'SERVER_ERROR', 'NETWORK_ERROR', 'ECONNRESET', 'ETIMEDOUT', 'ECONNREFUSED', 'UND_ERR_CONNECT_TIMEOUT']
+
+/** Turn anything an adapter throws (viem, ethers, axios, fetch…) into an AdapterError. */
+export function toAdapterError(error: unknown, source?: string): AdapterError {
+  if (error instanceof AdapterError) return error
+  const e = error as { name?: string; code?: string; message?: string; shortMessage?: string; status?: number; cause?: { code?: string } }
+  const message = e?.shortMessage || e?.message || String(error)
+
+  if (isAxiosError(error)) {
+    if (error.response) return new AdapterError(kindFromHttpStatus(error.response.status), message, { source, cause: error })
+    if (error.code === 'ENOTFOUND') return new AdapterError('endpoint_gone', message, { source, cause: error })
+    return new AdapterError('transient', message, { source, cause: error })
+  }
+  // viem
+  if (e?.name === 'ContractFunctionZeroDataError' || /returned no data \("0x"\)/.test(message)) {
+    return new AdapterError('endpoint_gone', message, { source, cause: error })
+  }
+  if (e?.name === 'AbiDecodingZeroDataError' || e?.name === 'ContractFunctionRevertedError') {
+    return new AdapterError('schema_changed', message, { source, cause: error })
+  }
+  if (['HttpRequestError', 'TimeoutError', 'RpcRequestError', 'LimitExceededRpcError', 'InternalRpcError'].includes(e?.name || '')) {
+    return new AdapterError('transient', message, { source, cause: error })
+  }
+  // ethers v5 / node
+  if (e?.code === 'CALL_EXCEPTION') return new AdapterError('endpoint_gone', message, { source, cause: error })
+  if (TRANSIENT_CODES.includes(e?.code || '') || TRANSIENT_CODES.includes(e?.cause?.code || '')) {
+    return new AdapterError('transient', message, { source, cause: error })
+  }
+  if (e?.cause?.code === 'ENOTFOUND') return new AdapterError('endpoint_gone', message, { source, cause: error })
+  if (e?.name === 'TypeError' && /Cannot read properties of (undefined|null)/.test(message)) {
+    // The adapter read a field that is not there anymore.
+    return new AdapterError('schema_changed', message, { source, cause: error })
+  }
+  return new AdapterError('unexpected', message, { source, cause: error })
+}

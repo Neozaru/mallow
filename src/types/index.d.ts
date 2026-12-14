@@ -21,7 +21,8 @@ type YieldOpportunityOnChain = YieldOpportunityBase & {
   poolAddress: EvmAddressInternal; // Often same as poolTokenAddress - but not always
   platform: Protocol;
   chainId: number;
-  rateToPrincipal?: number; // Optional: When the LP token is non-rebasing
+  rateToPrincipal?: number; // Underlying per 1 whole pool token (float). See src/adapters/types.ts
+  poolTokenDecimals?: number; // decimals() of poolTokenAddress (always set by adapters)
   convertPrincipalToLP?: (principal: bigint) => bigint; // Hack.
   risk?: RiskValue;
   expiry?: Date;

@@ -18,8 +18,12 @@ export function useSSRBalances(accountAddresses: Address[]): LoadableData<YieldP
   const { data: ssrData, isLoading: isLoadingSSRData } = useSSRData()
 
   return useMemo(() => {
-    if (isLoadingBalances || isLoadingSSRData || !ssrData || !sUSDSBalances) {
+    if (isLoadingBalances || isLoadingSSRData || !sUSDSBalances) {
       return { isLoading: true, data: [] }
+    }
+    if (!ssrData) {
+      // SSR source failed: don't block the dashboard.
+      return { isLoading: false, data: [] }
     }
     const balances = sUSDSBalances.flatMap(shareBalanceData => {
       const { accountAddress, balance, chainId, tokenAddress } = shareBalanceData

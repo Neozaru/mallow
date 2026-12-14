@@ -1,0 +1,66 @@
+# mallow — project rules for agents
+
+mallow.money tracks stablecoin / DeFi yield opportunities and positions (Explore + Dashboard).
+The repo folder is `stabledancer` (old name): don't rename anything.
+
+## Hard rules
+
+- **Read-only.** No private keys, no signing, no transactions, no money movement. Adapters only read
+  public APIs and call `view` functions. Never touch the swap/zap write paths (`useSwap*`,
+  `useApproveSwap`, `useWriteContract*`, `mallowManager` / `mallowBridgeHandler` ABIs).
+- **Front-end architecture stays.** Fetching and contract reads run in the browser. `src/pages/api/*`
+  is an intermediate server (CORS proxies + 2 small data routes). Don't move logic to a back-end
+  and don't add server-side execution.
+- **No secrets in the repo.** RPC URLs come from env (`.env.local`, see `.env.example`). Exchange API
+  keys live in the user's browser only.
+- **No new dependency** without a reason written in an ADR (`docs/decisions/`).
+- **Never merge, never push to `main`.** Work on a branch, open a PR, the owner reviews.
+  PRs are opened by the `mallow-agent` GitHub App, never under the owner's identity.
+- When unsure what a number means (APY? APR? USD or token amount?), **ask neozaru**; don't guess.
+- Don't touch uncommitted changes you didn't make (e.g. work in progress in `src/lib/getKrakenBalances.ts`).
+- Exchanges (Binance, Coinbase, Kraken, Bitstamp) are out of scope of the adapter interface for now.
+
+## Commands
+
+npm is the package manager (`Dockerfile` uses `npm ci`). Leave `yarn.lock` alone.
+
+| Command | What |
+|---|---|
+| `npm run test:adapters` | Live contract test of every protocol adapter + per-adapter report (`adapter-report.json`) |
+| `npx tsc --noEmit -p .` | Type check |
+| `npm run lint` | ESLint |
+| `npm run build` | Next.js production build (also type checks + lints) |
+| `npm run dev` | Dev server |
+
+`npm run test:adapters` hits real endpoints and the RPC URLs from `.env.local` (chains without an RPC
+URL fall back to the chain's public RPC). Exit code ≠ 0 if any adapter is broken.
+Report categories: `pass`, `endpoint_gone`, `schema_changed`, `wrong_data`, `inconclusive`
+(timeouts / rate limits; doesn't fail the run).
+
+## Protocol adapters
+
+Design: `docs/decisions/0001-adapter-interface.md`. How-to: `.claude/skills/protocol-adapter/SKILL.md`.
+
+- One adapter per protocol in `src/adapters/<id>/index.ts`, registered in `src/adapters/registry.ts`,
+  typed by `ProtocolAdapter` in `src/adapters/types.ts`.
+- Adapters are plain async functions. They must not import React, wagmi hooks, `next`, `localStorage`
+  or `@/wagmiconfig`. They use only `ctx.fetchJson`, `ctx.getClient(chainId)` and `ctx.deps`.
+- UI hooks (`src/hooks/use*Opportunities.ts`) are thin wrappers around `useAdapterOpportunities(id)`.
+  Components don't change when an adapter changes.
+
+### Units and conventions (enforced by the contract test)
+
+| Field | Convention |
+|---|---|
+| `apy` | Decimal fraction, **compounded APY**: `0.05` = 5 %. Convert APR with `aprToApy` / `rayAprToApy` (`src/adapters/units.ts`). Never percent. |
+| `rateToPrincipal` | Float: underlying per **1 whole** pool token. `1` for rebasing tokens (aTokens). |
+| `poolTokenDecimals` | Decimals to format a raw `balanceOf(poolTokenAddress)` with, so `formatUnits(balance, poolTokenDecimals) × rateToPrincipal` = underlying. From the source or a `decimals()` read, **never guessed from the symbol**. |
+| Raw amounts | `bigint` base units. Human amounts are `number`, only via `formatUnits(x, explicitDecimals)`. |
+| `id` | Unique and **stable** (ids appear in swap URLs). Don't change an existing adapter's ids. |
+| `platform` | Equals `adapter.protocol`. |
+| `risk` | Never set by adapters (applied from `mallow.config` by the hook). |
+| Errors | Throw (`AdapterError` / `assertShape`) when the main source fails; never return a silent `[]`. Per-chain failures go to `partialFailures` (`perChain` helper). |
+
+### Known broken
+
+Run `npm run test:adapters` for the live status. At step 1: `morpho` (`schema_changed`, GraphQL field `id` removed).
