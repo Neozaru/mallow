@@ -1,7 +1,9 @@
 import { useMemo } from 'react';
-import { useReadContracts, UseReadContractsParameters } from 'wagmi';
-import { Address, ContractFunctionParameters, erc20Abi } from 'viem';
+import { useQuery } from '@tanstack/react-query';
+import { Address } from 'viem';
 import getSupportedChainIds from '@/utils/getSupportedChainIds';
+import { apiRequest } from '@/lib/apiClient';
+import type { BalanceEntry } from '@/pages/api/balances';
 
 type TokenBalance = {
   tokenAddress: Address;
@@ -10,50 +12,34 @@ type TokenBalance = {
   balance: bigint;
 }
 const supportedChainIds = getSupportedChainIds()
-const initialContractReadCalls = { batchSize: 512, contracts: [] }
 export function useTokenBalances(accountAddresses: Address[], tokenConfigs: TokenConfig[]): LoadableData<TokenBalance[]> {
-  
+
   // Ensures that we only attempt to fetch balances for tokens on supported chains, which prevents errors from unsupported chains and also reduces the number of calls we need to make.
   const filteredTokenConfigs = useMemo(() => {
     return tokenConfigs.filter(tc => supportedChainIds.includes(tc.chainId))
   }, [tokenConfigs]);
 
-  const contractReadCalls = useMemo<UseReadContractsParameters>(() => {
-    if (!accountAddresses || !filteredTokenConfigs) {
-      return initialContractReadCalls
-    }
-    const calls: ContractFunctionParameters[] = accountAddresses.flatMap(accountAddress => {
-      return filteredTokenConfigs.map(({ address, chainId }) => ({
-        address,
-        abi: erc20Abi,
-        functionName: 'balanceOf',
-        args: [accountAddress],
-        chainId
-      }))
-    })
-    return {
-      batchSize: 512, // 1024 default value fails with Alchemy when tracking too many addresses
-      contracts: calls
-    }
-  }, [accountAddresses, filteredTokenConfigs])
+  const hasCalls = !!accountAddresses?.length && !!filteredTokenConfigs.length
 
-  const { data, error, isLoading: isReadContractLoading, isFetching: isReadContractFetching, refetch } = useReadContracts<ContractCallBigIntResult[]>(contractReadCalls);
+  // Balances are read by the server (POST /api/balances): the browser has no RPC access.
+  const { data, error, isLoading: isQueryLoading, isFetching, refetch } = useQuery({
+    queryKey: ['balances', accountAddresses, filteredTokenConfigs],
+    queryFn: () => apiRequest<{ balances: BalanceEntry[] }>('/api/balances', {
+      accounts: accountAddresses,
+      tokens: filteredTokenConfigs.map(({ address, chainId }) => ({ address, chainId })),
+    }),
+    enabled: hasCalls,
+  })
   return useMemo(() => {
-    if (!contractReadCalls.contracts || isReadContractLoading) {
+    if (isQueryLoading) {
       return { isLoading: true, data: [], error }
     }
-    const balances = data?.map((data, i) => {
-      const contractCallConfig = contractReadCalls.contracts![i]
-      const { chainId, address, args } = contractCallConfig
-      const balance = data.status === 'success' ? data.result : BigInt(0)
-      const accountAddress: Address = args![0] as Address // We know this is set because we set it ourselves earlier in the lifecycle
-      return {
-        balance,
-        tokenAddress: address!,
-        accountAddress, 
-        chainId: chainId!
-      }
-    }) || []
-    return { isLoading: false, error, data: balances, isFetching: isReadContractFetching, refetch }
-  }, [data, contractReadCalls, isReadContractLoading, error, isReadContractFetching, refetch])
+    const balances = data?.balances.map(({ accountAddress, tokenAddress, chainId, status, balance }) => ({
+      balance: status === 'success' ? BigInt(balance) : BigInt(0),
+      tokenAddress,
+      accountAddress,
+      chainId
+    })) || []
+    return { isLoading: false, error, data: balances, isFetching, refetch }
+  }, [data, isQueryLoading, error, isFetching, refetch])
 }
