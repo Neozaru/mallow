@@ -1,8 +1,8 @@
-import { wagmiconfig } from '@/wagmiconfig'
+import mallowConfig from '@/mallow.config'
 import { memoize } from 'lodash'
 
 const getSupportedChainIds = memoize(() => {
-  return wagmiconfig.chains.map(({ id }) => id)
+  return mallowConfig.enabledChains.map(({ id }) => id)
 })
 
 export default getSupportedChainIds
