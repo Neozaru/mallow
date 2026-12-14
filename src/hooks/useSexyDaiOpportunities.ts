@@ -1,5 +1,5 @@
-import { useAdapterOpportunities } from './useAdapterOpportunities'
+import { useAdapterOpportunities, type AdapterOpportunities } from './useAdapterOpportunities'
 
-const useSexyDaiOpportunities = (): LoadableData<YieldOpportunityOnChain[]> => useAdapterOpportunities('sdai-gnosis')
+const useSexyDaiOpportunities = (): AdapterOpportunities => useAdapterOpportunities('sdai-gnosis')
 
 export default useSexyDaiOpportunities

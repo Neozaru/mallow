@@ -1,5 +1,5 @@
-import { useAdapterOpportunities } from './useAdapterOpportunities'
+import { useAdapterOpportunities, type AdapterOpportunities } from './useAdapterOpportunities'
 
-const useBeefyOpportunities = (): LoadableData<YieldOpportunityOnChain[]> => useAdapterOpportunities('beefy')
+const useBeefyOpportunities = (): AdapterOpportunities => useAdapterOpportunities('beefy')
 
 export default useBeefyOpportunities

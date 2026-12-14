@@ -22,6 +22,12 @@ function adapterQueryOptions(id: AdapterId, queryClient: QueryClient) {
   }
 }
 
+export type AdapterOpportunities = {
+  data: YieldOpportunityOnChain[];
+  isLoading: boolean;
+  error?: unknown;
+}
+
 /**
  * Opportunities of one adapter, with risk applied. A failing adapter returns
  * `{ data: [], isLoading: false, error }` so it never blocks the page.
@@ -29,11 +35,11 @@ function adapterQueryOptions(id: AdapterId, queryClient: QueryClient) {
 export function useAdapterOpportunities(
   id: AdapterId,
   { enabled = true }: { enabled?: boolean } = {}
-): LoadableData<YieldOpportunityOnChain[]> {
+): AdapterOpportunities {
   const queryClient = useQueryClient()
   const { data, isLoading, error } = useQuery({ ...adapterQueryOptions(id, queryClient), enabled })
 
-  return useMemo(() => {
+  return useMemo<AdapterOpportunities>(() => {
     if (error) {
       console.error(`Adapter ${id} failed`, error)
       return { data: [], isLoading: false, error }

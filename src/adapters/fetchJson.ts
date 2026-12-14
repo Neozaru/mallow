@@ -26,7 +26,9 @@ export async function fetchJson<T>(url: string, init: FetchJsonInit = {}): Promi
     }
   }
   if (!res.ok) {
-    throw new AdapterError(kindFromHttpStatus(res.status), `${method} ${url}: HTTP ${res.status}`, { source: url })
+    const body = await res.text().catch(() => '')
+    const snippet = body.replace(/\s+/g, ' ').slice(0, 300)
+    throw new AdapterError(kindFromHttpStatus(res.status), `${method} ${url}: HTTP ${res.status}${snippet ? ` ${snippet}` : ''}`, { source: url })
   }
   try {
     return (await res.json()) as T
