@@ -21,7 +21,9 @@ const marketsPerChain = {
   [linea.id]: markets.AaveV3Linea,
 }
 
-const getAaveReservesForChain = async chainId => {
+export const aaveMarketChainIds = Object.keys(marketsPerChain).map(Number)
+
+export const getAaveReservesForChain = async chainId => {
   const market = marketsPerChain[chainId]
   if (!market) {
     console.warn(`No Aave market set for chain ${chainId}`)

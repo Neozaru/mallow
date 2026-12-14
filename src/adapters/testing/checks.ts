@@ -9,6 +9,7 @@ const VALID_DECIMALS = [6, 8, 18]
 const SYMBOL_PREFIXES = ['stka', 'pt']
 
 function baseSymbol(symbol: string): string {
+  symbol = symbol.split('.')[0] // bridged variants (DAI.e, USDC.e), like getOpportunityRisk
   const prefix = SYMBOL_PREFIXES.find(p => symbol.startsWith(p) && symbol.length > p.length)
   return prefix ? symbol.slice(prefix.length) : symbol
 }
