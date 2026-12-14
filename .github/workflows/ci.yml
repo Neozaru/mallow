@@ -1,0 +1,92 @@
+# CI for pull requests. The `checks` job is meant to become the required status check on `protect-main`.
+# `adapters` runs the live contract tests: informative only (live endpoints and RPCs are flaky), it never
+# blocks a merge. Its report is attached to the run.
+name: CI
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+env:
+  NEXT_TELEMETRY_DISABLED: '1'
+
+jobs:
+  checks:
+    name: checks (lint, types, build)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Lint
+        run: npm run lint
+      - name: Type check
+        run: npx tsc --noEmit -p .
+      - name: Build
+        run: npm run build
+
+  adapters:
+    name: adapters (live, non-blocking)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    continue-on-error: true
+    env:
+      # One secret per chain, same names as .env.example. Missing ones fall back to public RPCs.
+      # Not available on PRs from forks (GitHub withholds secrets there): those runs use public RPCs.
+      NEXT_PUBLIC_MAINNET_URL: ${{ secrets.NEXT_PUBLIC_MAINNET_URL }}
+      NEXT_PUBLIC_OPTIMISM_URL: ${{ secrets.NEXT_PUBLIC_OPTIMISM_URL }}
+      NEXT_PUBLIC_ARBITRUM_URL: ${{ secrets.NEXT_PUBLIC_ARBITRUM_URL }}
+      NEXT_PUBLIC_SCROLL_URL: ${{ secrets.NEXT_PUBLIC_SCROLL_URL }}
+      NEXT_PUBLIC_ZKSYNC_URL: ${{ secrets.NEXT_PUBLIC_ZKSYNC_URL }}
+      NEXT_PUBLIC_GNOSIS_URL: ${{ secrets.NEXT_PUBLIC_GNOSIS_URL }}
+      NEXT_PUBLIC_BASE_URL: ${{ secrets.NEXT_PUBLIC_BASE_URL }}
+      NEXT_PUBLIC_POLYGON_URL: ${{ secrets.NEXT_PUBLIC_POLYGON_URL }}
+      NEXT_PUBLIC_SONIC_URL: ${{ secrets.NEXT_PUBLIC_SONIC_URL }}
+      NEXT_PUBLIC_AVALANCHE_URL: ${{ secrets.NEXT_PUBLIC_AVALANCHE_URL }}
+      NEXT_PUBLIC_LINEA_URL: ${{ secrets.NEXT_PUBLIC_LINEA_URL }}
+      NEXT_PUBLIC_BNB_URL: ${{ secrets.NEXT_PUBLIC_BNB_URL }}
+      NEXT_PUBLIC_FRAX_URL: ${{ secrets.NEXT_PUBLIC_FRAX_URL }}
+      NEXT_PUBLIC_MANTLE_URL: ${{ secrets.NEXT_PUBLIC_MANTLE_URL }}
+      NEXT_PUBLIC_BERACHAIN_URL: ${{ secrets.NEXT_PUBLIC_BERACHAIN_URL }}
+      NEXT_PUBLIC_METIS_URL: ${{ secrets.NEXT_PUBLIC_METIS_URL }}
+      NEXT_PUBLIC_ROOTSTOCK_URL: ${{ secrets.NEXT_PUBLIC_ROOTSTOCK_URL }}
+      NEXT_PUBLIC_SEI_URL: ${{ secrets.NEXT_PUBLIC_SEI_URL }}
+      NEXT_PUBLIC_CELO_URL: ${{ secrets.NEXT_PUBLIC_CELO_URL }}
+      NEXT_PUBLIC_UNICHAIN_URL: ${{ secrets.NEXT_PUBLIC_UNICHAIN_URL }}
+      NEXT_PUBLIC_PLASMA_URL: ${{ secrets.NEXT_PUBLIC_PLASMA_URL }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Contract tests (live)
+        run: npm run test:adapters
+      - name: Report summary
+        if: always()
+        run: |
+          [ -f adapter-report.json ] || { echo "No adapter-report.json" >> "$GITHUB_STEP_SUMMARY"; exit 0; }
+          {
+            echo "### Adapter contract tests (non-blocking)"
+            echo
+            echo "| adapter | category | opportunities | failures |"
+            echo "|---|---|---|---|"
+            jq -r '.rows[] | "| \(.id) | \(.category) | \(.opportunities) | \(.failures | length) |"' adapter-report.json
+          } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: adapter-report
+          path: adapter-report.json
+          if-no-files-found: ignore
