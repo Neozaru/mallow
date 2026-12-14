@@ -35,7 +35,7 @@ export const aaveV3Adapter: ProtocolAdapter = {
   async fetchOpportunities(ctx) {
     const ssrApy = ctx.deps['sky-ssr']?.[0]?.apy ?? FALLBACK_SSR_APY
     const sdai = ctx.deps['sdai-gnosis']?.[0]
-    const sDaiApy = sdai ? sdai.rateToPrincipal * sdai.apy : FALLBACK_SDAI_APY
+    const sDaiApy = sdai ? sdai.apy : FALLBACK_SDAI_APY // the raw SSR APY (not × share price)
     const sDaiRate = sdai?.rateToPrincipal ?? 1
     const nativeApy = (symbol: string) => symbol === 'USDS' ? ssrApy : symbol === 'sDAI' ? sDaiApy : 0
 
