@@ -1,9 +1,11 @@
 import type { AdapterId, ProtocolAdapter } from './types'
 import { beefyAdapter } from './beefy'
+import { skySsrAdapter } from './sky-ssr'
 
 /** Every protocol adapter. Add new adapters here (and to AdapterId). */
 export const adapters: ProtocolAdapter[] = [
   beefyAdapter,
+  skySsrAdapter,
 ]
 
 export function getAdapter(id: AdapterId): ProtocolAdapter {

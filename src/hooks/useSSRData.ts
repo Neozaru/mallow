@@ -1,31 +1,20 @@
-import { useQuery, UseQueryResult } from '@tanstack/react-query';
-import axios from 'axios';
-import { find } from 'lodash';
-
-type SkyUnofficialApiResponse = {
-  sky_savings_rate_apy: string;
-  susds_price_usd: string;
-}
+import { useMemo } from 'react'
+import { useAdapterOpportunities } from './useAdapterOpportunities'
 
 type SSRData = {
   apy: number;
   sUSDSPriceUsd: number;
 }
 
-const findAndReturnSkyApiField = (skyApiData, field: string) => {
-  const foundValue = find(skyApiData, o => o.hasOwnProperty(field))
-  return foundValue && parseFloat(foundValue[field])
-}
-
-export function useSSRData(): UseQueryResult<SSRData> {
-  return useQuery({
-    queryKey: ['ssr'],
-    queryFn: async () => {
-      const { data } = await axios.get<SkyUnofficialApiResponse>('/api/defi/sky/overall')
-      return {
-        apy: findAndReturnSkyApiField(data, 'sky_savings_rate_apy'),
-        sUSDSPriceUsd: findAndReturnSkyApiField(data, 'susds_price_usd')
-      }
+/** Sky Savings Rate, from the sky-ssr adapter. `data` is undefined if the source failed. */
+export function useSSRData(): LoadableData<SSRData> {
+  const { data, isLoading, error } = useAdapterOpportunities('sky-ssr')
+  return useMemo(() => {
+    const first = data?.[0]
+    return {
+      isLoading,
+      error,
+      data: first ? { apy: first.apy, sUSDSPriceUsd: first.rateToPrincipal ?? 1 } : undefined,
     }
-  })
+  }, [data, isLoading, error])
 }
