@@ -4,6 +4,7 @@ import useMorphoOpportunities from '../useMorphoOpportunities';
 import { useTokenBalances } from './useTokenBalances';
 import { useMemo } from 'react';
 import { sharesToBaseNR } from '@/lib/lpUtils';
+import { getTokenDecimals } from '@/lib/getTokenDecimals';
 
 export type UserVaultPosition = {
   assets: number;
@@ -61,10 +62,13 @@ export function useMorphoOnChainBalances(accountAddresses: Address[]): LoadableD
       if (!opportunity) {
         throw new Error(`Morpho: Unexpected opportunity mismatch ${JSON.stringify({ tokenAddress, chainId })}`)
       }
-      const balance = (sharesToBaseNR(
-        sharesBalance,
-        BigInt(Math.round(Number(opportunity.rateToPrincipal || 1) * 1_000_000))
-      )) / BigInt(1_000_000);
+      // shares → underlying base units: shares × rate, rescaled from share decimals to asset decimals.
+      const assetDecimals = getTokenDecimals(opportunity.symbol)
+      const shareDecimals = opportunity.poolTokenDecimals ?? 18
+      const underlyingInShareUnits = sharesToBaseNR(sharesBalance, BigInt(Math.round((opportunity.rateToPrincipal ?? 1) * 1e18)))
+      const balance = shareDecimals >= assetDecimals
+        ? underlyingInShareUnits / BigInt(10) ** BigInt(shareDecimals - assetDecimals)
+        : underlyingInShareUnits * BigInt(10) ** BigInt(assetDecimals - shareDecimals)
       const formattedBalance = formatBalanceWithSymbol(balance, opportunity.symbol)
 
       return {
