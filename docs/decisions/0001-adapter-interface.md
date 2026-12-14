@@ -14,7 +14,7 @@
 | Data | TanStack Query 5, wagmi 2 + viem 2, ethers 5 (Aave helper only), axios, graphql-request |
 | Package manager | **npm** (`Dockerfile` runs `npm ci`). A `yarn.lock` also exists; both lockfiles are left as they are for now. |
 | Tests | None before this ADR. CI (`.github/workflows/docker-build.yml`) only builds the image. |
-| Env | `.env.local` holds one RPC URL per chain (`NEXT_PUBLIC_<CHAIN>_URL`) + WalletConnect id. See `.env.example`. Exchange API keys live in the browser (`localStorage`), not in env. |
+| Env | `.env.local` holds `ALCHEMY_API_KEY` (server-only, see ADR 0003; it was one `NEXT_PUBLIC_<CHAIN>_URL` per chain) + WalletConnect id. See `.env.example`. Exchange API keys live in the browser (`localStorage`), not in env. |
 | Server | Next API routes. Exchanges: `[...endpoint]` CORS passthroughs. `/api/defi/pendle/assets` does fan-out and filtering, `/api/defi/sky/overall` caches (no CORS upstream). Both stay as they are. |
 
 ### Data flow before this ADR

@@ -36,7 +36,7 @@ src/adapters/pendle-pt/index.ts
 Return per-chain failures from `getPendleAssets` instead of swallowing them (e.g. `{ assets, failures: [{ chainId, error }] }`),
 have the route pass them through, and have the adapter report them in `partialFailures` (and throw an
 `AdapterError` when every chain fails). Keep the opportunity ids and units unchanged.
-The route response shape changes, so also update `src/adapters/testing/nodeContext.ts` (it calls
+The route response shape changes, so also update `src/adapters/context/server.ts` (it calls
 `getPendleAssets` directly). Ask Neozaru on the issue before changing the route if anything else uses it.
 
 ### How to verify
