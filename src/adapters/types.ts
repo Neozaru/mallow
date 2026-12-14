@@ -21,9 +21,14 @@ export type AdapterId =
   | 'aave-umbrella'
   | 'pendle-pt'
 
-export type Opportunity = Omit<YieldOpportunityOnChain, 'risk' | 'rateToPrincipal' | 'poolTokenDecimals'> & {
+export type Opportunity = Omit<YieldOpportunityOnChain, 'risk' | 'rateToPrincipal' | 'poolTokenDecimals' | 'convertPrincipalToLP'> & {
   rateToPrincipal: number;
   poolTokenDecimals: number;
+  /**
+   * Adapters run on the server, so they can't send a function. When set, the browser rebuilds
+   * `convertPrincipalToLP(principal) = baseToShares(principal, lpSharePrice)` (see useAdapterOpportunities).
+   */
+  lpSharePrice?: bigint;
 }
 
 export type FetchJsonInit = {

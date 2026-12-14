@@ -1,22 +1,39 @@
 import { useMemo } from 'react'
-import { QueryClient, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 import createOpportunity from '@/lib/createOpportunity'
+import { baseToShares } from '@/lib/lpUtils'
 import { getAdapter } from '@/adapters/registry'
-import { runAdapter } from '@/adapters/run'
-import { getBrowserContext } from '@/adapters/context/browser'
+import { AdapterError, kindFromHttpStatus } from '@/adapters/errors'
+import { parseAdapterError, parseAdapterResult } from '@/adapters/serialize'
 import type { AdapterId, AdapterResult } from '@/adapters/types'
 
 const DEFAULT_STALE_TIME = 60_000
 
-function adapterQueryOptions(id: AdapterId, queryClient: QueryClient) {
+/** Adapters run on the server (src/pages/api/adapters/[id].ts): the browser only fetches the result. */
+async function fetchAdapterResult(id: AdapterId): Promise<AdapterResult> {
+  const url = `/api/adapters/${id}`
+  let res: Response
+  try {
+    res = await fetch(url)
+  } catch (error) {
+    throw new AdapterError('transient', `GET ${url}: ${(error as Error).message}`, { source: url, cause: error })
+  }
+  const text = await res.text()
+  if (!res.ok) {
+    throw parseAdapterError(text) ?? new AdapterError(kindFromHttpStatus(res.status), `GET ${url}: HTTP ${res.status}`, { source: url })
+  }
+  try {
+    return parseAdapterResult(text)
+  } catch (error) {
+    throw new AdapterError('schema_changed', `GET ${url}: unexpected response`, { source: url, cause: error })
+  }
+}
+
+function adapterQueryOptions(id: AdapterId) {
   const adapter = getAdapter(id)
   return {
     queryKey: ['adapter', id],
-    queryFn: (): Promise<AdapterResult> => runAdapter(
-      adapter,
-      getBrowserContext(),
-      depId => queryClient.fetchQuery(adapterQueryOptions(depId, queryClient)).then(r => r.opportunities)
-    ),
+    queryFn: () => fetchAdapterResult(id),
     staleTime: adapter.staleTimeMs ?? DEFAULT_STALE_TIME,
     refetchOnWindowFocus: false,
   }
@@ -36,8 +53,7 @@ export function useAdapterOpportunities(
   id: AdapterId,
   { enabled = true }: { enabled?: boolean } = {}
 ): AdapterOpportunities {
-  const queryClient = useQueryClient()
-  const { data, isLoading, error } = useQuery({ ...adapterQueryOptions(id, queryClient), enabled })
+  const { data, isLoading, error } = useQuery({ ...adapterQueryOptions(id), enabled })
 
   return useMemo<AdapterOpportunities>(() => {
     if (error) {
@@ -48,7 +64,13 @@ export function useAdapterOpportunities(
       return { data: [], isLoading }
     }
     data.partialFailures.forEach(({ chainId, error }) => console.warn(`Adapter ${id}: chain ${chainId} failed`, error))
-    const opportunities: YieldOpportunityOnChain[] = data.opportunities.map(o => createOpportunity(o))
+    const opportunities: YieldOpportunityOnChain[] = data.opportunities.map(({ lpSharePrice, ...opportunity }) => createOpportunity({
+      ...opportunity,
+      // Functions can't cross the wire: rebuilt here for the swap.
+      convertPrincipalToLP: lpSharePrice === undefined
+        ? undefined
+        : (principal: bigint) => baseToShares(principal, lpSharePrice),
+    }))
     return { data: opportunities, isLoading: false }
   }, [id, data, isLoading, error])
 }
