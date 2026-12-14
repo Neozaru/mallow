@@ -6,12 +6,18 @@ export type CheckOutcome = { failures: string[]; warnings: string[] }
 
 const ADDRESS_RE = /^0x[0-9a-fA-F]{40}$/
 const VALID_DECIMALS = [6, 8, 18]
-const SYMBOL_PREFIXES = ['stka', 'pt']
+// Wrapper prefixes in display symbols: pt (Pendle PT), stka (Aave Umbrella), a (aToken).
+const SYMBOL_PREFIXES = ['pt', 'stka', 'a']
 
-function baseSymbol(symbol: string): string {
-  symbol = symbol.split('.')[0] // bridged variants (DAI.e, USDC.e), like getOpportunityRisk
-  const prefix = SYMBOL_PREFIXES.find(p => symbol.startsWith(p) && symbol.length > p.length)
-  return prefix ? symbol.slice(prefix.length) : symbol
+/** True if the symbol is a known stablecoin, possibly wrapped (ptaUSDC, stkaUSDT, DAI.e). */
+function isStablecoinOrWrapped(symbol: string): boolean {
+  let s = symbol.split('.')[0] // bridged variants (DAI.e, USDC.e), like getOpportunityRisk
+  for (;;) {
+    if (isStablecoin(s)) return true
+    const prefix = SYMBOL_PREFIXES.find(p => s.startsWith(p) && s.length > p.length)
+    if (!prefix) return false
+    s = s.slice(prefix.length)
+  }
 }
 
 /** Static checks every adapter output must satisfy. See the ADR for the rationale of each range. */
@@ -34,7 +40,7 @@ export function checkResult(adapter: ProtocolAdapter, result: AdapterResult, ctx
     if (o.platform !== adapter.protocol) fail(`platform ${o.platform} !== ${adapter.protocol}`)
     if (o.type !== 'onchain') fail(`type ${o.type}`)
     if (!ctx.chainIds.includes(o.chainId)) fail(`chainId ${o.chainId} not enabled`)
-    if (typeof o.symbol !== 'string' || !isStablecoin(baseSymbol(o.symbol))) fail(`symbol ${o.symbol} is not a known stablecoin`)
+    if (typeof o.symbol !== 'string' || !isStablecoinOrWrapped(o.symbol)) fail(`symbol ${o.symbol} is not a known stablecoin`)
     if (typeof o.poolName !== 'string' || !o.poolName) fail('poolName missing')
     if (!ADDRESS_RE.test(o.poolTokenAddress ?? '')) fail(`poolTokenAddress ${o.poolTokenAddress}`)
     if (!ADDRESS_RE.test(o.poolAddress ?? '')) fail(`poolAddress ${o.poolAddress}`)
