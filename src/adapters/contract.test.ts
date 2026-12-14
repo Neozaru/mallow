@@ -7,12 +7,12 @@ import { afterAll, describe, expect, it } from 'vitest'
 import { adapters, getAdapter } from './registry'
 import { runAdapter } from './run'
 import { AdapterError, toAdapterError } from './errors'
-import { createNodeContext, getChainsWithoutRpcEnv } from './testing/nodeContext'
+import { createServerContext, getChainsWithoutRpcEnv } from './context/server'
 import { checkDecimalsOnChain, checkResult } from './testing/checks'
 import { categoryFromErrorKind, FAILING_CATEGORIES, REPORT_PATH, type AdapterReportRow } from './testing/report'
 import type { AdapterId, AdapterResult } from './types'
 
-const ctx = createNodeContext()
+const ctx = createServerContext()
 const runs = new Map<AdapterId, Promise<AdapterResult>>()
 
 function run(id: AdapterId): Promise<AdapterResult> {

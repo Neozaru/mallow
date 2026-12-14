@@ -2,13 +2,17 @@ import { createPublicClient, http, type PublicClient } from 'viem'
 import mallowConfig from '@/mallow.config'
 import { getSSRData } from '@/lib/getSSRData'
 import getPendleAssets from '@/lib/getPendleAssets'
+import { getDedicatedRpcUrl } from '@/lib/server/rpc'
 import { AdapterError, toAdapterError } from '../errors'
 import { fetchJson } from '../fetchJson'
 import type { BaseAdapterContext, FetchJsonInit } from '../types'
 
 /**
+ * Server context: adapters run in the Next.js server (src/pages/api/adapters/[id].ts) and in the
+ * contract tests, through this same code. RPC URLs never leave the server.
+ *
  * Node equivalents of the app's own API routes (src/pages/api), so adapters that go through
- * the intermediate server can run in tests. They call the same lib function the route calls.
+ * the intermediate server work without an HTTP round trip. They call the same lib function the route calls.
  */
 const internalRoutes: Record<string, (params: URLSearchParams) => Promise<unknown>> = {
   '/api/defi/sky/overall': () => getSSRData(),
@@ -18,14 +22,14 @@ const internalRoutes: Record<string, (params: URLSearchParams) => Promise<unknow
   }),
 }
 
-async function nodeFetchJson<T>(url: string, init?: FetchJsonInit): Promise<T> {
+async function serverFetchJson<T>(url: string, init?: FetchJsonInit): Promise<T> {
   if (!url.startsWith('/')) {
     return fetchJson<T>(url, init)
   }
   const [path, query = ''] = url.split('?')
   const route = internalRoutes[path]
   if (!route) {
-    throw new AdapterError('unexpected', `No Node mapping for internal route ${path} (add it to testing/nodeContext.ts)`)
+    throw new AdapterError('unexpected', `No server mapping for internal route ${path} (add it to context/server.ts)`)
   }
   try {
     return await route(new URLSearchParams(query)) as T
@@ -37,14 +41,15 @@ async function nodeFetchJson<T>(url: string, init?: FetchJsonInit): Promise<T> {
 const chainsWithoutRpcEnv = new Set<number>()
 const clients = new Map<number, PublicClient>()
 
-function getClient(chainId: number): PublicClient {
+/** Read-only viem client for a chain, on the server-only RPC URL (public RPC if there is none). */
+export function getServerClient(chainId: number): PublicClient {
   const cached = clients.get(chainId)
   if (cached) return cached
   const chain = mallowConfig.enabledChains.find(c => c.id === chainId)
   if (!chain) {
     throw new AdapterError('unexpected', `Chain ${chainId} is not enabled in mallow.config`)
   }
-  const rpcUrl = mallowConfig.chains[chainId]?.rpcUrl
+  const rpcUrl = getDedicatedRpcUrl(chainId)
   if (!rpcUrl) {
     chainsWithoutRpcEnv.add(chainId) // falls back to the chain's public RPC
   }
@@ -57,11 +62,11 @@ function getClient(chainId: number): PublicClient {
   return client
 }
 
-export function createNodeContext(): BaseAdapterContext {
+export function createServerContext(): BaseAdapterContext {
   return {
     chainIds: mallowConfig.enabledChains.map(c => c.id),
-    getClient,
-    fetchJson: nodeFetchJson,
+    getClient: getServerClient,
+    fetchJson: serverFetchJson,
   }
 }
 

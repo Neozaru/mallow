@@ -8,10 +8,14 @@ The repo folder is `stabledancer` (old name): don't rename anything.
 - **Read-only.** No private keys, no signing, no transactions, no money movement. Adapters only read
   public APIs and call `view` functions. Never touch the swap/zap write paths (`useSwap*`,
   `useApproveSwap`, `useWriteContract*`, `mallowManager` / `mallowBridgeHandler` ABIs).
-- **Front-end architecture stays.** Fetching and contract reads run in the browser. `src/pages/api/*`
-  is an intermediate server (CORS proxies + 2 small data routes). Don't move logic to a back-end
-  and don't add server-side execution.
-- **No secrets in the repo.** RPC URLs come from env (`.env.local`, see `.env.example`). Exchange API
+- **Server-side reads via Next API routes.** Adapters run in `src/pages/api/adapters/[id].ts` and every chain
+  read (balances, allowance, swap quote, tx receipt) goes through a route in `src/pages/api/*`
+  (ADR 0003). The browser makes **no RPC call**: ESLint forbids `useReadContract(s)`, `useBalance`,
+  `usePublicClient`, `useWaitForTransactionReceipt`, `getPublicClient` outside `src/pages/api` and `src/adapters`.
+  Routes validate their inputs; **no generic RPC proxy**. Still no NestJS, no database, no separate
+  service, no server-side cache or job.
+- **No secrets in the repo.** The only RPC env var is `ALCHEMY_API_KEY` (server-only, read with
+  `process.env`; never `NEXT_PUBLIC_*`, which is sent to every visitor). See `.env.example`. Exchange API
   keys live in the user's browser only.
 - **No new dependency** without a reason written in an ADR (`docs/decisions/`).
 - **Never merge, never push to `main`.** Work on a branch, open a PR, the owner reviews.
@@ -32,8 +36,10 @@ npm is the package manager (`Dockerfile` uses `npm ci`). Leave `yarn.lock` alone
 | `npm run build` | Next.js production build (also type checks + lints) |
 | `npm run dev` | Dev server |
 
-`npm run test:adapters` hits real endpoints and the RPC URLs from `.env.local` (chains without an RPC
-URL fall back to the chain's public RPC). Exit code ≠ 0 if any adapter is broken.
+`npm run test:adapters` hits real endpoints, through the same server context as the API routes
+(`src/adapters/context/server.ts`), with `ALCHEMY_API_KEY` from `.env.local` (unset: the chain's public RPC).
+`npm run check:rpc` calls `eth_chainId` on every chain through the Alchemy helper (needs the key).
+Exit code ≠ 0 if any adapter is broken.
 Report categories: `pass`, `endpoint_gone`, `schema_changed`, `wrong_data`, `inconclusive`
 (timeouts / rate limits; doesn't fail the run).
 

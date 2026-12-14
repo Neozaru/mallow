@@ -9,7 +9,8 @@
     "start": "next start",
     "lint": "next lint",
     "postinstall": "patch-package",
-    "test:adapters": "vitest run src/adapters"
+    "test:adapters": "vitest run src/adapters",
+    "check:rpc": "vitest run src/lib/server/rpc.check.test.ts"
   },
   "dependencies": {
     "@aave/contract-helpers": "^1.37.0",

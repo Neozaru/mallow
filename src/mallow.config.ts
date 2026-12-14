@@ -1,8 +1,15 @@
-import { Address } from 'viem'
-import { arbitrum, base, gnosis, mainnet, optimism, scroll, zksync, polygon, avalanche, linea, sonic, Chain, bsc, fraxtal, mantle, berachain, metis, rootstock, sei, celo, unichain, plasma } from 'viem/chains'
-import { env } from 'next-runtime-env'
+import type { Address } from 'viem'
+import { arbitrum, base, gnosis, mainnet, optimism, scroll, zksync, polygon, avalanche, linea, sonic, bsc, fraxtal, mantle, berachain, metis, rootstock, sei, celo, unichain, plasma } from 'viem/chains'
+import type { Chain } from 'viem/chains'
 
+/**
+ * No secret here (this file is bundled in the browser). RPC URLs are built server-side only,
+ * from `alchemySubdomain` + the ALCHEMY_API_KEY env var (see src/lib/server/rpc.ts).
+ */
 type ChainConfig = {
+  /** https://<alchemySubdomain>.g.alchemy.com/v2/<ALCHEMY_API_KEY> */
+  alchemySubdomain?: string
+  /** Full URL override for a chain that is not on Alchemy. Must not contain a secret. */
   rpcUrl?: string
 }
 
@@ -54,69 +61,27 @@ type MallowConfig = {
 const mallowConfig: MallowConfig = {
   enabledChains,
   chains: {
-    [mainnet.id]: {
-      rpcUrl: env('NEXT_PUBLIC_MAINNET_URL'),
-    },
-    [optimism.id]: {
-      rpcUrl: env('NEXT_PUBLIC_OPTIMISM_URL'),
-    },
-    [arbitrum.id]: {
-      rpcUrl: env('NEXT_PUBLIC_ARBITRUM_URL'),
-    },
-    [scroll.id]: {
-      rpcUrl: env('NEXT_PUBLIC_SCROLL_URL'),
-    },
-    [zksync.id]: {
-      rpcUrl: env('NEXT_PUBLIC_ZKSYNC_URL'),
-    },
-    [gnosis.id]: {
-      rpcUrl: env('NEXT_PUBLIC_GNOSIS_URL'),
-    },
-    [base.id]: {
-      rpcUrl: env('NEXT_PUBLIC_BASE_URL'),
-    },
-    [polygon.id]: {
-      rpcUrl: env('NEXT_PUBLIC_POLYGON_URL'),
-    },
-    [sonic.id]: {
-      rpcUrl: env('NEXT_PUBLIC_SONIC_URL'),
-    },
-    [avalanche.id]: {
-      rpcUrl: env('NEXT_PUBLIC_AVALANCHE_URL'),
-    },
-    [bsc.id]: {
-      rpcUrl: env('NEXT_PUBLIC_BNB_URL'),
-    },
-    [linea.id]: {
-      rpcUrl: env('NEXT_PUBLIC_LINEA_URL'),
-    },
-    [fraxtal.id]: {
-      rpcUrl: env('NEXT_PUBLIC_FRAX_URL'),
-    },
-    [mantle.id]: {
-      rpcUrl: env('NEXT_PUBLIC_MANTLE_URL'),
-    },
-    [berachain.id]: {
-      rpcUrl: env('NEXT_PUBLIC_BERACHAIN_URL'),
-    },
-    [metis.id]: {
-      rpcUrl: env('NEXT_PUBLIC_METIS_URL'),
-    },
-    [rootstock.id]: {
-      rpcUrl: env('NEXT_PUBLIC_ROOTSTOCK_URL'),
-    },
-    [sei.id]: {
-      rpcUrl: env('NEXT_PUBLIC_SEI_URL'),
-    },
-    [celo.id]: {
-      rpcUrl: env('NEXT_PUBLIC_CELO_URL'),
-    },
-    [unichain.id]: {
-      rpcUrl: env('NEXT_PUBLIC_UNICHAIN_URL'),
-    },
-    [plasma.id]: {
-      rpcUrl: env('NEXT_PUBLIC_PLASMA_URL'),
-    },
+    [mainnet.id]: { alchemySubdomain: 'eth-mainnet' },
+    [optimism.id]: { alchemySubdomain: 'opt-mainnet' },
+    [arbitrum.id]: { alchemySubdomain: 'arb-mainnet' },
+    [scroll.id]: { alchemySubdomain: 'scroll-mainnet' },
+    [zksync.id]: { alchemySubdomain: 'zksync-mainnet' },
+    [gnosis.id]: { alchemySubdomain: 'gnosis-mainnet' },
+    [base.id]: { alchemySubdomain: 'base-mainnet' },
+    [polygon.id]: { alchemySubdomain: 'polygon-mainnet' },
+    [sonic.id]: { alchemySubdomain: 'sonic-mainnet' },
+    [avalanche.id]: { alchemySubdomain: 'avax-mainnet' },
+    [bsc.id]: { alchemySubdomain: 'bnb-mainnet' },
+    [linea.id]: { alchemySubdomain: 'linea-mainnet' },
+    [fraxtal.id]: { alchemySubdomain: 'frax-mainnet' },
+    [mantle.id]: { alchemySubdomain: 'mantle-mainnet' },
+    [berachain.id]: { alchemySubdomain: 'berachain-mainnet' },
+    [metis.id]: { alchemySubdomain: 'metis-mainnet' },
+    [rootstock.id]: { alchemySubdomain: 'rootstock-mainnet' },
+    [sei.id]: { alchemySubdomain: 'sei-mainnet' },
+    [celo.id]: { alchemySubdomain: 'celo-mainnet' },
+    [unichain.id]: { alchemySubdomain: 'unichain-mainnet' },
+    [plasma.id]: { alchemySubdomain: 'plasma-mainnet' },
   },
   mallowContractAddresses: {
     [base.id]: {

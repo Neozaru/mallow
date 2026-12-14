@@ -2,7 +2,6 @@ import { capitalize, find } from 'lodash'
 import type { Address } from 'viem'
 import { arbitrum, avalanche, base, berachain, bsc, celo, fraxtal, linea, mainnet, metis, optimism, polygon, scroll, sei, sonic, zksync } from 'viem/chains'
 import stablecoins from '@/constants/stablecoins'
-import { baseToShares } from '@/lib/lpUtils'
 import { assertShape } from '../errors'
 import type { Opportunity, ProtocolAdapter } from '../types'
 
@@ -93,7 +92,7 @@ export const beefyAdapter: ProtocolAdapter = {
         chainId: chainIdOf(vault.chain)!,
         type: 'onchain',
         rateToPrincipal: Number(vault.pricePerFullShare) / 1e18,
-        convertPrincipalToLP: principal => baseToShares(principal, ppfs),
+        lpSharePrice: ppfs,
         metadata: { link: `https://app.beefy.com/vault/${vault.id}` },
         ...overrides,
       }
@@ -110,7 +109,7 @@ export const beefyAdapter: ProtocolAdapter = {
         poolAddress: boost.earnContractAddress,
         poolName: 'Boost ' + vaultName(vault.id),
         chainId: chainIdOf(boost.chain),
-        convertPrincipalToLP: undefined,
+        lpSharePrice: undefined,
         metadata: { link: `https://app.beefy.com/vault/${boost.poolId}` },
       })
     })

@@ -3,7 +3,6 @@ import type { Address } from 'viem'
 import { arbitrum, base, mainnet, optimism, polygon, unichain } from 'viem/chains'
 import stablecoins from '@/constants/stablecoins'
 import { GET_VAULTS } from '@/lib/graphqlMorpho/GET_VAULTS'
-import { baseToShares } from '@/lib/lpUtils'
 import getMorphoVaultLink from '@/utils/getMorphoVaultLink'
 import { assertShape } from '../errors'
 import { fetchGraphql } from '../fetchJson'
@@ -64,7 +63,7 @@ export const morphoAdapter: ProtocolAdapter = {
           apy: vault.state.avgNetApyExcludingRewards,
           rateToPrincipal: sharePrice, // underlying per whole share
           // Swap helper, unchanged (assumes a 6-decimal asset, like the swap feature).
-          convertPrincipalToLP: principal => baseToShares(principal, BigInt(Math.round(sharePrice * 1_000_000))),
+          lpSharePrice: BigInt(Math.round(sharePrice * 1_000_000)),
           type: 'onchain',
           metadata: { link: getMorphoVaultLink(vault) },
         }

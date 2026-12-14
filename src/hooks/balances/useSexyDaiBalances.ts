@@ -1,14 +1,12 @@
 import { useMemo } from 'react';
 import { Address, formatUnits } from 'viem';
-import { gnosis } from 'viem/chains';
-import { useReadContracts, UseReadContractsParameters } from 'wagmi';
+import { useQuery } from '@tanstack/react-query';
 import { useTokenBalances } from './useTokenBalances';
 
-import sexyDaiAbi from '@/abis/sexyDaiAbi';
 import useSexyDaiOpportunities from '../useSexyDaiOpportunities';
 import { find } from 'lodash';
+import { apiRequest } from '@/lib/apiClient';
 
-const initialContractReadCalls = { contracts: [] }
 export function useSexyDaiBalances(accountAddresses: Address[]): LoadableData<YieldPositionOnChain[]> {
   const { data: sexyDaiOpportunities, isLoading: isLoadingSexyDaiOpportunities } = useSexyDaiOpportunities()
 
@@ -23,25 +21,26 @@ export function useSexyDaiBalances(accountAddresses: Address[]): LoadableData<Yi
 
   const { data: sexyDaiShareBalances, isLoading: isLoadingBalances, refetch } = useTokenBalances(accountAddresses, sexyDaiTokenConfig)
 
-  const assetConvertcontractReadCalls = useMemo<UseReadContractsParameters>(() => {
+  const assetConvertItems = useMemo(() => {
     if (isLoadingBalances) {
-      return initialContractReadCalls
+      return []
     }
-    const callConfigs = sexyDaiShareBalances?.map(balanceData => {
-      return {
-        address: balanceData.tokenAddress,
-        abi: sexyDaiAbi,
-        functionName: 'convertToAssets',
-        args: [balanceData.balance],
-        chainId: gnosis.id
-      }
-    }) || []
-    return {
-      contracts: callConfigs
-    }
+    return sexyDaiShareBalances?.map(balanceData => ({
+      address: balanceData.tokenAddress,
+      shares: balanceData.balance.toString(),
+    })) || []
   }, [sexyDaiShareBalances, isLoadingBalances])
 
-  const { data: assetBalanceData, isLoading: isLoadingReadContracts } = useReadContracts<ContractCallBigIntResult>(assetConvertcontractReadCalls);
+  // convertToAssets is read by the server (POST /api/sexydai-assets, Gnosis): the browser has no RPC access.
+  const { data: assetBalanceResponse, isLoading: isLoadingReadContracts } = useQuery({
+    queryKey: ['sexydai-assets', assetConvertItems],
+    queryFn: () => apiRequest<{ assets: ({ status: 'success'; assets: string } | { status: 'failure' })[] }>(
+      '/api/sexydai-assets',
+      { items: assetConvertItems }
+    ),
+    enabled: assetConvertItems.length > 0,
+  })
+  const assetBalanceData = assetBalanceResponse?.assets
 
   return useMemo(() => {
     if (isLoadingBalances || isLoadingReadContracts || !assetBalanceData || !sexyDaiShareBalances) {
@@ -50,11 +49,12 @@ export function useSexyDaiBalances(accountAddresses: Address[]): LoadableData<Yi
     const balances = sexyDaiShareBalances.flatMap((shareBalanceData, i) => {
       const { accountAddress, balance } = shareBalanceData
       const formattedBalance = formatUnits(balance, 18)
-      if (assetBalanceData[i]?.status !== 'success') {
-        console.error('Sexy DAI error: Undefined result', {i, assetBalanceData, error: assetBalanceData[i]?.error})
+      const assetBalance = assetBalanceData[i]
+      if (assetBalance?.status !== 'success') {
+        console.error('Sexy DAI error: Undefined result', { i, assetBalanceData })
         return []
       }
-      const balanceUnderlying = parseFloat(formatUnits(assetBalanceData[i].result, 18))
+      const balanceUnderlying = parseFloat(formatUnits(BigInt(assetBalance.assets), 18))
       const opportunity = find(sexyDaiOpportunities, { poolTokenAddress: shareBalanceData.tokenAddress })
       if (!opportunity) {
         throw new Error('Cant find back sexyDAI oppportunity')

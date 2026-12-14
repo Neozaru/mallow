@@ -1,6 +1,26 @@
 {
   "extends": ["next/core-web-vitals", "next/typescript"],
   "rules": {
-    "@next/next/no-img-element": "off"
-  }
+    "@next/next/no-img-element": "off",
+    "no-restricted-imports": ["error", {
+      "paths": [
+        {
+          "name": "wagmi",
+          "importNames": ["useReadContract", "useReadContracts", "useBalance", "usePublicClient", "useWaitForTransactionReceipt"],
+          "message": "No RPC from the browser: read the chain through an API route (src/pages/api). See CLAUDE.md."
+        },
+        {
+          "name": "wagmi/actions",
+          "importNames": ["getPublicClient", "readContract", "readContracts", "multicall", "getBalance", "waitForTransactionReceipt"],
+          "message": "No RPC from the browser: read the chain through an API route (src/pages/api). See CLAUDE.md."
+        }
+      ]
+    }]
+  },
+  "overrides": [
+    {
+      "files": ["src/pages/api/**", "src/adapters/**"],
+      "rules": { "no-restricted-imports": "off" }
+    }
+  ]
 }
