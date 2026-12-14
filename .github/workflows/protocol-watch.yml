@@ -1,0 +1,162 @@
+# Nightly protocol watch: runs the live adapter contract tests and opens one `agent:triage` issue per
+# broken adapter (endpoint_gone / schema_changed / wrong_data), as the mallow-agent App. Never fixes
+# anything itself: Neozaru triages and adds `agent:fix`. No Claude call, so it costs no Claude quota.
+# See docs/decisions/0002-agent-workflow.md.
+#
+# Schedule: 01:07 UTC = 02:07 Paris in winter (03:07 in summer; change to `7 0 * * *` in summer).
+# Kill switch: repo variable AGENT_WATCH_DISABLED=true, or disable this workflow.
+# Manual run: Actions → protocol-watch → Run workflow.
+#
+# Dedupe, by key `protocol-broken:<adapter>:<category>` found in an issue body (any job prefix):
+#   - an open issue has it                → skip (already reported)
+#   - a closed "not planned" issue has it → skip (Neozaru rejected it)
+#   - only closed "completed" issues      → new issue (regression)
+name: protocol-watch
+
+on:
+  schedule:
+    - cron: '7 1 * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: protocol-watch
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  watch:
+    if: vars.AGENT_WATCH_DISABLED != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      NEXT_TELEMETRY_DISABLED: '1'
+    steps:
+      - name: App token (mallow-agent)
+        id: app-token
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          app-id: ${{ secrets.MALLOW_AGENT_APP_ID }}
+          private-key: ${{ secrets.MALLOW_AGENT_PRIVATE_KEY }}
+          repositories: ${{ github.event.repository.name }}
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Contract tests (live)
+        # Exits non-zero when an adapter is broken: that's the expected input of the next step.
+        continue-on-error: true
+        env:
+          ALCHEMY_API_KEY: ${{ secrets.ALCHEMY_API_KEY }} # unset: public RPCs (more `inconclusive`)
+        run: npm run test:adapters
+
+      - name: Open issues for broken adapters
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          [ -f adapter-report.json ] || { echo "No adapter-report.json: tests crashed. See the log." | tee -a "$GITHUB_STEP_SUMMARY"; exit 1; }
+          # The repo is public: issues and artifacts are readable by anyone. viem errors can contain the
+          # full RPC URL, i.e. the Alchemy key. Redact it in place before anything uses the report.
+          sed -i -E 's#(g\.alchemy\.com/v2/)[A-Za-z0-9_-]+#\1<redacted>#g; s#(https?://)[^"/ ]*(quiknode|quicknode|infura|ankr)[^" ]*#\1<redacted-rpc>#g' adapter-report.json
+
+          {
+            echo "### Protocol watch $(date -u +%F)"
+            echo
+            echo "| adapter | category | opportunities | issue |"
+            echo "|---|---|---|---|"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          # All issues (not PRs), open and closed, with body and close reason.
+          gh api --paginate "repos/$REPO/issues?state=all&per_page=100" \
+            --jq '.[] | select(.pull_request == null) | {number, state, state_reason, body: (.body // "")}' > issues.jsonl
+
+          jq -c '.rows[]' adapter-report.json | while read -r row; do
+            id="$(jq -r .id <<< "$row")"
+            category="$(jq -r .category <<< "$row")"
+            opps="$(jq -r .opportunities <<< "$row")"
+            case "$category" in
+              endpoint_gone|schema_changed|wrong_data) ;;
+              *) echo "| $id | $category | $opps | - |" >> "$GITHUB_STEP_SUMMARY"; continue ;;
+            esac
+
+            key="protocol-broken:$id:$category"
+            open_hit="$(jq -r --arg k "$key" 'select(.state == "open" and (.body | contains($k))) | .number' issues.jsonl | head -1)"
+            rejected="$(jq -r --arg k "$key" 'select(.state == "closed" and .state_reason == "not_planned" and (.body | contains($k))) | .number' issues.jsonl | head -1)"
+            if [ -n "$open_hit" ]; then
+              echo "| $id | $category | $opps | already open #$open_hit |" >> "$GITHUB_STEP_SUMMARY"; continue
+            fi
+            if [ -n "$rejected" ]; then
+              echo "| $id | $category | $opps | rejected #$rejected, skipped |" >> "$GITHUB_STEP_SUMMARY"; continue
+            fi
+
+            severity=medium
+            [ "$category" = "wrong_data" ] && severity=high
+            failures="$(jq -r '.failures[:20][] | .[0:500]' <<< "$row")"
+            sources="$(jq -r '.sources | join(", ")' <<< "$row")"
+            title="[protocol broken] $id adapter: $category"
+            body="$(cat <<EOF
+          ### Category
+
+          protocol broken
+
+          ### Severity
+
+          $severity
+
+          ### Evidence
+
+          \`\`\`text
+          npm run test:adapters → $id: $category ($opps opportunities)
+          sources: $sources
+          $failures
+          \`\`\`
+
+          Nightly run: $RUN_URL (full report in the run artifacts: adapter-report.json).
+
+          ### Affected files / adapters
+
+          src/adapters/$id/index.ts
+          adapter: $id
+
+          ### Suggested fix
+
+          Unknown. Check the source's current API / schema and update the adapter per
+          .claude/skills/protocol-adapter/SKILL.md without changing existing opportunity ids.
+
+          ### How to verify
+
+          \`npm run test:adapters\` shows \`$id pass\`; lint, type check and build pass.
+
+          ### Source
+
+          protocol-watch (nightly)
+
+          ### Fingerprint
+
+          protocol-watch:$key
+          EOF
+          )"
+            body="$(sed 's/^          //' <<< "$body")"
+            url="$(gh api -X POST "repos/$REPO/issues" -f title="$title" -f body="$body" -f 'labels[]=agent:triage' --jq .html_url)"
+            echo "Created: $url"
+            echo "| $id | $category | $opps | created $url |" >> "$GITHUB_STEP_SUMMARY"
+          done
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: adapter-report
+          path: adapter-report.json
+          if-no-files-found: ignore
