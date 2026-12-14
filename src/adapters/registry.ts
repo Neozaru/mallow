@@ -4,6 +4,7 @@ import { skySsrAdapter } from './sky-ssr'
 import { sdaiGnosisAdapter } from './sdai-gnosis'
 import { morphoAdapter } from './morpho'
 import { aaveV3Adapter } from './aave-v3'
+import { aaveUmbrellaAdapter } from './aave-umbrella'
 
 /** Every protocol adapter. Add new adapters here (and to AdapterId). */
 export const adapters: ProtocolAdapter[] = [
@@ -12,6 +13,7 @@ export const adapters: ProtocolAdapter[] = [
   sdaiGnosisAdapter,
   morphoAdapter,
   aaveV3Adapter,
+  aaveUmbrellaAdapter,
 ]
 
 export function getAdapter(id: AdapterId): ProtocolAdapter {

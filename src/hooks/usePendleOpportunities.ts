@@ -54,7 +54,7 @@ export function usePendleOpportunities({ enabled } = { enabled: true }) {
         op.chainId === chainId
       )
       const rateFromUnderlyingToPrincipal = matchingAaveUmbrellaOpportunity
-        ? matchingAaveUmbrellaOpportunity.rateToPrincipal
+        ? matchingAaveUmbrellaOpportunity.rateToPrincipal ?? 1
         : 1
 
       const rateToPrincipal = rateToUnderlying * rateFromUnderlyingToPrincipal
