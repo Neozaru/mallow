@@ -168,11 +168,24 @@ The sDAI-on-Gnosis APY is the **raw SSR APY**. `ratio × SSR APY` multiplied the
 
 ## Known broken
 
-The live status per adapter is whatever `npm run test:adapters` reports. At the time of writing:
+The live status per adapter is whatever `npm run test:adapters` reports. Status at the end of step 1 (2026-12-14):
 
 | Adapter | Category | Evidence |
 |---|---|---|
-| morpho | schema_changed | `Cannot query field "id" on type "Vault"`. First repair case for step 3. |
+| beefy | pass | 27 opportunities (warning: `sky-usds-spk` at 9 USDS/share, real on-chain value) |
+| sky-ssr | pass | 2 (unlisted: sUSDS mainnet + base) |
+| sdai-gnosis | pass | 1 |
+| **morpho** | **schema_changed** | `Cannot query field "id" on type "Vault"` (HTTP 400). First repair case for step 3. |
+| aave-v3 | pass | 44 |
+| aave-umbrella | pass | 3 |
+| pendle-pt | pass | 18. At audit time, only **expired** markets matched the name filter (APY 0): data is valid, coverage is poor (future work). |
+
+Issues found and fixed while migrating (each in its own commit):
+- Beefy fetch errors left Explore loading forever.
+- One failing Aave chain hid every Aave chain.
+- viem has no multicall3 for Plasma, so reads there use individual calls (as wagmi did).
+- Morpho's 18-decimal-asset balances were off by 1e12.
+- The sDAI APY multiplication.
 
 ## Known security issue (not fixed here)
 
