@@ -57,6 +57,29 @@ Everything stays on GitHub, so it can be exported later as eval data (step 5):
   Unset the variable to enable it again.
 - **Cut access entirely:** suspend the `mallow-agent` App installation (Settings → GitHub Apps).
 
+## Nightly protocol watch
+
+`.github/workflows/protocol-watch.yml` runs `npm run test:adapters` against the live sources every night
+and opens one `agent:triage` issue per broken adapter (`endpoint_gone`, `schema_changed`, `wrong_data`),
+as `mallow-agent[bot]`. It never fixes anything and makes no Claude call, so it costs no Claude quota.
+`inconclusive` and `pass` only appear in the run summary.
+
+- **Schedule:** `7 1 * * *` = 01:07 UTC = 02:07 Paris in winter (CET). In summer (CEST) the same cron runs
+  at 03:07 Paris; change it to `7 0 * * *` to keep 02:07.
+- **Kill switch:** set the repo variable `AGENT_WATCH_DISABLED` to `true`, or disable the workflow.
+- **Manual run:** Actions → protocol-watch → Run workflow.
+- **Dedupe** by the key `protocol-broken:<adapter>:<category>` in issue bodies (the Fingerprint is
+  `protocol-watch:<key>`):
+  - an open issue has it → skip;
+  - a closed *not planned* issue has it → skip (your rejection stands until you reopen it);
+  - only closed *completed* issues have it → new issue (regression).
+- **Redaction:** the repo is public and viem errors can contain the full RPC URL. Before anything uses
+  `adapter-report.json`, the job replaces the Alchemy key (`g.alchemy.com/v2/<redacted>`) and other
+  provider URLs (QuickNode, Infura, Ankr) in it, so neither the issues nor the uploaded artifact carry them.
+- **Secrets:** `MALLOW_AGENT_APP_ID`, `MALLOW_AGENT_PRIVATE_KEY`, and `ALCHEMY_API_KEY` (without it the
+  tests use public RPCs and report more `inconclusive`).
+- Each run's summary has one row per adapter with what it did; the redacted report is a run artifact.
+
 ## Opening an issue from the command line
 
 ```bash

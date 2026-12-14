@@ -50,7 +50,12 @@ Every decision is a GitHub event, with no separate database:
 Step 5 exports these by label, state, `state_reason`, and the `Source` and `Fingerprint` fields of the
 issue form, then scores each reporter (job) and the fixer separately.
 
-## Design hooks for the two nightly jobs (not built yet)
+## Design hooks for the two nightly jobs
+
+- **protocol-watch: implemented** (broken adapters only) in
+  [`.github/workflows/protocol-watch.yml`](../../.github/workflows/protocol-watch.yml); how it runs:
+  [`docs/agent/workflow.md`](../agent/workflow.md#nightly-protocol-watch).
+- **bug-hunt:** not built yet.
 
 Both only **open issues** with `scripts/agent/open-issue.sh` (or the same API call) and the
 `agent:triage` label. They never push or open PRs.
