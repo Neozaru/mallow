@@ -102,8 +102,8 @@ Conventions (also in `CLAUDE.md`):
 
 - **`apy`**: decimal fraction, compounded yearly: `0.05` = 5 %. Adapters convert APR → APY themselves (`aprToApy` in `src/adapters/units.ts`).
 - **Raw amounts**: `bigint` in base units. Human amounts are `number`, obtained only via `formatUnits(x, decimals)` with **explicit** decimals.
-- **`rateToPrincipal`**: float, underlying per 1 whole pool token (`1` for rebasing tokens). Beefy is `ppfs / 1e18 × 10^(shareDecimals − wantDecimals)`. Morpho is `sharePriceNumber`.
-- **`poolTokenDecimals`**: required, decimals of `poolTokenAddress`. Taken from the source or a `decimals()` read, never guessed from the symbol. (Morpho: MetaMorpho shares are always 18; the live test cross-checks this.)
+- **`rateToPrincipal`**: float, underlying per 1 whole pool token (`1` for rebasing tokens). Beefy is `ppfs / 1e18`. Morpho is `sharePriceNumber`.
+- **`poolTokenDecimals`**: required. The decimals to format a raw `balanceOf(poolTokenAddress)` with, so that `formatUnits(balance, poolTokenDecimals) × rateToPrincipal` = underlying amount. Equals `decimals()` for almost every token, and comes from the source or a `decimals()` read, never from the symbol. Exception found during migration: **Beefy** mints shares in the want token's base units while `decimals()` returns 18, so Beefy uses the want decimals and opts out of the on-chain decimals check.
 - **Risk** is applied by `useAdapterOpportunities` (via `createOpportunity`), never by the adapter.
 - **Errors**: an adapter **throws** an `AdapterError` when its main source fails, and never returns a silent `[]`. A per-chain failure goes into `partialFailures`. The hook logs it and returns `{ data: [], isLoading: false, error }`, so a broken adapter never blocks the page.
 
@@ -113,7 +113,7 @@ Conventions (also in `CLAUDE.md`):
 
 ### 2. Contract tests
 
-**Runner: Vitest, one dev dependency, test runner only.** It runs TypeScript + ESM + the `@/` alias with a short config. The zero-dependency alternative (`node --test`) can't resolve `@/` or extensionless imports without a custom loader. `.env.local` is read with Vite's `loadEnv`, so no `dotenv`.
+**Runner: Vitest, one dev dependency, test runner only.** It runs TypeScript + ESM + the `@/` alias with a short config. The zero-dependency alternative (`node --test`) can't resolve `@/` or extensionless imports without a custom loader. `.env.local` is read with Node's built-in `process.loadEnvFile`, so no `dotenv`.
 
 Tests are **live only**: real endpoints and the RPC URLs from env. A single generic suite (`src/adapters/contract.test.ts`) runs every registered adapter against:
 
@@ -124,8 +124,8 @@ Tests are **live only**: real endpoints and the RPC URLs from env. A single gene
 | Shape | Required fields with the right types. `id` unique. `platform === adapter.protocol`. `type === 'onchain'`. `chainId ∈ ctx.chainIds`. Addresses match `^0x[0-9a-fA-F]{40}$`. `metadata.link` is https. |
 | Symbol | Stablecoin per `constants/stablecoins` (prefixes such as `stka`/`pt` stripped) |
 | APY | Finite and in `[0, 1]`. Above 0.5 → warning. |
-| rateToPrincipal | Finite and in `[0.5, 5]` |
-| Decimals | `poolTokenDecimals ∈ {6, 8, 18}`. A sample (≤ 3 per adapter) is cross-checked with an on-chain `decimals()` read. |
+| rateToPrincipal | Finite and in `[0.001, 1000]` (catches 1e6/1e12/1e18 scale bugs). Outside `[0.5, 5]` → warning, because real share prices can be unusual (Beefy `sky-usds-spk` is at 9 USDS/share on-chain). |
+| Decimals | `poolTokenDecimals ∈ {6, 8, 18}`. A sample (≤ 3 per adapter) is cross-checked with an on-chain `decimals()` read, unless the adapter sets `expect.poolTokenDecimalsMatchesOnChain: false` with a reason (Beefy only). |
 | Expiry | If set, it's a valid Date |
 | Partial failures | Allowed, but listed in the report |
 
@@ -163,7 +163,7 @@ The sDAI-on-Gnosis APY is the **raw SSR APY**. `ratio × SSR APY` multiplied the
   - The sDAI APY is fixed.
   - Morpho 18-decimal balances are corrected once Morpho is back.
 - Contract reads moved from wagmi `useReadContracts` to viem `multicall` on wagmi's own client (`getPublicClient` from `wagmi/actions`). Same RPC, no new runtime dependency. Aave keeps its ethers-based `UiPoolDataProvider`.
-- Beefy and Pendle add a batched `decimals()` read per chain (one multicall each) to fill `poolTokenDecimals`.
+- Pendle adds a batched `decimals()` read per chain (one multicall each) to fill `poolTokenDecimals`.
 - Cost: one dev dependency (Vitest), with the matching `package-lock.json` update `npm ci` needs. `yarn.lock` isn't touched. Live tests use public APIs and the RPC quota.
 
 ## Known broken
