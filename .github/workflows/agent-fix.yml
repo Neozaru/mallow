@@ -1,0 +1,157 @@
+# Agent fix loop: Neozaru adds `agent:fix` to an issue → Claude Code fixes it on a branch and opens a PR
+# as the `mallow-agent` GitHub App. Never merges. See docs/agent/workflow.md and docs/decisions/0002.
+#
+# Kill switch: set the repo variable AGENT_FIX_DISABLED=true (Settings → Variables), or disable this
+# workflow. To stop a running fix, cancel the run.
+name: agent-fix
+
+on:
+  issues:
+    types: [labeled]
+
+# One run per issue at a time. A second `agent:fix` while one runs waits instead of racing it.
+concurrency:
+  group: agent-fix-issue-${{ github.event.issue.number }}
+  cancel-in-progress: false
+
+# GITHUB_TOKEN stays minimal: every write goes through the App token.
+permissions:
+  contents: read
+  id-token: write # claude-code-action's examples request it; no cloud trust is configured on it.
+
+jobs:
+  fix:
+    # Only the `agent:fix` label, only when the repo owner added it, only on open issues (not PRs).
+    if: >-
+      github.event.label.name == 'agent:fix' &&
+      github.event.sender.login == github.repository_owner &&
+      github.event.issue.state == 'open' &&
+      github.event.issue.pull_request == null &&
+      vars.AGENT_FIX_DISABLED != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      ISSUE_NUMBER: ${{ github.event.issue.number }}
+      ISSUE_TITLE: ${{ github.event.issue.title }}
+      OWNER: ${{ github.repository_owner }}
+      NEXT_TELEMETRY_DISABLED: '1'
+    steps:
+      - name: App token (mallow-agent)
+        id: app-token
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          app-id: ${{ secrets.MALLOW_AGENT_APP_ID }}
+          private-key: ${{ secrets.MALLOW_AGENT_PRIVATE_KEY }}
+          repositories: ${{ github.event.repository.name }}
+
+      - name: Checkout (as mallow-agent)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          token: ${{ steps.app-token.outputs.token }}
+          fetch-depth: 0
+
+      - name: Git identity (mallow-agent[bot])
+        id: bot
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          SLUG: ${{ steps.app-token.outputs.app-slug }}
+        run: |
+          id="$(gh api "/users/${SLUG}%5Bbot%5D" --jq .id)"
+          git config user.name "${SLUG}[bot]"
+          git config user.email "${id}+${SLUG}[bot]@users.noreply.github.com"
+          echo "id=$id" >> "$GITHUB_OUTPUT"
+          echo "name=${SLUG}[bot]" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install
+        run: npm ci
+
+      - name: Issue context and prompt
+        id: prompt
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+        run: |
+          mkdir -p .agent-context
+          echo ".agent-context/" >> .git/info/exclude
+          scripts/agent/issue-context.sh "$ISSUE_NUMBER" --owner "$OWNER" > .agent-context/issue.md
+          echo "branch=$(scripts/agent/fix-prompt.sh --issue "$ISSUE_NUMBER" --title "$ISSUE_TITLE" --print-branch)" >> "$GITHUB_OUTPUT"
+          delim="PROMPT_$(openssl rand -hex 16)"
+          {
+            echo "prompt<<$delim"
+            scripts/agent/fix-prompt.sh --issue "$ISSUE_NUMBER" --title "$ISSUE_TITLE"
+            echo "$delim"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Claude Code
+        id: claude
+        uses: anthropics/claude-code-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23 # v1.0.298
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          # RPC URLs are NEXT_PUBLIC_* (shipped to every browser anyway). Missing ones fall back to public RPCs.
+          NEXT_PUBLIC_MAINNET_URL: ${{ secrets.NEXT_PUBLIC_MAINNET_URL }}
+          NEXT_PUBLIC_OPTIMISM_URL: ${{ secrets.NEXT_PUBLIC_OPTIMISM_URL }}
+          NEXT_PUBLIC_ARBITRUM_URL: ${{ secrets.NEXT_PUBLIC_ARBITRUM_URL }}
+          NEXT_PUBLIC_SCROLL_URL: ${{ secrets.NEXT_PUBLIC_SCROLL_URL }}
+          NEXT_PUBLIC_ZKSYNC_URL: ${{ secrets.NEXT_PUBLIC_ZKSYNC_URL }}
+          NEXT_PUBLIC_GNOSIS_URL: ${{ secrets.NEXT_PUBLIC_GNOSIS_URL }}
+          NEXT_PUBLIC_BASE_URL: ${{ secrets.NEXT_PUBLIC_BASE_URL }}
+          NEXT_PUBLIC_POLYGON_URL: ${{ secrets.NEXT_PUBLIC_POLYGON_URL }}
+          NEXT_PUBLIC_SONIC_URL: ${{ secrets.NEXT_PUBLIC_SONIC_URL }}
+          NEXT_PUBLIC_AVALANCHE_URL: ${{ secrets.NEXT_PUBLIC_AVALANCHE_URL }}
+          NEXT_PUBLIC_LINEA_URL: ${{ secrets.NEXT_PUBLIC_LINEA_URL }}
+          NEXT_PUBLIC_BNB_URL: ${{ secrets.NEXT_PUBLIC_BNB_URL }}
+          NEXT_PUBLIC_FRAX_URL: ${{ secrets.NEXT_PUBLIC_FRAX_URL }}
+          NEXT_PUBLIC_MANTLE_URL: ${{ secrets.NEXT_PUBLIC_MANTLE_URL }}
+          NEXT_PUBLIC_BERACHAIN_URL: ${{ secrets.NEXT_PUBLIC_BERACHAIN_URL }}
+          NEXT_PUBLIC_METIS_URL: ${{ secrets.NEXT_PUBLIC_METIS_URL }}
+          NEXT_PUBLIC_ROOTSTOCK_URL: ${{ secrets.NEXT_PUBLIC_ROOTSTOCK_URL }}
+          NEXT_PUBLIC_SEI_URL: ${{ secrets.NEXT_PUBLIC_SEI_URL }}
+          NEXT_PUBLIC_CELO_URL: ${{ secrets.NEXT_PUBLIC_CELO_URL }}
+          NEXT_PUBLIC_UNICHAIN_URL: ${{ secrets.NEXT_PUBLIC_UNICHAIN_URL }}
+          NEXT_PUBLIC_PLASMA_URL: ${{ secrets.NEXT_PUBLIC_PLASMA_URL }}
+        with:
+          # Set ONE of the two secrets. API key recommended: a dedicated Console workspace with a spend limit.
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          github_token: ${{ steps.app-token.outputs.token }}
+          bot_id: ${{ steps.bot.outputs.id }}
+          bot_name: ${{ steps.bot.outputs.name }}
+          branch_prefix: agent/
+          prompt: ${{ steps.prompt.outputs.prompt }}
+          # Headless, no prompts: anything not in --allowedTools is denied.
+          # Defence in depth: the App has no Workflows permission (GitHub rejects pushes that touch
+          # .github/workflows) and `protect-main` blocks direct pushes to main.
+          claude_args: >-
+            --max-turns 80
+            --permission-mode acceptEdits
+            --allowedTools "Read,Glob,Grep,Edit,Write,TodoWrite,Bash(npm ci),Bash(npm run lint),Bash(npm run build),Bash(npm run test:adapters),Bash(npx tsc --noEmit -p .),Bash(git status:*),Bash(git diff:*),Bash(git log:*),Bash(git show:*),Bash(git switch:*),Bash(git add:*),Bash(git commit:*),Bash(git push:*),Bash(gh issue view:*),Bash(gh issue comment:*),Bash(gh issue edit:*),Bash(gh pr create:*),Bash(gh pr view:*)"
+            --disallowedTools "WebFetch,WebSearch,Edit(.github/**),Write(.github/**),Bash(gh pr merge:*),Bash(gh api:*),Bash(git push --force:*),Bash(git push -f:*),Bash(git push origin main:*),Bash(git push origin HEAD:main:*),Bash(curl:*),Bash(wget:*),Bash(env:*),Bash(printenv:*)"
+
+      # Safety net: Claude must end with either an open PR for this issue or the label removed (with a
+      # comment). If neither happened (crash, timeout, max turns), say so on the issue and drop the label.
+      - name: Check outcome
+        if: always() && steps.app-token.outcome == 'success'
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          BRANCH: ${{ steps.prompt.outputs.branch }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          CLAUDE_OUTCOME: ${{ steps.claude.outcome }}
+        run: |
+          pr_url="$(gh pr list --state open --head "$BRANCH" --json url --jq '.[0].url // empty')"
+          has_label="$(gh issue view "$ISSUE_NUMBER" --json labels --jq '[.labels[].name] | index("agent:fix") != null')"
+          echo "claude=$CLAUDE_OUTCOME pr=${pr_url:-none} agent:fix still set=$has_label"
+          if [ -n "$pr_url" ]; then
+            echo "### PR opened: $pr_url" >> "$GITHUB_STEP_SUMMARY"
+          elif [ "$has_label" = "true" ]; then
+            gh issue comment "$ISSUE_NUMBER" --body "mallow-agent stopped without a PR or an explanation (Claude step: \`$CLAUDE_OUTCOME\`). Run log: $RUN_URL. Removing \`agent:fix\`; re-add it to retry."
+            gh issue edit "$ISSUE_NUMBER" --remove-label agent:fix
+            echo "### No PR, label removed. See the issue comment." >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          else
+            echo "### No PR: the agent explained why on the issue and removed \`agent:fix\`." >> "$GITHUB_STEP_SUMMARY"
+          fi

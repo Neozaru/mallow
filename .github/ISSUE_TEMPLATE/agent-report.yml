@@ -1,0 +1,79 @@
+name: Agent report
+description: A bug, security issue or protocol change, for triage by Neozaru (agents and humans).
+title: "[<category>] <short description>"
+labels: ["agent:triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Triage: Neozaru adds `agent:fix` to approve a fix by mallow-agent, or closes as "not planned"
+        with a one-line reason. See `docs/agent/workflow.md`.
+  - type: dropdown
+    id: category
+    attributes:
+      label: Category
+      options:
+        - bug
+        - security
+        - protocol broken
+        - protocol new
+        - protocol removed
+    validations:
+      required: true
+  - type: dropdown
+    id: severity
+    attributes:
+      label: Severity
+      description: "critical: funds or keys at risk / app down. high: wrong numbers shown or secrets exposed. medium: a protocol or chain missing. low: cosmetic, coverage, cleanup."
+      options:
+        - critical
+        - high
+        - medium
+        - low
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Evidence
+      description: Error message, API response, report line, file:line. Facts only, no speculation.
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: affected
+    attributes:
+      label: Affected files / adapters
+      description: One per line, e.g. `src/adapters/morpho/index.ts`, `adapter: beefy`.
+    validations:
+      required: true
+  - type: textarea
+    id: suggested-fix
+    attributes:
+      label: Suggested fix
+      description: Minimal change you'd expect. Leave "Unknown" if unsure.
+    validations:
+      required: true
+  - type: textarea
+    id: verify
+    attributes:
+      label: How to verify
+      description: Commands or checks that prove the fix (e.g. `npm run test:adapters` shows `morpho pass`).
+    validations:
+      required: true
+  - type: dropdown
+    id: source
+    attributes:
+      label: Source
+      options:
+        - human
+        - bug-hunt (nightly)
+        - protocol-watch (nightly)
+        - agent session
+    validations:
+      required: true
+  - type: input
+    id: fingerprint
+    attributes:
+      label: Fingerprint
+      description: "Stable dedupe key, set by automated jobs: `<job>:<category>:<subject>:<detail>`, e.g. `protocol-watch:protocol-broken:morpho:schema_changed`. Leave empty if human."
