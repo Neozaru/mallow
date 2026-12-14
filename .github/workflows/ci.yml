@@ -41,29 +41,10 @@ jobs:
     timeout-minutes: 15
     continue-on-error: true
     env:
-      # One secret per chain, same names as .env.example. Missing ones fall back to public RPCs.
-      # Not available on PRs from forks (GitHub withholds secrets there): those runs use public RPCs.
-      NEXT_PUBLIC_MAINNET_URL: ${{ secrets.NEXT_PUBLIC_MAINNET_URL }}
-      NEXT_PUBLIC_OPTIMISM_URL: ${{ secrets.NEXT_PUBLIC_OPTIMISM_URL }}
-      NEXT_PUBLIC_ARBITRUM_URL: ${{ secrets.NEXT_PUBLIC_ARBITRUM_URL }}
-      NEXT_PUBLIC_SCROLL_URL: ${{ secrets.NEXT_PUBLIC_SCROLL_URL }}
-      NEXT_PUBLIC_ZKSYNC_URL: ${{ secrets.NEXT_PUBLIC_ZKSYNC_URL }}
-      NEXT_PUBLIC_GNOSIS_URL: ${{ secrets.NEXT_PUBLIC_GNOSIS_URL }}
-      NEXT_PUBLIC_BASE_URL: ${{ secrets.NEXT_PUBLIC_BASE_URL }}
-      NEXT_PUBLIC_POLYGON_URL: ${{ secrets.NEXT_PUBLIC_POLYGON_URL }}
-      NEXT_PUBLIC_SONIC_URL: ${{ secrets.NEXT_PUBLIC_SONIC_URL }}
-      NEXT_PUBLIC_AVALANCHE_URL: ${{ secrets.NEXT_PUBLIC_AVALANCHE_URL }}
-      NEXT_PUBLIC_LINEA_URL: ${{ secrets.NEXT_PUBLIC_LINEA_URL }}
-      NEXT_PUBLIC_BNB_URL: ${{ secrets.NEXT_PUBLIC_BNB_URL }}
-      NEXT_PUBLIC_FRAX_URL: ${{ secrets.NEXT_PUBLIC_FRAX_URL }}
-      NEXT_PUBLIC_MANTLE_URL: ${{ secrets.NEXT_PUBLIC_MANTLE_URL }}
-      NEXT_PUBLIC_BERACHAIN_URL: ${{ secrets.NEXT_PUBLIC_BERACHAIN_URL }}
-      NEXT_PUBLIC_METIS_URL: ${{ secrets.NEXT_PUBLIC_METIS_URL }}
-      NEXT_PUBLIC_ROOTSTOCK_URL: ${{ secrets.NEXT_PUBLIC_ROOTSTOCK_URL }}
-      NEXT_PUBLIC_SEI_URL: ${{ secrets.NEXT_PUBLIC_SEI_URL }}
-      NEXT_PUBLIC_CELO_URL: ${{ secrets.NEXT_PUBLIC_CELO_URL }}
-      NEXT_PUBLIC_UNICHAIN_URL: ${{ secrets.NEXT_PUBLIC_UNICHAIN_URL }}
-      NEXT_PUBLIC_PLASMA_URL: ${{ secrets.NEXT_PUBLIC_PLASMA_URL }}
+      # Server-side RPC key (ADR 0003); unset: public RPCs. GitHub withholds secrets on PRs from forks.
+      # Not given to mallow-agent's own PRs (`agent/*`): their code was written from public issue text, and
+      # running it with the key would let a prompt-injected change exfiltrate it.
+      ALCHEMY_API_KEY: ${{ !startsWith(github.head_ref, 'agent/') && secrets.ALCHEMY_API_KEY || '' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -77,6 +58,9 @@ jobs:
         if: always()
         run: |
           [ -f adapter-report.json ] || { echo "No adapter-report.json" >> "$GITHUB_STEP_SUMMARY"; exit 0; }
+          # The repo is public, so is the artifact. viem errors can contain the full RPC URL, i.e. the
+          # Alchemy key: redact it in place before the upload (same rule as protocol-watch.yml).
+          sed -i -E 's#(g\.alchemy\.com/v2/)[A-Za-z0-9_-]+#\1<redacted>#g; s#(https?://)[^"/ ]*(quiknode|quicknode|infura|ankr)[^" ]*#\1<redacted-rpc>#g' adapter-report.json
           {
             echo "### Adapter contract tests (non-blocking)"
             echo

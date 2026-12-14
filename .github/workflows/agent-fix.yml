@@ -92,28 +92,8 @@ jobs:
         uses: anthropics/claude-code-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23 # v1.0.298
         env:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
-          # RPC URLs are NEXT_PUBLIC_* (shipped to every browser anyway). Missing ones fall back to public RPCs.
-          NEXT_PUBLIC_MAINNET_URL: ${{ secrets.NEXT_PUBLIC_MAINNET_URL }}
-          NEXT_PUBLIC_OPTIMISM_URL: ${{ secrets.NEXT_PUBLIC_OPTIMISM_URL }}
-          NEXT_PUBLIC_ARBITRUM_URL: ${{ secrets.NEXT_PUBLIC_ARBITRUM_URL }}
-          NEXT_PUBLIC_SCROLL_URL: ${{ secrets.NEXT_PUBLIC_SCROLL_URL }}
-          NEXT_PUBLIC_ZKSYNC_URL: ${{ secrets.NEXT_PUBLIC_ZKSYNC_URL }}
-          NEXT_PUBLIC_GNOSIS_URL: ${{ secrets.NEXT_PUBLIC_GNOSIS_URL }}
-          NEXT_PUBLIC_BASE_URL: ${{ secrets.NEXT_PUBLIC_BASE_URL }}
-          NEXT_PUBLIC_POLYGON_URL: ${{ secrets.NEXT_PUBLIC_POLYGON_URL }}
-          NEXT_PUBLIC_SONIC_URL: ${{ secrets.NEXT_PUBLIC_SONIC_URL }}
-          NEXT_PUBLIC_AVALANCHE_URL: ${{ secrets.NEXT_PUBLIC_AVALANCHE_URL }}
-          NEXT_PUBLIC_LINEA_URL: ${{ secrets.NEXT_PUBLIC_LINEA_URL }}
-          NEXT_PUBLIC_BNB_URL: ${{ secrets.NEXT_PUBLIC_BNB_URL }}
-          NEXT_PUBLIC_FRAX_URL: ${{ secrets.NEXT_PUBLIC_FRAX_URL }}
-          NEXT_PUBLIC_MANTLE_URL: ${{ secrets.NEXT_PUBLIC_MANTLE_URL }}
-          NEXT_PUBLIC_BERACHAIN_URL: ${{ secrets.NEXT_PUBLIC_BERACHAIN_URL }}
-          NEXT_PUBLIC_METIS_URL: ${{ secrets.NEXT_PUBLIC_METIS_URL }}
-          NEXT_PUBLIC_ROOTSTOCK_URL: ${{ secrets.NEXT_PUBLIC_ROOTSTOCK_URL }}
-          NEXT_PUBLIC_SEI_URL: ${{ secrets.NEXT_PUBLIC_SEI_URL }}
-          NEXT_PUBLIC_CELO_URL: ${{ secrets.NEXT_PUBLIC_CELO_URL }}
-          NEXT_PUBLIC_UNICHAIN_URL: ${{ secrets.NEXT_PUBLIC_UNICHAIN_URL }}
-          NEXT_PUBLIC_PLASMA_URL: ${{ secrets.NEXT_PUBLIC_PLASMA_URL }}
+          # No ALCHEMY_API_KEY on purpose: Claude reads public issue text here, so anything in its env could be
+          # exfiltrated by a prompt injection. Its `npm run test:adapters` uses public RPCs (ADR 0003).
         with:
           # Set ONE of the two secrets. API key recommended: a dedicated Console workspace with a spend limit.
           anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
