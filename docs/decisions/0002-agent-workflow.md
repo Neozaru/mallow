@@ -52,7 +52,7 @@ issue form, then scores each reporter (job) and the fixer separately.
 
 ## Design hooks for the two nightly jobs
 
-- **protocol-watch: implemented** (broken adapters only) in
+- **protocol-watch: implemented** (broken adapters only, with the two-night rule) in
   [`.github/workflows/protocol-watch.yml`](../../.github/workflows/protocol-watch.yml); how it runs:
   [`docs/agent/workflow.md`](../agent/workflow.md#nightly-protocol-watch).
 - **bug-hunt:** not built yet.
@@ -82,8 +82,8 @@ consecutive nights.
 - Neozaru's work per issue is: read it, add a label or close it, review a PR.
 - First push of the workflow files needs the App's Workflows permission. Grant it for that push only, then
   remove it, so the agent can't edit workflows afterwards.
-- The agent job sees the RPC URLs (`NEXT_PUBLIC_*`, already public in the browser bundle) and a 1-hour App
-  token. `npm run` scripts can execute code the agent wrote, so the allowlist limits mistakes, not a
+- The agent job gets no RPC key (it uses public RPCs; `ALCHEMY_API_KEY` stays out of its env, see
+  `docs/agent/workflow.md`) and a 1-hour App token. `npm run` scripts can execute code the agent wrote, so the allowlist limits mistakes, not a
   determined attacker. That's why triage (Neozaru) is the gate, and why issue text is data.
 - Cost: one Claude run per approved issue, capped by turns and timeout. Use a dedicated API workspace with
   a spend limit.
