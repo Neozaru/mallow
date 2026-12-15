@@ -1,5 +1,6 @@
 import type { NextApiRequest, NextApiResponse } from 'next'
 import { getServerClient } from '@/adapters/context/server'
+import { rateLimited } from '@/lib/server/rateLimit'
 import { BadRequestError, parseBytes32, parseChainId } from '@/lib/server/validate'
 
 /**
@@ -11,6 +12,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     res.setHeader('Allow', 'GET')
     return res.status(405).json({ error: 'Method not allowed' })
   }
+  if (rateLimited(req, res, 'tx-receipt')) return
   try {
     const chainId = parseChainId(req.query.chainId)
     const hash = parseBytes32(req.query.hash, 'transaction hash')
