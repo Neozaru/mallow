@@ -35,7 +35,7 @@ single-asset vaults today, so mapping them changes nothing yet.
 
 ### How to verify
 
-- `npm run test:adapters` shows `beefy  pass`, and the opportunity count goes up by the Avalanche
+- `yarn test:adapters` shows `beefy  pass`, and the opportunity count goes up by the Avalanche
   stablecoin vaults (and their boosts), with `chainId` 43114.
 - Before/after report lines in the PR.
 

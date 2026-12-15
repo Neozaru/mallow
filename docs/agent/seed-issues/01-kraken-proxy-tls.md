@@ -38,7 +38,7 @@ work in `src/lib/getKrakenBalances.ts` must not be touched.
 ### How to verify
 
 - `grep -n rejectUnauthorized "src/pages/api/exchanges/kraken/[...endpoint].ts"` returns nothing.
-- `npm run lint`, `npx tsc --noEmit -p .`, `npm run build` pass.
+- `yarn lint`, `yarn tsc --noEmit -p .`, `yarn build` pass.
 - Manual (Neozaru): with Kraken keys set, the Dashboard still loads Kraken balances.
 
 ### Source

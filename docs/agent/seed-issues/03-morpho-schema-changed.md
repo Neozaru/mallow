@@ -12,7 +12,7 @@ medium
 ### Evidence
 
 ```text
-npm run test:adapters (2026-12-14):
+yarn test:adapters (2026-12-14):
 morpho  schema_changed  0 opportunities
 schema_changed: POST https://blue-api.morpho.org/graphql: HTTP 400
 {"errors":[{"message":"Cannot query field \"id\" on type \"Vault\".","status":"GRAPHQL_VALIDATION_FAILED"}]}
@@ -38,7 +38,7 @@ of picking a new format.
 
 ### How to verify
 
-- `npm run test:adapters` shows `morpho  pass` with a non-zero count.
+- `yarn test:adapters` shows `morpho  pass` with a non-zero count.
 - The PR states the id format before and after, with one example id, and why it is identical.
 
 ### Source

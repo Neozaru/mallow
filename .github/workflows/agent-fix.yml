@@ -63,13 +63,15 @@ jobs:
           echo "id=$id" >> "$GITHUB_OUTPUT"
           echo "name=${SLUG}[bot]" >> "$GITHUB_OUTPUT"
 
+      - run: corepack enable
+
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
-          cache: npm
+          cache: yarn
 
       - name: Install
-        run: npm ci
+        run: yarn install --immutable
 
       - name: Issue context and prompt
         id: prompt
@@ -93,7 +95,7 @@ jobs:
         env:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
           # No ALCHEMY_API_KEY on purpose: Claude reads public issue text here, so anything in its env could be
-          # exfiltrated by a prompt injection. Its `npm run test:adapters` uses public RPCs (ADR 0003).
+          # exfiltrated by a prompt injection. Its `yarn test:adapters` uses public RPCs (ADR 0003).
         with:
           # Set ONE of the two secrets. API key recommended: a dedicated Console workspace with a spend limit.
           anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
@@ -109,7 +111,7 @@ jobs:
           claude_args: >-
             --max-turns 80
             --permission-mode acceptEdits
-            --allowedTools "Read,Glob,Grep,Edit,Write,TodoWrite,Bash(npm ci),Bash(npm run lint),Bash(npm run build),Bash(npm run test:adapters),Bash(npx tsc --noEmit -p .),Bash(git status:*),Bash(git diff:*),Bash(git log:*),Bash(git show:*),Bash(git switch:*),Bash(git add:*),Bash(git commit:*),Bash(git push:*),Bash(gh issue view:*),Bash(gh issue comment:*),Bash(gh issue edit:*),Bash(gh pr create:*),Bash(gh pr view:*)"
+            --allowedTools "Read,Glob,Grep,Edit,Write,TodoWrite,Bash(yarn install --immutable),Bash(yarn lint),Bash(yarn build),Bash(yarn test:adapters),Bash(yarn tsc --noEmit -p .),Bash(git status:*),Bash(git diff:*),Bash(git log:*),Bash(git show:*),Bash(git switch:*),Bash(git add:*),Bash(git commit:*),Bash(git push:*),Bash(gh issue view:*),Bash(gh issue comment:*),Bash(gh issue edit:*),Bash(gh pr create:*),Bash(gh pr view:*)"
             --disallowedTools "WebFetch,WebSearch,Edit(.github/**),Write(.github/**),Bash(gh pr merge:*),Bash(gh api:*),Bash(git push --force:*),Bash(git push -f:*),Bash(git push origin main:*),Bash(git push origin HEAD:main:*),Bash(curl:*),Bash(wget:*),Bash(env:*),Bash(printenv:*)"
 
       # Safety net: Claude must end with either an open PR for this issue or the label removed (with a

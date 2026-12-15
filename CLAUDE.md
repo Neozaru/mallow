@@ -28,19 +28,21 @@ The repo folder is `stabledancer` (old name): don't rename anything.
 
 ## Commands
 
-npm is the package manager (`Dockerfile` uses `npm ci`). Leave `yarn.lock` alone.
+Yarn 4 is the package manager, through Corepack (`corepack enable`; version pinned by `packageManager` in
+`package.json`, `nodeLinker: node-modules` in `.yarnrc.yml`). Install with `yarn install` (CI and Docker:
+`yarn install --immutable`). Commit `yarn.lock`, and no other lockfile.
 
 | Command | What |
 |---|---|
-| `npm run test:adapters` | Live contract test of every protocol adapter + per-adapter report (`adapter-report.json`) |
-| `npx tsc --noEmit -p .` | Type check |
-| `npm run lint` | ESLint |
-| `npm run build` | Next.js production build (also type checks + lints) |
-| `npm run dev` | Dev server |
+| `yarn test:adapters` | Live contract test of every protocol adapter + per-adapter report (`adapter-report.json`) |
+| `yarn tsc --noEmit -p .` | Type check |
+| `yarn lint` | ESLint |
+| `yarn build` | Next.js production build (also type checks + lints) |
+| `yarn dev` | Dev server |
 
-`npm run test:adapters` hits real endpoints, through the same server context as the API routes
+`yarn test:adapters` hits real endpoints, through the same server context as the API routes
 (`src/adapters/context/server.ts`), with `ALCHEMY_API_KEY` from `.env.local` (unset: the chain's public RPC).
-`npm run check:rpc` calls `eth_chainId` on every chain through the Alchemy helper (needs the key).
+`yarn check:rpc` calls `eth_chainId` on every chain through the Alchemy helper (needs the key).
 Exit code ≠ 0 if any adapter is broken.
 Report categories: `pass`, `endpoint_gone`, `schema_changed`, `wrong_data`, `inconclusive`
 (timeouts / rate limits; doesn't fail the run).
@@ -71,4 +73,4 @@ Design: `docs/decisions/0001-adapter-interface.md`. How-to: `.claude/skills/prot
 
 ### Known broken
 
-Run `npm run test:adapters` for the live status. At step 1: `morpho` (`schema_changed`, GraphQL field `id` removed).
+Run `yarn test:adapters` for the live status. At step 1: `morpho` (`schema_changed`, GraphQL field `id` removed).
