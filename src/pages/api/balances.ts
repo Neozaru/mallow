@@ -1,6 +1,7 @@
 import type { NextApiRequest, NextApiResponse } from 'next'
 import { erc20Abi, type Address } from 'viem'
 import { getServerClient } from '@/adapters/context/server'
+import { rateLimited } from '@/lib/server/rateLimit'
 import { BadRequestError, parseAddress, parseArray, parseChainId } from '@/lib/server/validate'
 
 const MAX_ACCOUNTS = 20
@@ -33,6 +34,8 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     if (accounts.length * tokens.length > MAX_CALLS) {
       throw new BadRequestError('Too many calls')
     }
+    // Weighted by the number of balanceOf calls (validated first: invalid requests cost nothing).
+    if (rateLimited(req, res, 'balances', accounts.length * tokens.length)) return
 
     const entries: BalanceEntry[] = accounts.flatMap(accountAddress => tokens.map(token => ({
       accountAddress,
