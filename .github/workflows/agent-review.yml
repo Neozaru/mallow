@@ -193,6 +193,7 @@ jobs:
           # no `git switch` (no new branch). Push is ONE exact command: HEAD to this PR's branch, no flags.
           # Defence in depth: no Workflows permission on the App, and `protect-main` blocks pushes to main.
           claude_args: >-
+            --model claude-sonnet-5-5
             --max-turns 80
             --permission-mode acceptEdits
             --allowedTools "Read,Glob,Grep,Edit,Write,TodoWrite,Bash(yarn install --immutable),Bash(yarn lint),Bash(yarn build),Bash(yarn test:adapters),Bash(yarn tsc --noEmit -p .),Bash(git status:*),Bash(git diff:*),Bash(git log:*),Bash(git show:*),Bash(git add:*),Bash(git commit:*),Bash(git push origin HEAD:refs/heads/${{ needs.guard.outputs.branch }}),Bash(gh issue view:*),Bash(gh pr view:*),Bash(gh pr comment:*)"

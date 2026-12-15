@@ -68,6 +68,21 @@ Notes:
 - Stop a running review: cancel the run. Commits already pushed stay on the branch.
 - Workflow changes (`.github/`) can't be made by the agent: it will say so and leave them to you.
 
+## Automatic review (`agent-pr-review`)
+
+When mallow-agent or Neozaru opens a PR, marks it ready for review, or pushes to it,
+`.github/workflows/agent-pr-review.yml` runs a read-only review with a stronger model (`claude-opus-5-5`;
+the authors use `claude-sonnet-5-5`) and posts **one** comment as `mallow-agent[bot]`: verdict (looks good /
+concerns), blocking issues with `file:line`, non-blocking nits, and the PR's CI results as it saw them.
+It only reads (diff, files, CI status): it runs no command.
+Each new push updates the same comment. It never approves, requests changes, pushes or merges.
+
+- Skipped for drafts, forks, other authors, and when `AGENT_FIX_DISABLED` is `true`.
+- On mallow-agent PRs, every `CLAUDE.md` and `.claude/` (nested ones too) is taken from `main`, not from the PR.
+- A new push cancels the running review. 15 min, 30 turns.
+- To act on it on an agent PR: reply `@mallow-agent <instructions>` (see above).
+- Design: `docs/decisions/0006-agent-pr-review.md`.
+
 ## Labels
 
 | Label | Meaning | Who sets it |
