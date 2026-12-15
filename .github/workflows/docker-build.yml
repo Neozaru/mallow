@@ -1,5 +1,7 @@
 name: Build Docker image
 
+# Merge on main → build once, push :staging + :sha-<short>.
+# The staging container on the server follows :staging (Watchtower). Prod is promoted by promote-prod.yml.
 on:
   push:
     branches: [ main ]   # trigger only on pushes to "main"
@@ -10,12 +12,21 @@ permissions:
   attestations: write
   id-token: write
 
+# Two quick merges: the last one wins :staging, never an older build finishing late.
+concurrency:
+  group: docker-build-main
+  cancel-in-progress: true
+
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
       # Checkout your repo code
       - uses: actions/checkout@v4
+
+      - name: Compute short sha
+        id: vars
+        run: echo "short=${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
 
       # Log in to GitHub Container Registry (ghcr.io)
       - uses: docker/login-action@v3
@@ -29,4 +40,9 @@ jobs:
         with:
           context: .
           push: true
-          tags: ghcr.io/neozaru/mallow:latest
+          tags: |
+            ghcr.io/neozaru/mallow:staging
+            ghcr.io/neozaru/mallow:sha-${{ steps.vars.outputs.short }}
+          labels: |
+            org.opencontainers.image.source=https://github.com/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}

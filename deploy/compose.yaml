@@ -1,0 +1,47 @@
+# Server deploy: staging + prod + Watchtower. Lives in /opt/mallow on the server (see deploy/README.md).
+# The repo-root compose.yaml stays the local/dev one.
+#
+#   docker compose up -d                  → staging + watchtower only (prod untouched)
+#   docker compose --profile prod up -d   → also prod on :3000, once staging is validated
+name: mallow-deploy   # distinct project name: never touches the legacy prod container
+
+x-app: &app
+  restart: unless-stopped
+  labels:
+    - com.centurylinklabs.watchtower.enable=true
+  logging:
+    driver: json-file
+    options: { max-size: "10m", max-file: "3" }
+
+services:
+  staging:
+    <<: *app
+    image: ghcr.io/neozaru/mallow:staging
+    container_name: mallow-staging
+    env_file: ./staging.env
+    ports:
+      - "127.0.0.1:3001:3000"   # only the host reverse proxy reaches it
+
+  prod:
+    <<: *app
+    image: ghcr.io/neozaru/mallow:prod
+    container_name: mallow-prod
+    profiles: [prod]
+    env_file: ./prod.env
+    ports:
+      - "127.0.0.1:3000:3000"
+
+  watchtower:
+    # containrrr/watchtower is archived (Dec 2025) and breaks on Docker 29; this is the maintained fork.
+    image: nickfedor/watchtower:1.25.0
+    container_name: mallow-watchtower
+    restart: unless-stopped
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - /root/.docker/config.json:/config.json:ro   # GHCR pull creds (package is private)
+    environment:
+      WATCHTOWER_LABEL_ENABLE: "true"      # only containers labelled above
+      WATCHTOWER_POLL_INTERVAL: "300"      # 5 min
+      WATCHTOWER_CLEANUP: "true"           # remove the old image after update
+      WATCHTOWER_INCLUDE_RESTARTING: "true"
+      TZ: Europe/Paris
