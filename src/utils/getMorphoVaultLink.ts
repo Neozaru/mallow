@@ -1,4 +1,4 @@
-import { memoize, property } from 'lodash';
+import { memoize } from 'lodash';
 
 const vaultNetworkNameMapping = {
   'op mainnet': 'opmainnet',
@@ -12,7 +12,7 @@ const getVaultNetworkName = vault => {
 
 const getMorphoVaultLink = memoize(
   vault => `https://app.morpho.org/${getVaultNetworkName(vault)}/vault/${vault.address}`,
-  property('id')
+  vault => `${vault.chain.id}-${vault.address}`
 )
 
 export default getMorphoVaultLink
