@@ -78,7 +78,7 @@ It only reads (diff, files, CI status): it runs no command.
 Each new push updates the same comment. It never approves, requests changes, pushes or merges.
 
 - Skipped for drafts, forks, other authors, and when `AGENT_FIX_DISABLED` is `true`.
-- On mallow-agent PRs, `CLAUDE.md` and `.claude/` are taken from `main`, not from the PR.
+- On mallow-agent PRs, every `CLAUDE.md` and `.claude/` (nested ones too) is taken from `main`, not from the PR.
 - A new push cancels the running review. 15 min, 30 turns.
 - To act on it on an agent PR: reply `@mallow-agent <instructions>` (see above).
 - Design: `docs/decisions/0006-agent-pr-review.md`.

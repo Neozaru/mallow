@@ -87,18 +87,17 @@ jobs:
             echo "$delim"
           } >> "$GITHUB_OUTPUT"
 
-      # On mallow-agent PRs, the reviewer's rules (CLAUDE.md, .claude/) are the base branch's: the agent can't
-      # rewrite the rules it is reviewed against. A path missing on base is deleted.
-      - name: Restore CLAUDE.md and .claude/ from base (mallow-agent PRs)
+      # On mallow-agent PRs, the reviewer's rules are the base branch's: every CLAUDE.md and .claude/ at any
+      # depth (Claude Code also loads nested ones, e.g. src/adapters/CLAUDE.md). The agent can't rewrite the
+      # rules it is reviewed against: all of them are deleted from the checkout, then the base's are restored.
+      - name: Restore every CLAUDE.md and .claude/ from base (mallow-agent PRs)
         if: env.AUTHOR != env.OWNER
         run: |
-          for p in CLAUDE.md .claude; do
-            rm -rf "$p"
-            if git cat-file -e "origin/$BASE:$p" 2> /dev/null; then
-              git checkout "origin/$BASE" -- "$p"
-            fi
-          done
-          git status --short -- CLAUDE.md .claude
+          find . -path ./.git -prune -o \( -name CLAUDE.md -o -name .claude \) -prune -print0 | xargs -0 -r rm -rf --
+          git ls-tree -r -z --name-only "origin/$BASE" \
+            | grep -zE '(^|/)(CLAUDE\.md$|\.claude/)' \
+            | xargs -0 -r git checkout "origin/$BASE" --
+          git status --short
 
       - name: Claude Code (review)
         id: claude

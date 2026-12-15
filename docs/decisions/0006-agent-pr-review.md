@@ -32,9 +32,10 @@ model, with fresh context, should catch mistakes before he reads the PR, without
    diff inside nonce markers). Earlier automatic reviews are left out only when authored by mallow-agent and
    starting with the marker. ADRs: the base versions in `.agent-context/decisions/`.
    On mallow-agent PRs the scripts come from the base branch; on the owner's PRs from the PR itself.
-6. **Rules from base on mallow-agent PRs.** Before the Claude step, `CLAUDE.md` and `.claude/` are restored
-   from `origin/<base>` (deleted when missing there), so an agent PR can't rewrite the rules it is reviewed
-   against. On the owner's PRs the PR's copy is used.
+6. **Rules from base on mallow-agent PRs.** Before the Claude step, every `CLAUDE.md` and `.claude/` at any
+   depth (Claude Code loads nested ones too, e.g. `src/adapters/CLAUDE.md`) is deleted from the checkout, then
+   the ones on `origin/<base>` are restored: one the PR added is gone, one it changed is back to the base
+   version. So an agent PR can't rewrite the rules it is reviewed against. On the owner's PRs the PR's copy is used.
 7. **Action settings.** `allowed_bots: mallow-agent`: its pushes start the run, and the action refuses bot
    actors otherwise. Safe only because of the author and same-repo guards in the job `if`.
    `restrict_untrusted_prs` stays at its default: Claude runs no command anyway.
