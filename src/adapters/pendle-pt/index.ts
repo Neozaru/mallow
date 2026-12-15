@@ -4,6 +4,7 @@ import { arbitrum, base, gnosis, mainnet, optimism, polygon, scroll, sonic, zksy
 import stablecoins from '@/constants/stablecoins'
 import { AdapterError, assertShape } from '../errors'
 import { readDecimals } from '../onchain'
+import type { PendleChainFailure } from '@/lib/getPendleAssets'
 import type { Opportunity, PartialFailure, ProtocolAdapter } from '../types'
 
 // Goes through the app's own route (kept as is): src/pages/api/defi/pendle/assets.ts → lib/getPendleAssets.ts
@@ -40,11 +41,18 @@ export const pendlePtAdapter: ProtocolAdapter = {
   staleTimeMs: 30_000,
   async fetchOpportunities(ctx) {
     const symbolsFilter = [...stablecoins, ...stablecoins.map(s => `stka${s}`)]
-    const assets = await ctx.fetchJson<PendleAsset[]>(`${ROUTE}?symbols=${symbolsFilter}&chainIds=${ctx.chainIds}`)
-    assertShape(Array.isArray(assets), 'response is not an array', ROUTE)
+    const response = await ctx.fetchJson<{ assets: PendleAsset[]; failures: PendleChainFailure[] }>(`${ROUTE}?symbols=${symbolsFilter}&chainIds=${ctx.chainIds}`)
+    assertShape(Array.isArray(response?.assets) && Array.isArray(response.failures), 'response has no assets/failures arrays', ROUTE)
+    const { assets, failures } = response
     const umbrella = ctx.deps['aave-umbrella'] ?? []
 
-    const partialFailures: PartialFailure[] = []
+    const partialFailures: PartialFailure[] = failures.map(f => ({
+      chainId: f.chainId,
+      error: new AdapterError(f.kind, `Pendle fetch failed: ${f.message}`, { source: ROUTE }),
+    }))
+    if (ctx.chainIds.length > 0 && ctx.chainIds.every(id => failures.some(f => f.chainId === id))) {
+      throw new AdapterError(failures[0].kind, `Pendle fetch failed on every chain: ${failures[0].message}`, { source: ROUTE })
+    }
     const opportunities: Opportunity[] = []
     const assetsByChain = groupBy(assets, 'chainId')
     await Promise.all(Object.entries(assetsByChain).map(async ([chainIdKey, chainAssets]) => {
