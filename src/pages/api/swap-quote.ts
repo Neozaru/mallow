@@ -15,7 +15,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     res.setHeader('Allow', 'POST')
     return res.status(405).json({ error: 'Method not allowed' })
   }
-  if (rateLimited(req, res, 'swap-quote')) return
+  if (await rateLimited(req, res, 'swap-quote')) return
   try {
     const body = req.body ?? {}
     const chainId = parseChainId(body.chainId)

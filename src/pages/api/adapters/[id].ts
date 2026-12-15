@@ -2,7 +2,7 @@ import type { NextApiRequest, NextApiResponse } from 'next'
 import { adapters } from '@/adapters/registry'
 import { runAdapterOnServer } from '@/adapters/serverRun'
 import { serializeAdapterError, serializeAdapterResult } from '@/adapters/serialize'
-import { rateLimited } from '@/lib/server/rateLimit'
+import { isForceRequest, rateLimited } from '@/lib/server/rateLimit'
 import { toAdapterError } from '@/adapters/errors'
 import type { AdapterId } from '@/adapters/types'
 
@@ -12,7 +12,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     res.setHeader('Allow', 'GET')
     return res.status(405).json({ error: 'Method not allowed' })
   }
-  if (rateLimited(req, res, 'adapters')) return
+  if (await rateLimited(req, res, 'adapters')) return
   const id = req.query.id
   const adapter = typeof id === 'string' ? adapters.find(a => a.id === id) : undefined
   if (!adapter) {
@@ -20,8 +20,8 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   }
   res.setHeader('Content-Type', 'application/json')
   try {
-    const result = await runAdapterOnServer(adapter.id as AdapterId)
-    return res.status(200).send(serializeAdapterResult(result))
+    const { result, fetchedAt } = await runAdapterOnServer(adapter.id as AdapterId, { force: isForceRequest(req) })
+    return res.status(200).send(serializeAdapterResult(result, fetchedAt))
   } catch (error) {
     const adapterError = toAdapterError(error, adapter.sources[0])
     console.error(`Adapter ${adapter.id} failed`, adapterError)

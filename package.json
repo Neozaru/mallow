@@ -10,6 +10,7 @@
     "lint": "next lint",
     "postinstall": "patch-package",
     "test:adapters": "vitest run src/adapters",
+    "test:unit": "vitest run --exclude 'src/adapters/**' --exclude src/lib/server/rpc.check.test.ts --reporter=default",
     "check:rpc": "vitest run src/lib/server/rpc.check.test.ts"
   },
   "dependencies": {

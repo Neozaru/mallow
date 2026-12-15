@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Address } from 'viem';
 import getSupportedChainIds from '@/utils/getSupportedChainIds';
 import { apiRequest } from '@/lib/apiClient';
+import { forceQuery } from '@/lib/forceRefresh';
 import type { BalanceEntry } from '@/pages/api/balances';
 
 type TokenBalance = {
@@ -24,7 +25,7 @@ export function useTokenBalances(accountAddresses: Address[], tokenConfigs: Toke
   // Balances are read by the server (POST /api/balances): the browser has no RPC access.
   const { data, error, isLoading: isQueryLoading, isFetching, refetch } = useQuery({
     queryKey: ['balances', accountAddresses, filteredTokenConfigs],
-    queryFn: () => apiRequest<{ balances: BalanceEntry[] }>('/api/balances', {
+    queryFn: () => apiRequest<{ balances: BalanceEntry[]; fetchedAt: number }>(`/api/balances${forceQuery()}`, {
       accounts: accountAddresses,
       tokens: filteredTokenConfigs.map(({ address, chainId }) => ({ address, chainId })),
     }),

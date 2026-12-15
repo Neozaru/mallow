@@ -13,9 +13,12 @@ The repo folder is `stabledancer` (old name): don't rename anything.
   (ADR 0003). The browser makes **no RPC call**: ESLint forbids `useReadContract(s)`, `useBalance`,
   `usePublicClient`, `useWaitForTransactionReceipt`, `getPublicClient` outside `src/pages/api` and `src/adapters`.
   Routes validate their inputs; **no generic RPC proxy**. Still no NestJS, no database, no separate
-  service, no external cache or job. The only server state is an in-memory adapter-result cache and a per-IP
-  rate limit on the read routes; their limits live in `src/lib/server/limits.ts` (`rateLimited()` in
-  `src/lib/server/rateLimit.ts`; every new read route must call it).
+  service, no external cache or job. The only server state is in-memory: an adapter-result cache (10 min) and
+  a balances cache (60 s) built on `lru-cache`, and a per-IP rate limit on the read routes built on
+  `rate-limiter-flexible` (no hand-rolled Maps/counters). Their limits live in `src/lib/server/limits.ts`;
+  `await rateLimited(req, res, route, weight)` (`src/lib/server/rateLimit.ts`): **every new read route must
+  call it**. Client IP = socket address (`x-forwarded-for` only when env `TRUST_PROXY` is set). `force=1`
+  bypasses the caches (stricter limit).
 - **No secrets in the repo.** The only RPC env var is `ALCHEMY_API_KEY` (server-only, read with
   `process.env`; never `NEXT_PUBLIC_*`, which is sent to every visitor). See `.env.example`. Exchange API
   keys live in the user's browser only.
@@ -35,6 +38,7 @@ Yarn 4 is the package manager, through Corepack (`corepack enable`; version pinn
 | Command | What |
 |---|---|
 | `yarn test:adapters` | Live contract test of every protocol adapter + per-adapter report (`adapter-report.json`) |
+| `yarn test:unit` | Unit tests (no network): server cache, balances cache, rate limit |
 | `yarn tsc --noEmit -p .` | Type check |
 | `yarn lint` | ESLint |
 | `yarn build` | Next.js production build (also type checks + lints) |

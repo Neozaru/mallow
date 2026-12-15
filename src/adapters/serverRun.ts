@@ -1,50 +1,55 @@
-import { ADAPTER_CACHE_MAX_ENTRIES, ADAPTER_CACHE_TTL_MS } from '@/lib/server/limits'
+import { LRUCache } from 'lru-cache'
+import { ADAPTER_CACHE_MAX_ENTRIES, ADAPTER_CACHE_TTL_MS, SHORT_CACHE_TTL_MS } from '@/lib/server/limits'
 import { createServerContext } from './context/server'
 import { getAdapter } from './registry'
 import { runAdapter } from './run'
 import type { AdapterId, AdapterResult } from './types'
 
-const inFlight = new Map<AdapterId, Promise<AdapterResult>>()
-const cache = new Map<AdapterId, { result: AdapterResult; expiresAt: number }>()
+export type CachedAdapterResult = { result: AdapterResult; fetchedAt: number }
+
+const cache = new LRUCache<AdapterId, CachedAdapterResult>({
+  max: ADAPTER_CACHE_MAX_ENTRIES,
+  ttl: ADAPTER_CACHE_TTL_MS,
+  ttlResolution: 0, // read the clock on every access: exact expiry, and no timer
+  // fetch() shares one in-flight promise between concurrent calls; a rejection is never stored.
+  fetchMethod: async (id, _stale, { options }) => {
+    const adapter = getAdapter(id)
+    let dependencyFailed = false
+    const result = await runAdapter(
+      adapter,
+      createServerContext(),
+      async depId => {
+        try {
+          return (await runAdapterOnServer(depId)).result.opportunities
+        } catch (error) {
+          dependencyFailed = true
+          throw error
+        }
+      }
+    )
+    // The adapter's own staleTimeMs wins only if shorter than the default.
+    const ttl = Math.min(adapter.staleTimeMs ?? ADAPTER_CACHE_TTL_MS, ADAPTER_CACHE_TTL_MS)
+    // Degraded results (a chain failed, or a fallback replaced a dependency) are retried soon.
+    options.ttl = result.partialFailures.length > 0 || dependencyFailed ? Math.min(ttl, SHORT_CACHE_TTL_MS) : ttl
+    return { result, fetchedAt: Date.now() }
+  },
+})
 
 /** For tests. */
 export function clearAdapterCache() {
   cache.clear()
-  inFlight.clear()
 }
 export function adapterCacheSize() {
   return cache.size
 }
 
 /**
- * Run one adapter on the server, dependencies included. Identical concurrent runs share one
- * promise, and a successful result is kept in memory for the adapter's `staleTimeMs` (default
- * ADAPTER_CACHE_TTL_MS). Failures are never cached.
+ * Run one adapter on the server, dependencies included. Results are cached in memory (see
+ * `fetchMethod`); identical concurrent runs share one promise; failures are never cached.
+ * `force` refetches and stores the fresh result.
  */
-export function runAdapterOnServer(id: AdapterId): Promise<AdapterResult> {
-  const cached = cache.get(id)
-  if (cached) {
-    if (cached.expiresAt > Date.now()) return Promise.resolve(cached.result)
-    cache.delete(id)
-  }
-  const running = inFlight.get(id)
-  if (running) return running
-  const adapter = getAdapter(id)
-  const ttl = adapter.staleTimeMs ?? ADAPTER_CACHE_TTL_MS
-  const promise = runAdapter(
-    adapter,
-    createServerContext(),
-    depId => runAdapterOnServer(depId).then(r => r.opportunities)
-  ).then(result => {
-    if (ttl > 0) {
-      cache.delete(id)
-      while (cache.size >= ADAPTER_CACHE_MAX_ENTRIES) {
-        cache.delete(cache.keys().next().value as AdapterId)
-      }
-      cache.set(id, { result, expiresAt: Date.now() + ttl })
-    }
-    return result
-  }).finally(() => inFlight.delete(id))
-  inFlight.set(id, promise)
-  return promise
+export async function runAdapterOnServer(id: AdapterId, { force = false }: { force?: boolean } = {}): Promise<CachedAdapterResult> {
+  const cached = await cache.fetch(id, { forceRefresh: force })
+  if (!cached) throw new Error(`Adapter ${id}: no result`)
+  return cached
 }

@@ -12,7 +12,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     res.setHeader('Allow', 'GET')
     return res.status(405).json({ error: 'Method not allowed' })
   }
-  if (rateLimited(req, res, 'tx-receipt')) return
+  if (await rateLimited(req, res, 'tx-receipt')) return
   try {
     const chainId = parseChainId(req.query.chainId)
     const hash = parseBytes32(req.query.hash, 'transaction hash')

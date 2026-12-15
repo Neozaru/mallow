@@ -16,7 +16,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     res.setHeader('Allow', 'POST')
     return res.status(405).json({ error: 'Method not allowed' })
   }
-  if (rateLimited(req, res, 'sexydai-assets')) return
+  if (await rateLimited(req, res, 'sexydai-assets')) return
   try {
     const items = parseArray(req.body?.items, 'items', MAX_ITEMS).map(item => ({
       address: parseAddress((item as { address?: unknown })?.address, 'vault address'),
