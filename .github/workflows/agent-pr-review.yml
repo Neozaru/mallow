@@ -1,0 +1,174 @@
+# Automatic PR review: when Neozaru or mallow-agent opens or updates a PR, a second Claude run (stronger model
+# than the author, fresh context) reviews it read-only and posts ONE comment as mallow-agent, updated on each
+# push. It never approves, requests changes, pushes or merges: Neozaru stays the only approver.
+# See docs/agent/workflow.md and docs/decisions/0006.
+#
+# Kill switch: the same repo variable as agent-fix, AGENT_FIX_DISABLED=true, or disable this workflow.
+name: agent-pr-review
+
+on:
+  pull_request:
+    types: [opened, synchronize, ready_for_review]
+
+# GITHUB_TOKEN is read-only. Claude only ever gets this token; the App token (write) is created after Claude
+# has finished, for the one comment.
+permissions:
+  contents: read
+  pull-requests: read
+  issues: read
+  checks: read
+  statuses: read
+
+jobs:
+  review:
+    # Only PRs by mallow-agent or the repo owner, only from this repo (no forks: public repo, quota abuse and
+    # prompt injection), not drafts (`ready_for_review` covers the switch), and not when the agent is off.
+    if: >-
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      (github.event.pull_request.user.login == 'mallow-agent[bot]' ||
+       github.event.pull_request.user.login == github.repository_owner) &&
+      github.event.pull_request.draft == false &&
+      vars.AGENT_FIX_DISABLED != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # One review per PR: a new push cancels the review of the previous commit (job-level, so skipped runs on
+    # other people's PRs never take the slot).
+    concurrency:
+      group: agent-pr-review-${{ github.event.pull_request.number }}
+      cancel-in-progress: true
+    env:
+      PR: ${{ github.event.pull_request.number }}
+      HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+      AUTHOR: ${{ github.event.pull_request.user.login }}
+      BASE: ${{ github.event.pull_request.base.ref }}
+      OWNER: ${{ github.repository_owner }}
+      REPO: ${{ github.repository }}
+      REVIEW_MODEL: claude-opus-5-5
+      NEXT_TELEMETRY_DISABLED: '1'
+    steps:
+      - name: Checkout the PR head
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - run: corepack enable
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: yarn
+
+      - name: Install
+        run: yarn install --immutable
+
+      # On mallow-agent PRs the agent scripts come from the base branch, not from the PR (the agent could have
+      # changed its copy). On Neozaru's PRs the PR's copy is used: he wrote it, and it lets a PR change them.
+      - name: PR context and prompt
+        id: prompt
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          trusted="$RUNNER_TEMP/agent-scripts"
+          mkdir -p "$trusted"
+          for f in pr-context.sh issue-context.sh pr-review-prompt.sh pr-review-prompt.md pr-review-schema.json pr-review-comment.sh; do
+            if [ "$AUTHOR" = "$OWNER" ]; then
+              cp "scripts/agent/$f" "$trusted/$f"
+            else
+              git show "origin/$BASE:scripts/agent/$f" > "$trusted/$f"
+            fi
+          done
+          chmod +x "$trusted"/*.sh
+          mkdir -p .agent-context
+          echo ".agent-context/" >> .git/info/exclude
+          nonce="$(openssl rand -hex 12)"
+          "$trusted/pr-context.sh" "$PR" --no-trigger --owner "$OWNER" --base "$BASE" --nonce "$nonce" \
+            > .agent-context/pr.md
+          echo "schema=$(jq -c . "$trusted/pr-review-schema.json")" >> "$GITHUB_OUTPUT"
+          delim="PROMPT_$(openssl rand -hex 16)"
+          {
+            echo "prompt<<$delim"
+            "$trusted/pr-review-prompt.sh" --pr "$PR" --base "$BASE" --nonce "$nonce"
+            echo "$delim"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Claude Code (review)
+        id: claude
+        uses: anthropics/claude-code-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23 # v1.0.298
+        env:
+          # Read-only token: `gh pr view` / `gh pr diff` only. No ALCHEMY_API_KEY (public RPCs, ADR 0003).
+          GH_TOKEN: ${{ github.token }}
+          # Best-effort scrub of Anthropic / GitHub secrets from the env of commands Claude runs (yarn runs PR code).
+          CLAUDE_CODE_SUBPROCESS_ENV_SCRUB: '1'
+        with:
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          github_token: ${{ github.token }}
+          prompt: ${{ steps.prompt.outputs.prompt }}
+          # mallow-agent's own pushes start this run: without this the action refuses any bot actor.
+          allowed_bots: mallow-agent
+          # The action never trusts a bot-authored PR and would deny yarn (lint, tsc, test:adapters). Safe here
+          # only because the job `if` limits authors to mallow-agent[bot] / the owner, on in-repo branches.
+          restrict_untrusted_prs: 'false'
+          # Read-only: no Edit/Write, no push, no comment, no web. The review comes back as structured output
+          # (--json-schema) and the next step posts it. Anything not allowed is denied (dontAsk).
+          claude_args: >-
+            --model ${{ env.REVIEW_MODEL }}
+            --max-turns 30
+            --permission-mode dontAsk
+            --json-schema '${{ steps.prompt.outputs.schema }}'
+            --allowedTools "Read,Glob,Grep,Bash(git diff:*),Bash(git log:*),Bash(git show:*),Bash(gh pr view:*),Bash(gh pr diff:*),Bash(yarn lint),Bash(yarn tsc --noEmit -p .),Bash(yarn test:adapters)"
+            --disallowedTools "Edit,Write,NotebookEdit,WebFetch,WebSearch,Bash(git push:*),Bash(git commit:*),Bash(gh api:*),Bash(gh pr comment:*),Bash(gh pr review:*),Bash(gh pr merge:*),Bash(gh pr edit:*),Bash(curl:*),Bash(wget:*),Bash(env:*),Bash(printenv:*)"
+
+      # Write token only from here on, limited to pull requests (PR comments).
+      - name: App token (mallow-agent)
+        id: app-token
+        if: ${{ !cancelled() && steps.prompt.outcome == 'success' }}
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          app-id: ${{ secrets.MALLOW_AGENT_APP_ID }}
+          private-key: ${{ secrets.MALLOW_AGENT_PRIVATE_KEY }}
+          repositories: ${{ github.event.repository.name }}
+          permission-pull-requests: write
+
+      # One comment per PR: update the previous one (found by its marker, authored by mallow-agent) or create it.
+      # A failed review also updates it, so a stale "looks good" never stays on a newer commit.
+      - name: Post or update the review comment
+        if: ${{ !cancelled() && steps.app-token.outcome == 'success' }}
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          BOT: ${{ steps.app-token.outputs.app-slug }}[bot]
+          REVIEW_JSON: ${{ steps.claude.outputs.structured_output }}
+          CLAUDE_OUTCOME: ${{ steps.claude.outcome }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          trusted="$RUNNER_TEMP/agent-scripts"
+          body="$RUNNER_TEMP/review-comment.md"
+          printf '%s' "$REVIEW_JSON" > "$RUNNER_TEMP/review.json"
+          ok=false
+          if [ "$CLAUDE_OUTCOME" = "success" ] && jq -e '.verdict' "$RUNNER_TEMP/review.json" > /dev/null 2>&1; then
+            ok=true
+            "$trusted/pr-review-comment.sh" --sha "$HEAD_SHA" --model "$REVIEW_MODEL" --run-url "$RUN_URL" \
+              --review "$RUNNER_TEMP/review.json" > "$body"
+          else
+            "$trusted/pr-review-comment.sh" --sha "$HEAD_SHA" --model "$REVIEW_MODEL" --run-url "$RUN_URL" \
+              --failed "${CLAUDE_OUTCOME:-not run}" > "$body"
+          fi
+          marker="$(head -n 1 "$body")"
+          id=""
+          for page in 1 2 3 4 5 6 7 8 9 10; do
+            batch="$(gh api "repos/$REPO/issues/$PR/comments?per_page=100&page=$page")"
+            [ "$(jq length <<< "$batch")" -gt 0 ] || break
+            found="$(jq -r --arg bot "$BOT" --arg m "$marker" \
+              '[.[] | select(.user.login == $bot and (.body | startswith($m)))] | last | .id // empty' <<< "$batch")"
+            [ -z "$found" ] || id="$found"
+          done
+          if [ -n "$id" ]; then
+            gh api -X PATCH "repos/$REPO/issues/comments/$id" -F "body=@$body" --silent
+            echo "### Review comment updated (${HEAD_SHA:0:7})" >> "$GITHUB_STEP_SUMMARY"
+          else
+            gh api -X POST "repos/$REPO/issues/$PR/comments" -F "body=@$body" --silent
+            echo "### Review comment posted (${HEAD_SHA:0:7})" >> "$GITHUB_STEP_SUMMARY"
+          fi
+          $ok || { echo "::error::Review failed (Claude step: ${CLAUDE_OUTCOME:-not run})"; exit 1; }
