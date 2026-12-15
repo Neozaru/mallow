@@ -41,7 +41,7 @@ services:
       - /root/.docker/config.json:/config.json:ro   # GHCR pull creds (package is private)
     environment:
       WATCHTOWER_LABEL_ENABLE: "true"      # only containers labelled above
-      WATCHTOWER_POLL_INTERVAL: "300"      # 5 min
+      WATCHTOWER_POLL_INTERVAL: "60"       # 1 min
       WATCHTOWER_CLEANUP: "true"           # remove the old image after update
       WATCHTOWER_INCLUDE_RESTARTING: "true"
       TZ: Europe/Paris
