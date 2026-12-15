@@ -1,4 +1,5 @@
 import { flatten, map } from 'lodash';
+import { toAdapterError, type AdapterErrorKind } from '@/adapters/errors'
 import { axiosGetCached } from './axiosGetCached'
 
 type PendleAssetInfo = {
@@ -25,7 +26,6 @@ type PendleAssetRates = {
 }
 
 const getPendleAssetsForChain = async ({ marketNames, chainId }) => {
-  try {
     const { data: activeMarkets } = await axiosGetCached<PendleMarketsResponse>(`https://api-v2.pendle.finance/core/v1/${chainId}/markets/active`)
     const { data: inactiveMarkets } = await axiosGetCached<PendleMarketsResponse>(`https://api-v2.pendle.finance/core/v1/${chainId}/markets/inactive`)
 
@@ -53,11 +53,9 @@ const getPendleAssetsForChain = async ({ marketNames, chainId }) => {
       chainId
     }))
     return [...dataForActive, ...dataForInactive]
-  } catch (e) {
-    console.warn(`Error while fetching Pendle opportunities for chain ${chainId}`, e)
-    return []
-  }
 }
+
+export type PendleChainFailure = { chainId: number; kind: AdapterErrorKind; message: string }
 
 type Props = {
   symbols: string[];
@@ -65,10 +63,20 @@ type Props = {
 }
 const getPendleAssets = async ({ symbols, chainIds }: Props) => {
   const marketNames = symbols.flatMap(symbol => [symbol, `a${symbol}`, `${symbol} Rewards`])
+  const failures: PendleChainFailure[] = []
   const pendleAssets = await Promise.all(
-    chainIds.map(chainId => getPendleAssetsForChain({ marketNames, chainId }))
+    chainIds.map(async chainId => {
+      try {
+        return await getPendleAssetsForChain({ marketNames, chainId })
+      } catch (e) {
+        console.warn(`Error while fetching Pendle opportunities for chain ${chainId}`, e)
+        const { kind, message } = toAdapterError(e, `pendle chain ${chainId}`)
+        failures.push({ chainId, kind, message })
+        return []
+      }
+    })
   )
-  return flatten(pendleAssets)
+  return { assets: flatten(pendleAssets), failures }
 }
 
 export default getPendleAssets
