@@ -41,8 +41,10 @@ function toWireError(error: AdapterError): WireError {
   }
 }
 
-export function serializeAdapterResult(result: AdapterResult): string {
+/** `fetchedAt`: epoch ms when the server computed the result (it may come from the server cache). */
+export function serializeAdapterResult(result: AdapterResult, fetchedAt: number): string {
   return JSON.stringify({
+    fetchedAt,
     opportunities: result.opportunities,
     partialFailures: result.partialFailures.map(({ chainId, error }) => ({ chainId, error: toWireError(error) })),
   }, replacer)
@@ -56,9 +58,10 @@ function fromWireError(wire: WireError): AdapterError {
   return new AdapterError(wire.kind, wire.message, { source: wire.source })
 }
 
-export function parseAdapterResult(text: string): AdapterResult {
+export function parseAdapterResult(text: string): AdapterResult & { fetchedAt: number } {
   const body = JSON.parse(text, reviver)
   return {
+    fetchedAt: body.fetchedAt,
     opportunities: body.opportunities,
     partialFailures: (body.partialFailures as { chainId?: number; error: WireError }[])
       .map(({ chainId, error }) => ({ chainId, error: fromWireError(error) })),

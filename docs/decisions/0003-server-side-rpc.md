@@ -11,8 +11,8 @@ They hold an Alchemy key, so every visitor received it.
 
 - **Adapters run on the server**: `GET /api/adapters/<id>` runs `runAdapter` with `src/adapters/context/server.ts`
   (the same context as the contract tests) and returns the `AdapterResult`. One endpoint per adapter, so one
-  failing adapter never blocks the page. Dependencies are resolved on the server. Identical concurrent runs
-  share one promise; nothing is cached (the browser keeps TanStack's `staleTime`).
+  failing adapter never blocks the page. Dependencies are resolved on the server. Results are cached (see
+  Consequences); responses carry `fetchedAt`.
 - **Wire format** (`src/adapters/serialize.ts`): `bigint` and `Date` are tagged, errors keep their `kind`, and
   RPC URLs / the key are redacted from messages. `convertPrincipalToLP` is a function, so adapters send
   `lpSharePrice` and the hook rebuilds the function.
@@ -28,13 +28,24 @@ They hold an Alchemy key, so every visitor received it.
 
 ## Consequences
 
-- No new dependency. No database, external cache, job, or separate service.
-- The server does the RPC load that each browser did. To bound it, there is an in-memory (per Next process)
-  cache of successful adapter results (default 60 s, or the adapter's `staleTimeMs`; failures are never cached;
-  balances, allowances and swap quotes are never cached) and a fixed-window rate limit per client IP per route
-  (429 + `Retry-After`; `/api/balances` is weighted by its number of calls). Both are tuned in
-  `src/lib/server/limits.ts` (0 disables). Client IP = first `x-forwarded-for` entry, else the socket address:
-  the production reverse proxy must set that header, or clients can spoof it. State is lost on restart and not
-  shared between processes: acceptable for a single instance.
+- Two small dependencies, both without dependencies of their own: `lru-cache` and `rate-limiter-flexible`
+  (owner decision on issue #15: well-known libraries, no hand-rolled Maps/counters). No database, external
+  cache, job, or separate service. Next's built-in data cache doesn't fit `pages/api` routes.
+- The server does the RPC load that each browser did. To bound it, there are in-memory (per Next process)
+  caches, tuned in `src/lib/server/limits.ts` (0 disables):
+  - Adapter results (`src/adapters/serverRun.ts`, `lru-cache` `fetch()`: concurrent runs share one promise):
+    10 min, or the adapter's `staleTimeMs` if shorter. A result with `partialFailures`, or computed while a
+    dependency failed (fallback used), gets 10 s. Failures are never cached.
+  - Balances (`src/lib/server/balancesCache.ts`): 60 s, per (chainId, sorted accounts, sorted tokens); 10 s
+    when some call failed. Allowances, swap quotes and receipts are never cached.
+  - `force=1` on `/api/adapters/<id>` and `/api/balances` refetches and stores the fresh result. The browser
+    keeps a short react-query `staleTime` (30 s) so it doesn't stack on the server TTL; the Pro page Refresh
+    button forces every adapter and balances query.
+- Rate limit (`rate-limiter-flexible` `RateLimiterMemory`, `rateLimited()` in `src/lib/server/rateLimit.ts`,
+  called by every read route): per client IP per route, 429 + `Retry-After`; `/api/balances` is weighted by its
+  number of calls. `force=1` also consumes a stricter per-route budget (`FORCE_RATE_LIMITS`). Client IP = socket
+  address; `x-forwarded-for` is read only when env `TRUST_PROXY` is set, and then its LAST entry (earlier ones
+  are client-controlled). IPv6 addresses are grouped by /64. State is lost on restart and not shared between
+  processes: acceptable for a single instance.
 - Balance routes accept any well-formed token address on an enabled chain (pool tokens are dynamic, coming from
   adapters, so a static allowlist isn't possible). They are limited to `balanceOf`, with size caps.

@@ -68,7 +68,7 @@ export interface ProtocolAdapter {
   dependsOn?: AdapterId[];
   /** false → not shown in Explore (data only used by balances or other adapters). Default true. */
   listed?: boolean;
-  /** TanStack staleTime in the browser. Default 60 s. */
+  /** Server cache TTL: wins over the 10 min default only if shorter. */
   staleTimeMs?: number;
   expect?: {
     minOpportunities?: number; // default 1

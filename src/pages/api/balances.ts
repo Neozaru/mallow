@@ -1,7 +1,7 @@
 import type { NextApiRequest, NextApiResponse } from 'next'
-import { erc20Abi, type Address } from 'viem'
-import { getServerClient } from '@/adapters/context/server'
-import { rateLimited } from '@/lib/server/rateLimit'
+import type { Address } from 'viem'
+import { balanceKey, getChainBalances } from '@/lib/server/balancesCache'
+import { isForceRequest, rateLimited } from '@/lib/server/rateLimit'
 import { BadRequestError, parseAddress, parseArray, parseChainId } from '@/lib/server/validate'
 
 const MAX_ACCOUNTS = 20
@@ -35,7 +35,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       throw new BadRequestError('Too many calls')
     }
     // Weighted by the number of balanceOf calls (validated first: invalid requests cost nothing).
-    if (rateLimited(req, res, 'balances', accounts.length * tokens.length)) return
+    if (await rateLimited(req, res, 'balances', accounts.length * tokens.length)) return
 
     const entries: BalanceEntry[] = accounts.flatMap(accountAddress => tokens.map(token => ({
       accountAddress,
@@ -48,22 +48,23 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     const indexesByChain = new Map<number, number[]>()
     entries.forEach((entry, i) => indexesByChain.set(entry.chainId, [...(indexesByChain.get(entry.chainId) ?? []), i]))
 
+    const force = isForceRequest(req)
+    let fetchedAt = Date.now() // oldest chain read
     await Promise.all([...indexesByChain.entries()].map(async ([chainId, indexes]) => {
       try {
-        const results = await getServerClient(chainId).multicall({
-          allowFailure: true,
-          batchSize: 512, // 1024 default value fails with Alchemy when tracking too many addresses
-          contracts: indexes.map(i => ({
-            address: entries[i].tokenAddress,
-            abi: erc20Abi,
-            functionName: 'balanceOf' as const,
-            args: [entries[i].accountAddress] as const,
-          })),
-        })
-        results.forEach((result, j) => {
-          if (result.status === 'success') {
-            entries[indexes[j]].status = 'success'
-            entries[indexes[j]].balance = result.result.toString()
+        // Cached per (chainId, accounts, tokens of that chain), 60 s; `?force=1` refetches.
+        const { balances, fetchedAt: chainFetchedAt } = await getChainBalances(
+          chainId,
+          accounts,
+          indexes.map(i => entries[i].tokenAddress),
+          { force }
+        )
+        fetchedAt = Math.min(fetchedAt, chainFetchedAt)
+        indexes.forEach(i => {
+          const found = balances.get(balanceKey(entries[i].accountAddress, entries[i].tokenAddress))
+          if (found) {
+            entries[i].status = found.status
+            entries[i].balance = found.balance
           }
         })
       } catch (error) {
@@ -72,7 +73,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       }
     }))
 
-    return res.status(200).json({ balances: entries })
+    return res.status(200).json({ balances: entries, fetchedAt })
   } catch (error) {
     if (error instanceof BadRequestError) {
       return res.status(400).json({ error: error.message })

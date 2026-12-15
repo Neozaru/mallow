@@ -1,17 +1,23 @@
 /**
  * Server-side cache and rate-limit tuning, in one place. In memory only (one Next process): no
- * Redis, no database. Set a value to 0 to disable the matching feature.
+ * Redis, no database. Caches use `lru-cache`, rate limits `rate-limiter-flexible` (ADR 0003).
+ * Set a limit to 0 to disable the matching feature.
  */
 
-/** Adapter result cache: default TTL (an adapter's own `staleTimeMs` wins). 0 = no cache. */
-export const ADAPTER_CACHE_TTL_MS = 60_000
+/** Adapter result cache: default TTL (an adapter's own `staleTimeMs` wins only if shorter). 0 = no cache. */
+export const ADAPTER_CACHE_TTL_MS = 600_000
 /** Max cached adapter results (there is one entry per adapter, this is only a safety bound). */
 export const ADAPTER_CACHE_MAX_ENTRIES = 100
+/** TTL of a result with `partialFailures`, or computed while a dependency failed (fallback used). */
+export const SHORT_CACHE_TTL_MS = 10_000
 
-/** Rate limit: fixed window length. */
-export const RATE_LIMIT_WINDOW_MS = 60_000
-/** Max (ip, route) windows kept in memory; expired windows are evicted first, then the oldest. */
-export const RATE_LIMIT_MAX_ENTRIES = 10_000
+/** Balances cache TTL, keyed by (chainId, sorted accounts, sorted tokens). 0 = no cache. */
+export const BALANCES_CACHE_TTL_MS = 60_000
+/** Max cached balance entries (one per chain per distinct accounts/tokens set). */
+export const BALANCES_CACHE_MAX_ENTRIES = 500
+
+/** Rate limit: window length. */
+export const RATE_LIMIT_WINDOW_SECONDS = 60
 
 /**
  * Budget per IP per window, per route. Unit = requests, except `balances` where unit = balanceOf
@@ -24,6 +30,16 @@ export const RATE_LIMITS = {
   allowance: 60,
   'swap-quote': 60,
   'tx-receipt': 90, // polled every 2 s after a swap (30/min)
+} as const
+
+/**
+ * Stricter budget for `force=1` requests (cache bypass), per IP per window, per route: roughly one
+ * full forced Pro page refresh per minute. Forced requests also count in RATE_LIMITS.
+ * Routes absent here have no `force` parameter.
+ */
+export const FORCE_RATE_LIMITS = {
+  adapters: 10, // one forced refresh = one call per adapter
+  balances: 5_000, // balanceOf calls (accounts x tokens)
 } as const
 
 export type RateLimitedRoute = keyof typeof RATE_LIMITS

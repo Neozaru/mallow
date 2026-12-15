@@ -2,19 +2,19 @@ import { useMemo } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import createOpportunity from '@/lib/createOpportunity'
 import { baseToShares } from '@/lib/lpUtils'
-import { getAdapter } from '@/adapters/registry'
+import { forceQuery } from '@/lib/forceRefresh'
 import { AdapterError, kindFromHttpStatus } from '@/adapters/errors'
 import { parseAdapterError, parseAdapterResult } from '@/adapters/serialize'
 import type { AdapterId, AdapterResult } from '@/adapters/types'
 
-const DEFAULT_STALE_TIME = 60_000
+const CLIENT_STALE_TIME = 30_000
 
 /** Adapters run on the server (src/pages/api/adapters/[id].ts): the browser only fetches the result. */
 async function fetchAdapterResult(id: AdapterId): Promise<AdapterResult> {
   const url = `/api/adapters/${id}`
   let res: Response
   try {
-    res = await fetch(url)
+    res = await fetch(`${url}${forceQuery()}`)
   } catch (error) {
     throw new AdapterError('transient', `GET ${url}: ${(error as Error).message}`, { source: url, cause: error })
   }
@@ -30,11 +30,11 @@ async function fetchAdapterResult(id: AdapterId): Promise<AdapterResult> {
 }
 
 function adapterQueryOptions(id: AdapterId) {
-  const adapter = getAdapter(id)
   return {
     queryKey: ['adapter', id],
     queryFn: () => fetchAdapterResult(id),
-    staleTime: adapter.staleTimeMs ?? DEFAULT_STALE_TIME,
+    // Short on purpose: the server caches for up to 10 min, a long client staleTime would stack on it.
+    staleTime: CLIENT_STALE_TIME,
     refetchOnWindowFocus: false,
   }
 }
