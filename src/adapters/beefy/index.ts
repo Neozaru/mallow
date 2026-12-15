@@ -7,8 +7,7 @@ import type { Opportunity, ProtocolAdapter } from '../types'
 
 const API = 'https://api.beefy.finance'
 
-// Beefy chain names → chain ids. Note: Beefy calls Avalanche "avax", so Avalanche vaults
-// are currently not matched (known issue, see ADR 0001 future work).
+// Beefy chain names → chain ids. Note: Beefy calls Avalanche "avax".
 const beefyNameToChainId: Record<string, number> = {
   ethereum: mainnet.id,
   arbitrum: arbitrum.id,
@@ -19,6 +18,7 @@ const beefyNameToChainId: Record<string, number> = {
   polygon: polygon.id,
   sonic: sonic.id,
   linea: linea.id,
+  avax: avalanche.id,
   avalanche: avalanche.id,
   bsc: bsc.id,
   berachain: berachain.id,
