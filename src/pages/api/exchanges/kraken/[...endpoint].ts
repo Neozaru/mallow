@@ -1,6 +1,5 @@
 import forwardAxiosError from '@/utils/forwardAxiosError'
 import axios from 'axios'
-import { Agent } from 'https'
 
 export default async function handler(req, res) {
   const { endpoint } = req.query
@@ -12,15 +11,10 @@ export default async function handler(req, res) {
     'API-Sign': req.headers['api-sign'],
   }
   try {
-    const agent = new Agent({  
-      rejectUnauthorized: false
-    });
     const axiosParams = {
       method: 'post',
       url,
       maxBodyLength: Infinity,
-
-      httpsAgent: agent,
       maxRedirects: 5,
       headers,
       data: `nonce=${req.body.nonce}` 
