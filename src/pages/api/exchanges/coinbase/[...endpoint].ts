@@ -1,6 +1,5 @@
 import forwardAxiosError from '@/utils/forwardAxiosError'
 import axios from 'axios'
-import { Agent } from 'https'
 import _ from 'lodash'
 
 export default async function handler(req, res) {
@@ -8,9 +7,6 @@ export default async function handler(req, res) {
   const url = `https://api.coinbase.com/api/v3/brokerage/${endpoint.join('/')}`
   const headersToPass = _.pick(req.headers, 'authorization')
   try {
-    const agent = new Agent({  
-      rejectUnauthorized: false
-    });
     const apiRes = await axios(
       {
         params: req.params,
@@ -23,7 +19,6 @@ export default async function handler(req, res) {
           'Content-Type': 'application/json', 
           'Accept': 'application/json'
         },
-        httpsAgent: agent,
         data: req.method === 'POST' ? req.body : undefined
       }
     )
