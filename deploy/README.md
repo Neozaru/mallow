@@ -15,7 +15,7 @@ Actions ▸ "Promote staging to prod" ─► :staging digest retagged :prod (+ :
 GitHub never connects to the server: the server pulls from GHCR. Rollback = run *Promote staging to prod*
 with `tag: sha-<short>` of a previous build.
 
-Assumptions: nginx on the host + certbot (`--nginx` plugin), Docker ≥ 25 (API ≥ 1.43). Server files live
+Assumptions: Apache on the host + certbot (`--apache` plugin), Docker ≥ 25 (API ≥ 1.43). Server files live
 in `/opt/mallow`. All commands as a sudoer.
 
 ## 1. Staging (prod untouched)
@@ -24,18 +24,21 @@ Needs one merge on main with the new `docker-build.yml`, so that `:staging` exis
 
 ```bash
 # 0. Check what is there
-docker version --format '{{.Server.Version}}'; nginx -v; sudo ls /etc/letsencrypt/live/
+docker version --format '{{.Server.Version}}'; apache2 -v; sudo ls /etc/letsencrypt/live/
 sudo docker ps --format 'table {{.Names}}\t{{.Image}}\t{{.Ports}}'
-sudo grep -q ghcr.io /root/.docker/config.json && echo "ghcr login OK" || echo "ghcr login MISSING"
+sudo ss -ltnp | grep -E ':300[01]\b'                    # 3001 must be free
 
-# 1. GHCR login, only if MISSING (classic PAT with read:packages only)
+# 1. GHCR login: MANDATORY before compose up (the package is private).
+#    Without /root/.docker/config.json, the Watchtower bind mount creates it as a DIRECTORY.
+#    Classic PAT with read:packages only.
 read -rs GHCR_PAT && echo "$GHCR_PAT" | sudo docker login ghcr.io -u Neozaru --password-stdin; unset GHCR_PAT
+sudo test -f /root/.docker/config.json && sudo grep -q ghcr.io /root/.docker/config.json && echo OK || echo "STOP: no ghcr login"
 
 # 2. Files
 sudo mkdir -p /opt/mallow && cd /opt/mallow
 sudo curl -fsSLO https://raw.githubusercontent.com/Neozaru/mallow/main/deploy/compose.yaml
 sudo cp /PATH/TO/CURRENT/.env.local staging.env      # current prod env as a base
-echo 'TRUST_PROXY=1' | sudo tee -a staging.env
+echo 'TRUST_PROXY=1' | sudo tee -a staging.env       # Apache mod_proxy appends X-Forwarded-For
 sudo chmod 600 staging.env
 
 # 3. Start staging + watchtower (prod is behind the "prod" profile, not started)
@@ -43,20 +46,32 @@ sudo docker compose pull && sudo docker compose up -d
 sudo docker compose ps
 curl -sI http://127.0.0.1:3001/ | head -1
 
-# 4. nginx vhost + basic auth
-printf 'neozaru:%s\n' "$(openssl passwd -apr1)" | sudo tee /etc/nginx/.htpasswd-mallow-staging >/dev/null
-sudo chown root:www-data /etc/nginx/.htpasswd-mallow-staging && sudo chmod 640 /etc/nginx/.htpasswd-mallow-staging
-sudo curl -fsSL -o /etc/nginx/sites-available/staging.mallow.money \
-  https://raw.githubusercontent.com/Neozaru/mallow/main/deploy/staging.mallow.money.conf
-sudo ln -s /etc/nginx/sites-available/staging.mallow.money /etc/nginx/sites-enabled/
-sudo nginx -t && sudo systemctl reload nginx
+# 4. Apache: modules + basic auth password
+sudo apt-get install -y apache2-utils                 # htpasswd
+sudo htpasswd -c /etc/apache2/.htpasswd-mallow-staging neozaru
+sudo chown root:www-data /etc/apache2/.htpasswd-mallow-staging && sudo chmod 640 /etc/apache2/.htpasswd-mallow-staging
+sudo a2enmod proxy proxy_http headers auth_basic
 
-# 5. HTTPS (separate cert, mallow.money cert untouched)
-sudo certbot --nginx -d staging.mallow.money --redirect
+# 4a. Fresh server: install the vhost from the repo
+sudo curl -fsSL -o /etc/apache2/sites-available/mallow-staging.conf \
+  https://raw.githubusercontent.com/Neozaru/mallow/main/deploy/mallow-staging.conf
+sudo a2ensite mallow-staging
+sudo apachectl configtest && sudo systemctl reload apache2
+
+# 4b. Vhost + cert already exist (Neozaru's server): add to BOTH the :80 vhost and its -le-ssl twin,
+#     inside <VirtualHost>, the Header line and the two <Location> blocks of deploy/mallow-staging.conf
+#     (plus `ProxyPass /.well-known/acme-challenge/ !` BEFORE the `ProxyPass /` line). Then:
+grep -l staging.mallow.money /etc/apache2/sites-enabled/*   # the two files to edit
+sudo apachectl configtest && sudo systemctl reload apache2
+
+# 5. HTTPS (fresh server only; separate cert, mallow.money cert untouched)
+sudo certbot --apache -d staging.mallow.money --redirect
 
 # 6. Check
 curl -sI https://staging.mallow.money/ | head -1               # 401
 curl -sI -u neozaru https://staging.mallow.money/pro | head -1  # 200
+curl -sI -u neozaru https://staging.mallow.money/ | grep -i x-robots-tag
+sudo certbot renew --dry-run --cert-name staging.mallow.money   # acme path still reachable with auth on
 sudo docker logs -f mallow-watchtower                           # next merge → "Found new ... image"
 ```
 
@@ -72,7 +87,7 @@ sudo docker ps --filter publish=3000                              # legacy prod 
 sudo docker stop <LEGACY_CONTAINER>                               # frees :3000 (keep it for rollback)
 sudo docker compose --profile prod up -d
 curl -sI http://127.0.0.1:3000/ | head -1
-grep -rn proxy_pass /etc/nginx/sites-enabled/                     # mallow.money must point at 127.0.0.1:3000 / localhost:3000
+grep -rn ProxyPass /etc/apache2/sites-enabled/                    # mallow.money must point at 127.0.0.1:3000 / localhost:3000
 
 # Rollback to legacy: sudo docker compose --profile prod stop prod && sudo docker start <LEGACY_CONTAINER>
 # Once happy:         sudo docker rm <LEGACY_CONTAINER>

@@ -33,7 +33,7 @@ services:
 
   watchtower:
     # containrrr/watchtower is archived (Dec 2025) and breaks on Docker 29; this is the maintained fork.
-    image: nickfedor/watchtower:1.25
+    image: nickfedor/watchtower:1.25.0
     container_name: mallow-watchtower
     restart: unless-stopped
     volumes:

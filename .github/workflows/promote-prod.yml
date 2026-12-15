@@ -1,6 +1,6 @@
 name: Promote staging to prod
 
-# Manual only. Retags an existing image as :prod (and :latest, which the legacy prod setup still uses).
+# Manual only. Retags an existing image as :prod (and :latest, the default tag of the repo-root compose.yaml).
 # No rebuild: prod gets the exact bytes validated on staging. Watchtower on the server restarts prod.
 on:
   workflow_dispatch:
