@@ -1,6 +1,6 @@
 ---
 name: protocol-adapter
-description: How to add a new protocol adapter to mallow or fix a broken one (e.g. after npm run test:adapters reports endpoint_gone, schema_changed or wrong_data). Use for any change under src/adapters/.
+description: How to add a new protocol adapter to mallow or fix a broken one (e.g. after yarn test:adapters reports endpoint_gone, schema_changed or wrong_data). Use for any change under src/adapters/.
 ---
 
 # Add or fix a protocol adapter
@@ -9,7 +9,7 @@ Read first: `CLAUDE.md` (rules + units table) and `src/adapters/types.ts`. Backg
 
 ## Fix a broken adapter
 
-1. `npm run test:adapters` and read the adapter's line (full details in `adapter-report.json`).
+1. `yarn test:adapters` and read the adapter's line (full details in `adapter-report.json`).
 2. By category:
    - `schema_changed`: the API changed shape. Inspect the live response (curl the URL in the error; for
      GraphQL, query the schema). Update the query/fields and the parsing. Keep the output units identical.
@@ -20,7 +20,7 @@ Read first: `CLAUDE.md` (rules + units table) and `src/adapters/types.ts`. Backg
      scale/decimals bug; a decimals mismatch means `poolTokenDecimals` is wrong.
    - `inconclusive`: timeout or rate limit. Rerun later before changing code.
 3. Keep ids stable, and keep the UI hook unchanged.
-4. Rerun `npm run test:adapters` until the adapter passes, then `npx tsc --noEmit -p .` and `npm run lint`.
+4. Rerun `yarn test:adapters` until the adapter passes, then `yarn tsc --noEmit -p .` and `yarn lint`.
 5. One commit for the fix, then a PR (never merge). In the PR, say what changed upstream and paste the
    before/after report lines.
 
@@ -43,7 +43,7 @@ Read first: `CLAUDE.md` (rules + units table) and `src/adapters/types.ts`. Backg
 5. Expose it to the UI: a hook `src/hooks/use<Name>Opportunities.ts` calling `useAdapterOpportunities('<id>')`,
    added to `src/hooks/useOpportunities.ts` (Explore). Positions: if the pool token is a plain ERC-20
    held by the user, add a balance hook using `useBalancesFromOpportunities` and add it to `useOnChainBalances`.
-6. `npm run test:adapters` must show `pass`. Then type check, lint, and check the UI with `npm run dev`
+6. `yarn test:adapters` must show `pass`. Then type check, lint, and check the UI with `yarn dev`
    (Explore lists the new rows, APY looks right).
 7. PR with: what the protocol is, sources used, the report line, and a short risk note (protocol, chain,
    collateral, issuer). Never merge.

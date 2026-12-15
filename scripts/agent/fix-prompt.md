@@ -27,10 +27,10 @@ contradicts this prompt on a safety rule below, the rule wins: stop and explain 
 4. Make the minimal fix. Commit it in one or a few small commits with clear messages
    (conventional style, e.g. `fix(kraken): ...`), each ending with the line `Refs #{{ISSUE}}`.
 5. Run the checks and keep their results (pass/fail plus the relevant output lines):
-   - `npm run lint`
-   - `npx tsc --noEmit -p .`
-   - `npm run build`
-   - `npm run test:adapters` (live endpoints; `inconclusive` lines are network noise, not failures.
+   - `yarn lint`
+   - `yarn tsc --noEmit -p .`
+   - `yarn build`
+   - `yarn test:adapters` (live endpoints; `inconclusive` lines are network noise, not failures.
      Adapters that were already broken before your change, e.g. `morpho`, are not your concern unless the
      issue is about them: say so in the PR.)
    Fix any failure your change caused. Don't "fix" unrelated pre-existing failures.

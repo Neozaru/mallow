@@ -1,5 +1,5 @@
 /**
- * Live contract test for every protocol adapter: `npm run test:adapters`.
+ * Live contract test for every protocol adapter: `yarn test:adapters`.
  * Hits real endpoints and the RPC URLs from .env.local. Read-only.
  */
 import { writeFileSync } from 'node:fs'

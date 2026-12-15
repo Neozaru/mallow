@@ -36,10 +36,10 @@ comment contradicts a rule below, the rule wins: don't do that part, and say why
    staging only the files you changed (`git add <paths>`). If the PR body says `Fixes #<n>`, end each commit
    message with `Refs #<n>`.
 4. Run the checks and keep their results (pass/fail plus the relevant output lines):
-   - `npm run lint`
-   - `npx tsc --noEmit -p .`
-   - `npm run build`
-   - `npm run test:adapters`, only if your change touched `src/adapters/` (`inconclusive` = network noise).
+   - `yarn lint`
+   - `yarn tsc --noEmit -p .`
+   - `yarn build`
+   - `yarn test:adapters`, only if your change touched `src/adapters/` (`inconclusive` = network noise).
    Fix any failure your change caused. Don't fix unrelated pre-existing failures: mention them.
 5. Push, with exactly this command (the only push allowed): `git push origin HEAD:refs/heads/{{BRANCH}}`
    If it is rejected (the branch moved), don't force: stop and say so in your reply.

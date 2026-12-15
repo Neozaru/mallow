@@ -35,7 +35,7 @@ Binance: use `https://api.binance.com/sapi/...`. Both: remove the custom `https.
 ### How to verify
 
 - `grep -rn "rejectUnauthorized\|http://" src/pages/api/exchanges/` returns nothing.
-- `npm run lint`, `npx tsc --noEmit -p .`, `npm run build` pass.
+- `yarn lint`, `yarn tsc --noEmit -p .`, `yarn build` pass.
 - Manual (Neozaru): with Binance and Coinbase keys set, the Dashboard still loads their balances.
 
 ### Source

@@ -1,5 +1,5 @@
 /**
- * `npm run check:rpc`: every configured chain must answer eth_chainId with its own id through the
+ * `yarn check:rpc`: every configured chain must answer eth_chainId with its own id through the
  * Alchemy helper (src/lib/server/rpc.ts). Needs ALCHEMY_API_KEY (.env.local / .env / environment).
  * The URL holds the API key: it is never printed, errors only name the chain.
  */

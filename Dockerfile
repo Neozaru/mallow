@@ -3,27 +3,31 @@ FROM node:22-alpine AS builder
 
 WORKDIR /mallow
 
-COPY package.json tsconfig.json postcss.config.mjs package-lock.json* next.config.ts tailwind.config.ts .eslintrc.json ./
+RUN corepack enable
 
-RUN npm ci
+COPY package.json yarn.lock .yarnrc.yml tsconfig.json postcss.config.mjs next.config.ts tailwind.config.ts .eslintrc.json ./
+
+RUN yarn install --immutable
 
 COPY src ./src
 COPY public ./public
 
-RUN npm run build
+RUN yarn build
 
 ### Runtime
 FROM node:22-alpine AS runtime
 
 WORKDIR /mallow
 
-COPY package.json package-lock.json ./
+RUN corepack enable
 
-RUN npm ci --omit=dev
+COPY package.json yarn.lock .yarnrc.yml ./
+
+RUN yarn workspaces focus --all --production && yarn cache clean --all
 
 COPY --from=builder /mallow/.next ./.next
 COPY --from=builder /mallow/public ./public
 
 EXPOSE 3000
 
-CMD ["npm", "start"]
+CMD ["yarn", "start"]

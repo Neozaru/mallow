@@ -134,13 +134,15 @@ jobs:
           echo "id=$id" >> "$GITHUB_OUTPUT"
           echo "name=${SLUG}[bot]" >> "$GITHUB_OUTPUT"
 
+      - run: corepack enable
+
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
-          cache: npm
+          cache: yarn
 
       - name: Install
-        run: npm ci
+        run: yarn install --immutable
 
       # The agent scripts come from the default branch, not from the PR: an earlier agent commit could have
       # changed the PR's copy (prompt, context rendering), and these run with the App token.
@@ -184,7 +186,7 @@ jobs:
           # Agent mode (a prompt is given), not tag mode: see docs/decisions/0004.
           prompt: ${{ steps.prompt.outputs.prompt }}
           # The PR author is mallow-agent[bot], which the action never counts as trusted, so by default it denies
-          # npm/npx (lint, tsc, build, test:adapters). That code is the agent's own, from an in-repo agent/*
+          # yarn (lint, tsc, build, test:adapters). That code is the agent's own, from an in-repo agent/*
           # branch: same exposure as agent-fix, which runs the same checks. .claude/ is still restored from main.
           restrict_untrusted_prs: 'false'
           # Same allowlist as agent-fix, minus what a review never needs: no `gh pr create`, no issue edits,
@@ -193,7 +195,7 @@ jobs:
           claude_args: >-
             --max-turns 80
             --permission-mode acceptEdits
-            --allowedTools "Read,Glob,Grep,Edit,Write,TodoWrite,Bash(npm ci),Bash(npm run lint),Bash(npm run build),Bash(npm run test:adapters),Bash(npx tsc --noEmit -p .),Bash(git status:*),Bash(git diff:*),Bash(git log:*),Bash(git show:*),Bash(git add:*),Bash(git commit:*),Bash(git push origin HEAD:refs/heads/${{ needs.guard.outputs.branch }}),Bash(gh issue view:*),Bash(gh pr view:*),Bash(gh pr comment:*)"
+            --allowedTools "Read,Glob,Grep,Edit,Write,TodoWrite,Bash(yarn install --immutable),Bash(yarn lint),Bash(yarn build),Bash(yarn test:adapters),Bash(yarn tsc --noEmit -p .),Bash(git status:*),Bash(git diff:*),Bash(git log:*),Bash(git show:*),Bash(git add:*),Bash(git commit:*),Bash(git push origin HEAD:refs/heads/${{ needs.guard.outputs.branch }}),Bash(gh issue view:*),Bash(gh pr view:*),Bash(gh pr comment:*)"
             --disallowedTools "WebFetch,WebSearch,Edit(.github/**),Write(.github/**),Bash(gh pr merge:*),Bash(gh pr create:*),Bash(gh api:*),Bash(git switch:*),Bash(git checkout:*),Bash(git push --force:*),Bash(git push -f:*),Bash(git push origin main:*),Bash(git push origin HEAD:main:*),Bash(curl:*),Bash(wget:*),Bash(env:*),Bash(printenv:*)"
 
       # Safety net: every @mallow-agent gets an answer. If Claude failed, or left no reply comment, say so.

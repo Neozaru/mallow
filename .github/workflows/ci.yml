@@ -23,17 +23,18 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: corepack enable
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
-          cache: npm
-      - run: npm ci
+          cache: yarn
+      - run: yarn install --immutable
       - name: Lint
-        run: npm run lint
+        run: yarn lint
       - name: Type check
-        run: npx tsc --noEmit -p .
+        run: yarn tsc --noEmit -p .
       - name: Build
-        run: npm run build
+        run: yarn build
 
   adapters:
     name: adapters (live, non-blocking)
@@ -47,13 +48,14 @@ jobs:
       ALCHEMY_API_KEY: ${{ !startsWith(github.head_ref, 'agent/') && secrets.ALCHEMY_API_KEY || '' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: corepack enable
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
-          cache: npm
-      - run: npm ci
+          cache: yarn
+      - run: yarn install --immutable
       - name: Contract tests (live)
-        run: npm run test:adapters
+        run: yarn test:adapters
       - name: Report summary
         if: always()
         run: |

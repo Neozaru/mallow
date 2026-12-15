@@ -17,7 +17,7 @@ How mallow-agent works on this repo, in plain words. Design and reasons: `docs/d
    was added by the repo owner, on an open issue. Claude Code (headless) then:
    - reads the issue and its comments, `CLAUDE.md`, and the protocol-adapter skill when relevant;
    - creates the branch `agent/issue-<n>-<slug>`, makes a minimal fix, commits as `mallow-agent[bot]`;
-   - runs lint, type check, build and `npm run test:adapters`;
+   - runs lint, type check, build and `yarn test:adapters`;
    - opens a PR as `mallow-agent[bot]` with `Fixes #<n>`, a summary and the check results, and comments
      the PR link on the issue.
    - If it can't fix it safely, it comments why on the issue and removes `agent:fix` (back to triage).
@@ -100,7 +100,7 @@ Everything stays on GitHub, so it can be exported later as eval data (step 5):
 
 ## Nightly protocol watch
 
-`.github/workflows/protocol-watch.yml` runs `npm run test:adapters` against the live sources every night
+`.github/workflows/protocol-watch.yml` runs `yarn test:adapters` against the live sources every night
 and opens one `agent:triage` issue per broken adapter (`endpoint_gone`, `schema_changed`, `wrong_data`),
 as `mallow-agent[bot]`. It never fixes anything and makes no Claude call, so it costs no Claude quota.
 `inconclusive` and `pass` only appear in the run summary.
@@ -142,7 +142,7 @@ and skips creation if an issue (open or closed) already has the same Fingerprint
 ## Limits
 
 - One run per issue at a time; 45 min timeout; 80 Claude turns max.
-- Claude's tools are an allowlist: read/edit files, the npm checks, git (no force push), and `gh` for issue
+- Claude's tools are an allowlist: read/edit files, the yarn checks, git (no force push), and `gh` for issue
   comments, labels and PR creation only (agent-review: PR view and comment, and one exact push command). No web access, no `gh api`, no `gh pr merge`, no edits under `.github/`.
 - The App has no Workflows permission, so GitHub refuses any push that changes `.github/workflows/`.
 - `protect-main` refuses direct pushes to `main`.

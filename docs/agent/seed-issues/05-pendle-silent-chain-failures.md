@@ -21,7 +21,7 @@ src/lib/getPendleAssets.ts:56-59
 
 `getPendleAssetsForChain` turns any failure (HTTP error, Pendle API change) into `[]`. The
 `pendle-pt` adapter (`src/adapters/pendle-pt/index.ts`, via the route `src/pages/api/defi/pendle/assets.ts`)
-can't tell "no markets" from "Pendle is down", so `npm run test:adapters` and `partialFailures` never see
+can't tell "no markets" from "Pendle is down", so `yarn test:adapters` and `partialFailures` never see
 it. That breaks the CLAUDE.md rule "never return a silent `[]`; per-chain failures go to `partialFailures`".
 
 ### Affected files / adapters
@@ -41,7 +41,7 @@ The route response shape changes, so also update `src/adapters/context/server.ts
 
 ### How to verify
 
-- `npm run test:adapters` still shows `pendle-pt  pass` with the same count.
+- `yarn test:adapters` still shows `pendle-pt  pass` with the same count.
 - Temporarily pointing one chain at a bad URL (locally, not committed) shows it under `partialFailures`
   in `adapter-report.json` instead of disappearing.
 
