@@ -7,7 +7,6 @@ import Link from 'next/link';
 import dynamic from 'next/dynamic';
 import LoadingSpinner from './LoadingSpinner';
 import MallowLogo from './MallowLogo';
-import RefreshButton from './RefreshButton';
 import { useEffect, useMemo, useState } from 'react';
 
 const mobileScreenWidthBreakPoint = 768
@@ -43,7 +42,6 @@ function ProComponent() {
       : <>
         {hasSetSomethingToTrack
         ? <div>
-            <RefreshButton />
             <AllBalances accountAddresses={onChainAddresses} manualPositions={manualPositions} enableExchanges={true} displayAccounts={!isMobile} />
             <div className='text-center'>
               🕵️ Watching {onChainAddresses.length} addresses from {isMobile ? 'mobile' : 'desktop'}
