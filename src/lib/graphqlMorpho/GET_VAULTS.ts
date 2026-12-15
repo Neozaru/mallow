@@ -28,7 +28,6 @@ export const GET_VAULTS = gql`
             }
           }
         }
-        id
         name
         address
         listed

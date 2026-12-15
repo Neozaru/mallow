@@ -11,7 +11,6 @@ import type { Opportunity, ProtocolAdapter } from '../types'
 const API = 'https://blue-api.morpho.org/graphql'
 
 type MorphoVault = {
-  id: string;
   name: string;
   address: Address;
   chain: { id: number; network: string };
@@ -52,7 +51,8 @@ export const morphoAdapter: ProtocolAdapter = {
       .map(vault => {
         const sharePrice = Number(vault.state.sharePriceNumber)
         return {
-          id: vault.id,
+          // Vault.id was removed from the Morpho API: id is now built from chain + address (approved by neozaru on #5).
+          id: `${vault.chain.id}-${vault.address.toLowerCase()}`,
           symbol: vault.asset.symbol,
           platform: 'morpho',
           poolName: vault.name,
