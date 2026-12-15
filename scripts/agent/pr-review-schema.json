@@ -6,7 +6,7 @@
     "summary",
     "blocking",
     "nits",
-    "checks"
+    "ci"
   ],
   "properties": {
     "verdict": {
@@ -71,7 +71,7 @@
         }
       }
     },
-    "checks": {
+    "ci": {
       "type": "array",
       "items": {
         "type": "object",
@@ -90,7 +90,8 @@
             "enum": [
               "pass",
               "fail",
-              "not_run"
+              "pending",
+              "skipped"
             ]
           },
           "details": {

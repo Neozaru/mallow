@@ -17,22 +17,27 @@ model, with fresh context, should catch mistakes before he reads the PR, without
    15 min, 30 turns.
 2. **Models pinned with `--model`.** Reviewer: `claude-opus-5-5`. Authors (agent-fix, agent-review):
    `claude-sonnet-5-5`. No reliance on the action's default.
-3. **Read-only Claude.** Tools: Read, Glob, Grep, `git diff/log/show`, `gh pr view/diff`, `yarn lint`,
-   `yarn tsc --noEmit -p .`, `yarn test:adapters`; `--permission-mode dontAsk` denies everything else.
-   Claude only holds the read-only `GITHUB_TOKEN`. `CLAUDE_CODE_SUBPROCESS_ENV_SCRUB=1` scrubs secrets from
-   the commands it runs (yarn executes PR code).
+3. **Read-only Claude, no command execution.** Tools: Read, Glob, Grep only (`--permission-mode dontAsk`
+   denies the rest: no Bash, no Edit/Write, no web). The reviewer doesn't run lint/tsc/tests: it reads the
+   diff and the PR's CI results (CI already runs them). So no Node install, no PR code executed in the job,
+   and no token in Claude's env besides the action's read-only `GITHUB_TOKEN`. What it would have fetched with
+   commands is written to `.agent-context/` beforehand: full diff, base-branch ADRs.
 4. **Output through `--json-schema`, posted by the workflow.** Claude returns `{verdict, summary, blocking,
-   nits, checks}` (`scripts/agent/pr-review-schema.json`). A later step creates the App token (only
+   nits, ci}` (`scripts/agent/pr-review-schema.json`). A later step creates the App token (only
    `pull-requests: write`), renders it (`pr-review-comment.sh`) and creates or updates **one** comment found by
    the marker `<!-- mallow-agent:pr-review -->`. So Claude can't approve, request changes, push or comment, and
    a failed run replaces a stale verdict with a failure note. `@` in the review is defused (no pings, never
    `@mallow-agent`).
 5. **Context as untrusted data** (ADR 0004): `pr-context.sh --no-trigger` (PR, CI, comments, linked issue,
-   diff inside nonce markers, earlier automatic reviews left out). ADRs are read from `origin/main`.
+   diff inside nonce markers). Earlier automatic reviews are left out only when authored by mallow-agent and
+   starting with the marker. ADRs: the base versions in `.agent-context/decisions/`.
    On mallow-agent PRs the scripts come from the base branch; on the owner's PRs from the PR itself.
-6. **Action settings.** `allowed_bots: mallow-agent` (its pushes start the run; the action refuses bot actors
-   otherwise) and `restrict_untrusted_prs: 'false'` (it never trusts bot-authored PRs and would deny yarn).
-   Both are safe only because of the author and same-repo guards in the job `if`.
+6. **Rules from base on mallow-agent PRs.** Before the Claude step, `CLAUDE.md` and `.claude/` are restored
+   from `origin/<base>` (deleted when missing there), so an agent PR can't rewrite the rules it is reviewed
+   against. On the owner's PRs the PR's copy is used.
+7. **Action settings.** `allowed_bots: mallow-agent`: its pushes start the run, and the action refuses bot
+   actors otherwise. Safe only because of the author and same-repo guards in the job `if`.
+   `restrict_untrusted_prs` stays at its default: Claude runs no command anyway.
 
 ## Consequences
 

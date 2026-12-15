@@ -40,7 +40,7 @@ jq -r --arg marker "$MARKER" --arg footer "$footer" '
   def oneline: safe | gsub("\n+"; " ");
   def loc: "`\(.file | oneline)\(if .line then ":\(.line)" else "" end)`";
   def findings($xs): if ($xs | length) == 0 then "_None._" else ($xs | map("- \(loc): \(.issue | oneline)") | join("\n")) end;
-  def icon: {"pass": "✅", "fail": "❌", "not_run": "➖"}[.] // "?";
+  def icon: {"pass": "✅", "fail": "❌", "pending": "⏳", "skipped": "➖"}[.] // "?";
   $marker,
   (if .verdict == "looks_good" then "### 🤖 Automatic review: ✅ looks good" else "### 🤖 Automatic review: ⚠️ concerns" end),
   "",
@@ -54,10 +54,10 @@ jq -r --arg marker "$MARKER" --arg footer "$footer" '
   "",
   findings(.nits),
   "",
-  "**Checks**",
+  "**CI (as seen by the review)**",
   "",
-  (if (.checks | length) == 0 then "_None reported._" else
-    (.checks | map("- \(.result | icon) `\(.name | oneline)`: \(.details | oneline)") | join("\n")) end),
+  (if (.ci | length) == 0 then "_None reported._" else
+    (.ci | map("- \(.result | icon) `\(.name | oneline)`: \(.details | oneline)") | join("\n")) end),
   "",
   $footer
 ' "$review"

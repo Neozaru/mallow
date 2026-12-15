@@ -76,7 +76,11 @@ echo "$U_BEGIN"
 REVIEW_MARKER='<!-- mallow-agent:pr-review -->'
 jq -r --arg owner "$owner" --arg marker "$REVIEW_MARKER" --argjson skip_reviews "$no_trigger" '
   def who($l): if $owner != "" and $l == $owner then "@\($l) (repo owner)" else "@\($l)" end;
-  .comments |= map(select(($skip_reviews | not) or ((.body // "") | contains($marker) | not))) |
+  # Only our own earlier reviews: author mallow-agent (GraphQL drops the [bot] suffix) AND body starting with
+  # the marker. A human quoting the marker stays in.
+  def own_review: ((.author.login // "") | IN("mallow-agent", "mallow-agent[bot]")) and ((.body // "") | startswith($marker));
+  def nz: if . == "" then null else . end;
+  .comments |= map(select(($skip_reviews | not) or (own_review | not))) |
   "## PR: \(.title)",
   "",
   "- URL: \(.url)", "- State: \(.state)", "- Branch: \(.headRefName)", "- Author: \(who(.author.login // "?"))",
@@ -87,7 +91,7 @@ jq -r --arg owner "$owner" --arg marker "$REVIEW_MARKER" --argjson skip_reviews 
   "### CI status of the head commit",
   "",
   (if (.statusCheckRollup | length) == 0 then "_(no checks reported yet)_" else
-    (.statusCheckRollup[] | "- \(.name // .context): \(.conclusion // .state // .status // "?")") end),
+    (.statusCheckRollup[] | "- \(.name // .context): \((.conclusion | nz) // (.state | nz) // (.status | nz) // "?")") end),
   "",
   "### Earlier PR comments (\(.comments | length), last 20)",
   (.comments[-20:][]? | "", "#### \(who(.author.login // "?")) at \(.createdAt // "?")", "", .body),

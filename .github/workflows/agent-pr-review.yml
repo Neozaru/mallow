@@ -44,7 +44,6 @@ jobs:
       OWNER: ${{ github.repository_owner }}
       REPO: ${{ github.repository }}
       REVIEW_MODEL: claude-opus-5-5
-      NEXT_TELEMETRY_DISABLED: '1'
     steps:
       - name: Checkout the PR head
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -52,16 +51,6 @@ jobs:
           ref: ${{ github.event.pull_request.head.sha }}
           fetch-depth: 0
           persist-credentials: false
-
-      - run: corepack enable
-
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: 22
-          cache: yarn
-
-      - name: Install
-        run: yarn install --immutable
 
       # On mallow-agent PRs the agent scripts come from the base branch, not from the PR (the agent could have
       # changed its copy). On Neozaru's PRs the PR's copy is used: he wrote it, and it lets a PR change them.
@@ -80,8 +69,13 @@ jobs:
             fi
           done
           chmod +x "$trusted"/*.sh
-          mkdir -p .agent-context
+          mkdir -p .agent-context/decisions
           echo ".agent-context/" >> .git/info/exclude
+          # Claude runs no command, so everything it needs is written to files: full diff, base ADRs.
+          git diff "origin/$BASE...HEAD" > .agent-context/full.diff
+          git ls-tree --name-only "origin/$BASE" docs/decisions/ | while read -r f; do
+            git show "origin/$BASE:$f" > ".agent-context/decisions/$(basename "$f")"
+          done
           nonce="$(openssl rand -hex 12)"
           "$trusted/pr-context.sh" "$PR" --no-trigger --owner "$OWNER" --base "$BASE" --nonce "$nonce" \
             > .agent-context/pr.md
@@ -93,14 +87,23 @@ jobs:
             echo "$delim"
           } >> "$GITHUB_OUTPUT"
 
+      # On mallow-agent PRs, the reviewer's rules (CLAUDE.md, .claude/) are the base branch's: the agent can't
+      # rewrite the rules it is reviewed against. A path missing on base is deleted.
+      - name: Restore CLAUDE.md and .claude/ from base (mallow-agent PRs)
+        if: env.AUTHOR != env.OWNER
+        run: |
+          for p in CLAUDE.md .claude; do
+            rm -rf "$p"
+            if git cat-file -e "origin/$BASE:$p" 2> /dev/null; then
+              git checkout "origin/$BASE" -- "$p"
+            fi
+          done
+          git status --short -- CLAUDE.md .claude
+
       - name: Claude Code (review)
         id: claude
         uses: anthropics/claude-code-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23 # v1.0.298
-        env:
-          # Read-only token: `gh pr view` / `gh pr diff` only. No ALCHEMY_API_KEY (public RPCs, ADR 0003).
-          GH_TOKEN: ${{ github.token }}
-          # Best-effort scrub of Anthropic / GitHub secrets from the env of commands Claude runs (yarn runs PR code).
-          CLAUDE_CODE_SUBPROCESS_ENV_SCRUB: '1'
+        # No GH_TOKEN, no ALCHEMY_API_KEY, no Node install: Claude runs no command and executes no PR code.
         with:
           anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
@@ -108,18 +111,15 @@ jobs:
           prompt: ${{ steps.prompt.outputs.prompt }}
           # mallow-agent's own pushes start this run: without this the action refuses any bot actor.
           allowed_bots: mallow-agent
-          # The action never trusts a bot-authored PR and would deny yarn (lint, tsc, test:adapters). Safe here
-          # only because the job `if` limits authors to mallow-agent[bot] / the owner, on in-repo branches.
-          restrict_untrusted_prs: 'false'
-          # Read-only: no Edit/Write, no push, no comment, no web. The review comes back as structured output
-          # (--json-schema) and the next step posts it. Anything not allowed is denied (dontAsk).
+          # Read only: Read, Glob, Grep. No Bash, no Edit/Write, no web. The review comes back as structured
+          # output (--json-schema) and the next step posts it. Anything not allowed is denied (dontAsk).
           claude_args: >-
             --model ${{ env.REVIEW_MODEL }}
             --max-turns 30
             --permission-mode dontAsk
             --json-schema '${{ steps.prompt.outputs.schema }}'
-            --allowedTools "Read,Glob,Grep,Bash(git diff:*),Bash(git log:*),Bash(git show:*),Bash(gh pr view:*),Bash(gh pr diff:*),Bash(yarn lint),Bash(yarn tsc --noEmit -p .),Bash(yarn test:adapters)"
-            --disallowedTools "Edit,Write,NotebookEdit,WebFetch,WebSearch,Bash(git push:*),Bash(git commit:*),Bash(gh api:*),Bash(gh pr comment:*),Bash(gh pr review:*),Bash(gh pr merge:*),Bash(gh pr edit:*),Bash(curl:*),Bash(wget:*),Bash(env:*),Bash(printenv:*)"
+            --allowedTools "Read,Glob,Grep"
+            --disallowedTools "Bash,Edit,Write,NotebookEdit,WebFetch,WebSearch"
 
       # Write token only from here on, limited to pull requests (PR comments).
       - name: App token (mallow-agent)
