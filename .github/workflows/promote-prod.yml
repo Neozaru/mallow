@@ -1,0 +1,55 @@
+name: Promote staging to prod
+
+# Manual only. Retags an existing image as :prod (and :latest, which the legacy prod setup still uses).
+# No rebuild: prod gets the exact bytes validated on staging. Watchtower on the server restarts prod.
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Image tag to promote: staging (default) or sha-<short> (rollback / pin)"
+        required: false
+        default: staging
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: promote-prod
+  cancel-in-progress: false
+
+jobs:
+  promote:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Retag as :prod
+        env:
+          IMAGE: ghcr.io/neozaru/mallow
+          SRC_TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          SRC_TAG="${SRC_TAG:-staging}"
+          if ! [[ "$SRC_TAG" == "staging" || "$SRC_TAG" =~ ^sha-[0-9a-f]{7,40}$ ]]; then
+            echo "::error::tag must be 'staging' or 'sha-<hex>', got '$SRC_TAG'"; exit 1
+          fi
+          # Pin the digest first: a merge landing during the promote can't change what goes to prod.
+          DIGEST=$(docker buildx imagetools inspect "$IMAGE:$SRC_TAG" --format '{{json .Manifest}}' | jq -r .digest)
+          echo "Promoting $IMAGE:$SRC_TAG ($DIGEST)"
+          docker buildx imagetools create -t "$IMAGE:prod" -t "$IMAGE:latest" "$IMAGE@$DIGEST"
+          REV=$(docker buildx imagetools inspect "$IMAGE@$DIGEST" --format '{{json .Image}}' \
+            | jq -r '(if has("config") then . else (to_entries[0].value) end).config.Labels["org.opencontainers.image.revision"] // "unknown"' || echo unknown)
+          {
+            echo "### Promoted to prod"
+            echo "- source: \`$IMAGE:$SRC_TAG\`"
+            echo "- digest: \`$DIGEST\`"
+            echo "- commit: \`$REV\`"
+            echo "Watchtower restarts the prod container on its next poll (≤ 5 min)."
+          } >> "$GITHUB_STEP_SUMMARY"
