@@ -14,6 +14,7 @@ import EthereumAddress from './EthereumAddress';
 import Link from 'next/link';
 import { base } from 'viem/chains';
 import ToggleButton from './ToggleButton';
+import RefreshButton from './RefreshButton';
 import sortApyCell from '@/lib/sortApyCell';
 import useCurrencyRates from '@/hooks/useCurrencyRates';
 import useAllBalances from '@/hooks/balances/useAllbalances';
@@ -320,8 +321,9 @@ const AllBalances: React.FC<AllBalancesProps> = ({
             </Details>}
           </Summary>
         </ComponentHeader>
-        <div className='flex flex-row items-start pl-2 pb-2'>
+        <div className='flex flex-row items-center justify-between px-2 pb-2'>
           <ToggleButton label='Include spot positions' enabled={countSpot} setEnabled={setCountSpot} />
+          <RefreshButton />
         </div>
         {hasEnoughBalance ? <div>
             <MallowTable table={table}/>

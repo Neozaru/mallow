@@ -1,36 +1,25 @@
 "use client";
 
-import { useEffect, useState } from 'react';
 import { useIsFetching, useQueryClient } from '@tanstack/react-query';
-import { oldestFetchedAt, refreshAllForced } from '@/lib/forceRefresh';
+import { refreshAllForced } from '@/lib/forceRefresh';
 
-function formatAge(seconds: number) {
-  if (seconds < 60) return `${seconds}s`
-  return `${Math.floor(seconds / 60)}min`
-}
-
-/** Temporary (placement TBD): refetches every adapter and balances query, bypassing the server cache. */
+/** Refetches every adapter and balances query, bypassing the server cache. Golden while refreshing. */
 export default function RefreshButton() {
   const queryClient = useQueryClient()
   const isFetching = useIsFetching() > 0
-  const [now, setNow] = useState(() => Date.now())
-  useEffect(() => {
-    const timer = setInterval(() => setNow(Date.now()), 1000)
-    return () => clearInterval(timer)
-  }, [])
-  const fetchedAt = oldestFetchedAt(queryClient)
 
   return (
-    <div className='text-right text-sm pb-2'>
-      {fetchedAt !== undefined && <span className='opacity-70'>updated {formatAge(Math.max(0, Math.round((now - fetchedAt) / 1000)))} ago&nbsp;</span>}
-      <button
-        type='button'
-        className='underline disabled:opacity-50'
-        disabled={isFetching}
-        onClick={() => { void refreshAllForced(queryClient) }}
-      >
-        {isFetching ? <><span className='inline-block animate-spin'>&#8635;</span> Refreshing…</> : <>&#8635; Refresh</>}
-      </button>
-    </div>
+    <button
+      type='button'
+      className={`flex items-center space-x-2 rounded-full px-3 py-1 text-lg font-medium select-none transition-colors duration-300 ${
+        isFetching ? 'bg-primary text-white' : 'bg-gray-300 text-black'
+      }`}
+      disabled={isFetching}
+      aria-busy={isFetching}
+      onClick={() => { void refreshAllForced(queryClient) }}
+    >
+      <span>Refresh</span>
+      <span className={`inline-block ${isFetching ? 'animate-spin' : ''}`}>&#8635;</span>
+    </button>
   )
 }
