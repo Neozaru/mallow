@@ -1,7 +1,6 @@
 import type { NextApiRequest, NextApiResponse } from 'next'
 import { erc20Abi } from 'viem'
 import { getServerClient } from '@/adapters/context/server'
-import { rateLimited } from '@/lib/server/rateLimit'
 import { BadRequestError, getManagerAddress, parseAddress, parseChainId } from '@/lib/server/validate'
 
 /**
@@ -13,7 +12,6 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     res.setHeader('Allow', 'GET')
     return res.status(405).json({ error: 'Method not allowed' })
   }
-  if (rateLimited(req, res, 'allowance')) return
   try {
     const chainId = parseChainId(req.query.chainId)
     const token = parseAddress(req.query.token, 'token')

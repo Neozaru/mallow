@@ -2,7 +2,6 @@ import type { NextApiRequest, NextApiResponse } from 'next'
 import { gnosis } from 'viem/chains'
 import { getServerClient } from '@/adapters/context/server'
 import sexyDaiAbi from '@/abis/sexyDaiAbi'
-import { rateLimited } from '@/lib/server/rateLimit'
 import { BadRequestError, parseAddress, parseArray, parseUint } from '@/lib/server/validate'
 
 const MAX_ITEMS = 500
@@ -16,7 +15,6 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     res.setHeader('Allow', 'POST')
     return res.status(405).json({ error: 'Method not allowed' })
   }
-  if (rateLimited(req, res, 'sexydai-assets')) return
   try {
     const items = parseArray(req.body?.items, 'items', MAX_ITEMS).map(item => ({
       address: parseAddress((item as { address?: unknown })?.address, 'vault address'),

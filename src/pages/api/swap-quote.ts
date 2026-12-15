@@ -1,7 +1,6 @@
 import type { NextApiRequest, NextApiResponse } from 'next'
 import { getServerClient } from '@/adapters/context/server'
 import mallowManagerAbi from '@/abis/mallowManager.abi'
-import { rateLimited } from '@/lib/server/rateLimit'
 import { BadRequestError, getManagerAddress, parseAddress, parseBytes32, parseChainId, parseUint } from '@/lib/server/validate'
 
 /**
@@ -15,7 +14,6 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     res.setHeader('Allow', 'POST')
     return res.status(405).json({ error: 'Method not allowed' })
   }
-  if (rateLimited(req, res, 'swap-quote')) return
   try {
     const body = req.body ?? {}
     const chainId = parseChainId(body.chainId)

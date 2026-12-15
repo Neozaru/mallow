@@ -28,13 +28,7 @@ They hold an Alchemy key, so every visitor received it.
 
 ## Consequences
 
-- No new dependency. No database, external cache, job, or separate service.
-- The server does the RPC load that each browser did. To bound it, there is an in-memory (per Next process)
-  cache of successful adapter results (default 60 s, or the adapter's `staleTimeMs`; failures are never cached;
-  balances, allowances and swap quotes are never cached) and a fixed-window rate limit per client IP per route
-  (429 + `Retry-After`; `/api/balances` is weighted by its number of calls). Both are tuned in
-  `src/lib/server/limits.ts` (0 disables). Client IP = first `x-forwarded-for` entry, else the socket address:
-  the production reverse proxy must set that header, or clients can spoof it. State is lost on restart and not
-  shared between processes: acceptable for a single instance.
+- No new dependency. No database, cache, job, or separate service.
+- The server does the RPC load that each browser did. Heavy traffic would need a cache: out of scope.
 - Balance routes accept any well-formed token address on an enabled chain (pool tokens are dynamic, coming from
   adapters, so a static allowlist isn't possible). They are limited to `balanceOf`, with size caps.

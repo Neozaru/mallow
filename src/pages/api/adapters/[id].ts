@@ -2,7 +2,6 @@ import type { NextApiRequest, NextApiResponse } from 'next'
 import { adapters } from '@/adapters/registry'
 import { runAdapterOnServer } from '@/adapters/serverRun'
 import { serializeAdapterError, serializeAdapterResult } from '@/adapters/serialize'
-import { rateLimited } from '@/lib/server/rateLimit'
 import { toAdapterError } from '@/adapters/errors'
 import type { AdapterId } from '@/adapters/types'
 
@@ -12,7 +11,6 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     res.setHeader('Allow', 'GET')
     return res.status(405).json({ error: 'Method not allowed' })
   }
-  if (rateLimited(req, res, 'adapters')) return
   const id = req.query.id
   const adapter = typeof id === 'string' ? adapters.find(a => a.id === id) : undefined
   if (!adapter) {

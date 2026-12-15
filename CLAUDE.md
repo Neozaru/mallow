@@ -13,9 +13,7 @@ The repo folder is `stabledancer` (old name): don't rename anything.
   (ADR 0003). The browser makes **no RPC call**: ESLint forbids `useReadContract(s)`, `useBalance`,
   `usePublicClient`, `useWaitForTransactionReceipt`, `getPublicClient` outside `src/pages/api` and `src/adapters`.
   Routes validate their inputs; **no generic RPC proxy**. Still no NestJS, no database, no separate
-  service, no external cache or job. The only server state is an in-memory adapter-result cache and a per-IP
-  rate limit on the read routes; their limits live in `src/lib/server/limits.ts` (`rateLimited()` in
-  `src/lib/server/rateLimit.ts`; every new read route must call it).
+  service, no server-side cache or job.
 - **No secrets in the repo.** The only RPC env var is `ALCHEMY_API_KEY` (server-only, read with
   `process.env`; never `NEXT_PUBLIC_*`, which is sent to every visitor). See `.env.example`. Exchange API
   keys live in the user's browser only.
