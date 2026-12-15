@@ -2,7 +2,7 @@
 
 ```
 merge on main ─► docker-build.yml ─► ghcr.io/neozaru/mallow:staging + :sha-<short>
-                                              │ Watchtower polls (5 min)
+                                              │ Watchtower polls (1 min)
                                               ▼
                                    mallow-staging :3001 ─► https://staging.mallow.money (basic auth)
 
