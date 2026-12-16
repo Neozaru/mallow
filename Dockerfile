@@ -1,5 +1,5 @@
 ### Buildtime
-FROM node:22-alpine AS builder
+FROM mirror.gcr.io/library/node:22-alpine AS builder
 
 WORKDIR /mallow
 
@@ -15,7 +15,7 @@ COPY public ./public
 RUN yarn build
 
 ### Runtime
-FROM node:22-alpine AS runtime
+FROM mirror.gcr.io/library/node:22-alpine AS runtime
 
 WORKDIR /mallow
 
