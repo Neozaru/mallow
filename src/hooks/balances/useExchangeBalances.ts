@@ -2,6 +2,7 @@ import { getBinanceBalance } from '@/lib/getBinanceBalance'
 import { getBitstampBalance } from '@/lib/getBitstampBalance'
 import { getCoinbaseBalance } from '@/lib/getCoinbaseBalance'
 import { getKrakenBalances } from '@/lib/getKrakenBalances'
+import { getOkxBalances } from '@/lib/getOkxBalances'
 import SettingsService from '@/lib/settingsService'
 import useStable from '@/utils/useStable'
 import { useQueries } from '@tanstack/react-query'
@@ -34,6 +35,12 @@ const useExchangeBalances = (enabled: boolean): LoadableData<YieldPositionExchan
         queryFn: getBitstampBalance,
         staleTime: Infinity,
         enabled: enabled && !!SettingsService.getSettings().apiKeys.bitstampApiKey && !!SettingsService.getSettings().apiKeys.bitstampApiSecret
+      },
+      {
+        queryKey: ['okx'],
+        queryFn: getOkxBalances,
+        staleTime: Infinity,
+        enabled: enabled && !!SettingsService.getSettings().apiKeys.okxApiKey && !!SettingsService.getSettings().apiKeys.okxApiSecret && !!SettingsService.getSettings().apiKeys.okxApiPassphrase
       }
     ]
   })

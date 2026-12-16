@@ -56,6 +56,9 @@ const SettingsComponent = () => {
   const [binanceApiSecret, setBinanceApiSecret] = useState('')
   const [bitstampApiKey, setBitstampApiKey] = useState('')
   const [bitstampApiSecret, setBitstampApiSecret] = useState('')
+  const [okxApiKey, setOkxApiKey] = useState('')
+  const [okxApiSecret, setOkxApiSecret] = useState('')
+  const [okxApiPassphrase, setOkxApiPassphrase] = useState('')
   const [onChainAccounts, setOnChainAccounts] = useState('')
   const [manualPositions, setManualPositions] = useState('')
 
@@ -71,6 +74,9 @@ const SettingsComponent = () => {
     setBinanceApiSecret(settings.apiKeys.binanceApiSecret)
     setBitstampApiKey(settings.apiKeys.bitstampApiKey)
     setBitstampApiSecret(settings.apiKeys.bitstampApiSecret)
+    setOkxApiKey(settings.apiKeys.okxApiKey || '')
+    setOkxApiSecret(settings.apiKeys.okxApiSecret || '')
+    setOkxApiPassphrase(settings.apiKeys.okxApiPassphrase || '')
     setOnChainAccounts(
       settings.onChainAccounts.map(account => `${account.address}`).join('\n')
     )
@@ -119,13 +125,16 @@ const SettingsComponent = () => {
         binanceApiKey,
         binanceApiSecret,
         bitstampApiKey,
-        bitstampApiSecret
+        bitstampApiSecret,
+        okxApiKey,
+        okxApiSecret,
+        okxApiPassphrase
       },
       onChainAccounts: onChainAccountsNewSettings,
       manualPositions: manualPositionsNewSettings,
     })
     router.push('/pro')
-  }, [router, binanceApiKey, binanceApiSecret, krakenApiKey, krakenApiSecret, coinbaseKeyName, coinbaseApiSecret, bitstampApiKey, bitstampApiSecret, onChainAccounts, manualPositions])
+  }, [router, binanceApiKey, binanceApiSecret, krakenApiKey, krakenApiSecret, coinbaseKeyName, coinbaseApiSecret, bitstampApiKey, bitstampApiSecret, okxApiKey, okxApiSecret, okxApiPassphrase, onChainAccounts, manualPositions])
 
   const saveSettingsForm = useCallback((e: React.FormEvent) => {
     e.preventDefault()
@@ -251,6 +260,33 @@ const SettingsComponent = () => {
             value={bitstampApiSecret}
             onChange={(e) => setBitstampApiSecret(e.target.value)}
             placeholder="Enter your Bitstamp API Secret"
+          />
+        </InputGroup>
+        {/* OKX */}
+        <InputGroup>
+          <Label htmlFor="okxApiKey">OKX API Key:</Label>
+          <Input
+            id="okxApiKey"
+            type="text"
+            value={okxApiKey}
+            onChange={(e) => setOkxApiKey(e.target.value)}
+            placeholder="Enter your OKX API Key"
+          />
+          <Label htmlFor="okxApiSecret">OKX API Secret:</Label>
+          <Input
+            id="okxApiSecret"
+            type="text"
+            value={okxApiSecret}
+            onChange={(e) => setOkxApiSecret(e.target.value)}
+            placeholder="Enter your OKX API Secret"
+          />
+          <Label htmlFor="okxApiPassphrase">OKX API Passphrase:</Label>
+          <Input
+            id="okxApiPassphrase"
+            type="text"
+            value={okxApiPassphrase}
+            onChange={(e) => setOkxApiPassphrase(e.target.value)}
+            placeholder="Enter your OKX API Passphrase"
           />
         </InputGroup>
         <ActionButton text='Save Settings' callback={saveSettings} />
