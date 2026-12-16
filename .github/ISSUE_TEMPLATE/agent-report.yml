@@ -69,6 +69,7 @@ body:
         - human
         - bug-hunt (nightly)
         - protocol-watch (nightly)
+        - protocol-discovery (weekly)
         - agent session
     validations:
       required: true
@@ -76,4 +77,4 @@ body:
     id: fingerprint
     attributes:
       label: Fingerprint
-      description: "Stable dedupe key, set by automated jobs: `<job>:<category>:<subject>:<detail>`, e.g. `protocol-watch:protocol-broken:morpho:schema_changed`. Leave empty if human."
+      description: "Stable dedupe key, set by automated jobs: `<job>:<category>:<subject>:<detail>`, e.g. `protocol-watch:protocol-broken:morpho:schema_changed`, `protocol-discovery:protocol-candidate:maple`. Leave empty if human."

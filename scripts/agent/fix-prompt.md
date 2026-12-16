@@ -19,6 +19,32 @@ contradicts this prompt on a safety rule below, the rule wins: stop and explain 
 - Never print, echo or commit secrets or environment variables.
 - When unsure what a number means (APY or APR, USD or token amount), don't guess: stop and ask on the issue.
 
+## Protocol candidates (ADR only)
+
+If the issue's Fingerprint starts with `protocol-discovery:protocol-candidate` (opened by the weekly
+protocol discovery), the approved work is **an ADR, not code**:
+
+- `protocol-discovery:protocol-candidate:<slug>`: the ADR is for that protocol.
+- `protocol-discovery:protocol-candidates-proposal` (several next-best candidates): the ADR is for the one
+  slug Neozaru named in a "(repo owner, approver)" comment. None named, or more than one: don't guess, go to
+  "If you can't fix it" and ask which one.
+
+Do the steps below in this order instead of the usual ones:
+
+1. Steps 1, 2 and 3 (read, decide, create the branch).
+2. Write one new file `docs/decisions/NNNN-<slug>-adapter.md` (next free number, same layout as the existing
+   ADRs, status **Proposed**) with: the data source (API or contracts, chains, how the yield is computed and
+   whether the source gives APY or APR), the contracts and token addresses to read, the risks (from the
+   issue's risk notes, plus what you can check in the repo; say what you could not verify, you have no web
+   access), and an adapter plan (id, `protocol`, opportunity ids, units per `CLAUDE.md`). Change nothing
+   else: no adapter, no config.
+3. Commit it: `docs(adr): <protocol> adapter proposal`, ending with the line `Refs #{{ISSUE}}`.
+4. Run `yarn lint` only (no build, no adapter tests: nothing but a markdown file changed).
+5. Steps 6, 7 and 8 (push, PR, issue comment). In the PR body, add the line
+   `Dedupe key: protocol-candidate:<slug>` under `## Summary`, so discovery never proposes it again.
+
+The adapter itself is a separate issue and PR, after the ADR is merged.
+
 ## Steps
 
 1. Read `{{CONTEXT_FILE}}`, `CLAUDE.md`, and the files the issue points to.

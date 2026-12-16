@@ -1,0 +1,35 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["summary", "picks", "fallback"],
+  "properties": {
+    "summary": { "type": "string", "maxLength": 600 },
+    "picks": {
+      "type": "array",
+      "maxItems": 3,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["slug", "reasoning"],
+        "properties": {
+          "slug": { "type": "string", "pattern": "^[A-Za-z0-9._-]{1,80}$" },
+          "reasoning": { "type": "string", "maxLength": 2000 }
+        }
+      }
+    },
+    "fallback": {
+      "type": "array",
+      "maxItems": 3,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["slug", "risk", "reasoning"],
+        "properties": {
+          "slug": { "type": "string", "pattern": "^[A-Za-z0-9._-]{1,80}$" },
+          "risk": { "type": "string", "enum": ["medium", "high"] },
+          "reasoning": { "type": "string", "maxLength": 2000 }
+        }
+      }
+    }
+  }
+}
