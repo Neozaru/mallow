@@ -39,25 +39,15 @@ jq -r --arg marker "$MARKER" --arg footer "$footer" '
   def safe: tostring | gsub("@"; "@​") | gsub("\r"; "");
   def oneline: safe | gsub("\n+"; " ");
   def loc: "`\(.file | oneline)\(if .line then ":\(.line)" else "" end)`";
-  def findings($xs): if ($xs | length) == 0 then "_None._" else ($xs | map("- \(loc): \(.issue | oneline)") | join("\n")) end;
-  def icon: {"pass": "✅", "fail": "❌", "pending": "⏳", "skipped": "➖"}[.] // "?";
+  def items($xs): $xs | map("- \(loc): \(.issue | oneline)") | join("\n");
+  def section($title; $body): if ($body | length) == 0 then empty else "", "**\($title)**", "", $body end;
+  (.ci // [] | map(select(.result == "fail"))) as $failing |
   $marker,
   (if .verdict == "looks_good" then "### 🤖 Automatic review: ✅ looks good" else "### 🤖 Automatic review: ⚠️ concerns" end),
-  "",
-  (.summary | safe),
-  "",
-  "**Blocking issues (\(.blocking | length))**",
-  "",
-  findings(.blocking),
-  "",
-  "**Non-blocking nits (\(.nits | length))**",
-  "",
-  findings(.nits),
-  "",
-  "**CI (as seen by the review)**",
-  "",
-  (if (.ci | length) == 0 then "_None reported._" else
-    (.ci | map("- \(.result | icon) `\(.name | oneline)`: \(.details | oneline)") | join("\n")) end),
+  (if (.blocking | length) + (.nits | length) + ($failing | length) == 0 then "", "No issues found." else empty end),
+  section("Blocking"; items(.blocking)),
+  section("Nits"; items(.nits)),
+  section("Failing CI"; $failing | map("- ❌ `\(.name | oneline)`: \(.details | oneline)") | join("\n")),
   "",
   $footer
 ' "$review"

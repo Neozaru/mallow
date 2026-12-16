@@ -22,8 +22,8 @@ model, with fresh context, should catch mistakes before he reads the PR, without
    diff and the PR's CI results (CI already runs them). So no Node install, no PR code executed in the job,
    and no token in Claude's env besides the action's read-only `GITHUB_TOKEN`. What it would have fetched with
    commands is written to `.agent-context/` beforehand: full diff, base-branch ADRs.
-4. **Output through `--json-schema`, posted by the workflow.** Claude returns `{verdict, summary, blocking,
-   nits, ci}` (`scripts/agent/pr-review-schema.json`). A later step creates the App token (only
+4. **Output through `--json-schema`, posted by the workflow.** Claude returns `{verdict, blocking, nits,
+   ci}` (`scripts/agent/pr-review-schema.json`). A later step creates the App token (only
    `pull-requests: write`), renders it (`pr-review-comment.sh`) and creates or updates **one** comment found by
    the marker `<!-- mallow-agent:pr-review -->`. So Claude can't approve, request changes, push or comment, and
    a failed run replaces a stale verdict with a failure note. `@` in the review is defused (no pings, never
