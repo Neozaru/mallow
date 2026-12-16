@@ -1,9 +1,11 @@
+import { rateLimited } from '@/lib/server/rateLimit'
 import bitstampHeaders from '@/utils/bitstampHeaders'
 import forwardAxiosError from '@/utils/forwardAxiosError'
 import axios from 'axios'
 import _ from 'lodash'
 
 export default async function handler(req, res) {
+  if (await rateLimited(req, res, 'exchanges')) return
   const { endpoint } = req.query
 
   const url = `https://www.bitstamp.net/${endpoint.join('/')}/`
@@ -26,7 +28,8 @@ export default async function handler(req, res) {
     const apiRes = await axios(axiosParams)
     res.status(200).json(apiRes.data)
   } catch (error) {
-    console.error('ERROR BITSTAMP API', error)
+    // Never log the error object: its config holds the API key and signature.
+    console.error('ERROR BITSTAMP API', axios.isAxiosError(error) ? `${error.response?.status} ${error.message}` : 'unknown error')
     return forwardAxiosError(res, error)
   }
 }

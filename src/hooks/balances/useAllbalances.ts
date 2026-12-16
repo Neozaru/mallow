@@ -41,7 +41,6 @@ const useAllBalances = ({
   const addBalanceUsd = useCallback((position: YieldPositionOnChain & WithCurrency) => {
     const rate = currencyRates && position.currency !== 'USD' ? currencyRates[position.currency] : 1
     const balanceUsd = position.balanceUnderlying * rate
-    console.warn('=== Adding balanceUsd to position', { position, rate, balanceUsd })
     return {
       ...position,
       balanceUsd,
