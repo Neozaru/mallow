@@ -17,7 +17,7 @@ export default async function handler(req, res) {
   const headersToPass = _.pick(req.headers, OKX_HEADERS)
 
   const query = req.url.split('?')[1]
-  const url = `https://www.okx.com/api/v5/${endpoint.join('/')}${query ? `?${query}` : ''}`
+  const url = `https://eea.okx.com/api/v5/${endpoint.join('/')}${query ? `?${query}` : ''}`
   const headers = {
     'User-Agent': 'axios 0.21.1',
     'Content-Type': 'application/json',

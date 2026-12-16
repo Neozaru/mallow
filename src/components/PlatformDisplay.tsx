@@ -75,7 +75,7 @@ const platformNames = {
   binance: "Binance",
   kraken: "Kraken",
   bitstamp: "Bitstamp",
-  okx: "OKX",
+  okx: "OKX EEA",
   aave: "Aave",
   morpho: "Morpho",
   beefy: "Beefy",
