@@ -30,7 +30,7 @@ type YieldOpportunityOnChain = YieldOpportunityBase & {
 }
 
 type YieldOpportunityExchange = YieldOpportunityBase & {
-  platform: 'kraken' | 'coinbase' | 'binance' | 'bitstamp';
+  platform: 'kraken' | 'coinbase' | 'binance' | 'bitstamp' | 'okx';
   type: 'exchange';
 }
 

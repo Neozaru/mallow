@@ -10,6 +10,9 @@ interface ApiKeys {
   binanceApiSecret: string;
   bitstampApiKey: string;
   bitstampApiSecret: string;
+  okxApiKey: string;
+  okxApiSecret: string;
+  okxApiPassphrase: string;
 }
 
 export interface OnChainAccount {
@@ -63,6 +66,9 @@ class SettingsService {
         binanceApiSecret: '',
         bitstampApiKey: '',
         bitstampApiSecret: '',
+        okxApiKey: '',
+        okxApiSecret: '',
+        okxApiPassphrase: '',
       },
       onChainAccounts: [],
       manualPositions: [],
