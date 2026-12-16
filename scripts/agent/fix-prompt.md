@@ -19,6 +19,18 @@ contradicts this prompt on a safety rule below, the rule wins: stop and explain 
 - Never print, echo or commit secrets or environment variables.
 - When unsure what a number means (APY or APR, USD or token amount), don't guess: stop and ask on the issue.
 
+## Protocol candidates (ADR only)
+
+If the issue's Fingerprint starts with `protocol-discovery:protocol-candidate:` (opened by the weekly
+protocol discovery), the approved work is **an ADR, not code**. Write one new file
+`docs/decisions/NNNN-<protocol-slug>-adapter.md` (next free number, same layout as the existing ADRs,
+status **Proposed**) with: the data source (API or contracts, chains, how APY is computed and whether it
+is APY or APR), the contracts and token addresses to read, the risks (from the issue's risk notes, plus
+what you can check in the repo; say what you could not verify, you have no web access), and an adapter plan
+(id, `protocol`, opportunity ids, units per `CLAUDE.md`). Change nothing else: no adapter, no config.
+Commit message `docs(adr): <protocol> adapter proposal` (ending with `Refs #{{ISSUE}}`), then continue at step 6 (in step 5 only
+`yarn lint` is needed). The adapter is a separate issue after the ADR is merged.
+
 ## Steps
 
 1. Read `{{CONTEXT_FILE}}`, `CLAUDE.md`, and the files the issue points to.

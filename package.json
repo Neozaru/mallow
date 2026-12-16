@@ -10,8 +10,9 @@
     "lint": "next lint",
     "postinstall": "patch-package",
     "test:adapters": "vitest run src/adapters",
-    "test:unit": "vitest run --exclude 'src/adapters/**' --exclude src/lib/server/rpc.check.test.ts --reporter=default",
-    "check:rpc": "vitest run src/lib/server/rpc.check.test.ts"
+    "test:unit": "vitest run --exclude 'src/adapters/**' --exclude src/lib/server/rpc.check.test.ts --exclude src/discovery/discovery.live.test.ts --reporter=default",
+    "check:rpc": "vitest run src/lib/server/rpc.check.test.ts",
+    "discover:protocols": "vitest run src/discovery/discovery.live.test.ts --reporter=default"
   },
   "dependencies": {
     "@aave/contract-helpers": "^1.37.0",

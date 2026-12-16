@@ -55,6 +55,9 @@ issue form, then scores each reporter (job) and the fixer separately.
 - **protocol-watch: implemented** (broken adapters only, with the two-night rule) in
   [`.github/workflows/protocol-watch.yml`](../../.github/workflows/protocol-watch.yml); how it runs:
   [`docs/agent/workflow.md`](../agent/workflow.md#nightly-protocol-watch).
+- **protocol discovery: implemented** (weekly, DefiLlama yields, `protocol new` candidates) in
+  [`.github/workflows/protocol-discovery.yml`](../../.github/workflows/protocol-discovery.yml); how it runs:
+  [`docs/agent/workflow.md`](../agent/workflow.md#weekly-protocol-discovery).
 - **bug-hunt:** not built yet.
 
 Both only **open issues** with `scripts/agent/open-issue.sh` (or the same API call) and the

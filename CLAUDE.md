@@ -38,6 +38,7 @@ Yarn 4 is the package manager, through Corepack (`corepack enable`; version pinn
 | Command | What |
 |---|---|
 | `yarn test:adapters` | Live contract test of every protocol adapter + per-adapter report (`adapter-report.json`) |
+| `yarn discover:protocols` | DefiLlama stablecoin pools not covered by an adapter → `discovery-report.json` (weekly job) |
 | `yarn test:unit` | Unit tests (no network): server cache, balances cache, rate limit |
 | `yarn tsc --noEmit -p .` | Type check |
 | `yarn lint` | ESLint |
