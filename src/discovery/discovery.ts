@@ -10,6 +10,8 @@ export type LlamaPool = {
   tvlUsd: number;
   apy: number | null;
   stablecoin: boolean;
+  /** "single" (one asset deposited) or "multi" (LP). */
+  exposure: string | null;
 }
 
 /** One row of DefiLlama /protocols (enrichment only, every field optional). */
@@ -17,20 +19,40 @@ export type LlamaProtocol = {
   slug?: string;
   name?: string;
   url?: string;
+  description?: string;
   category?: string;
   audits?: string;
   audit_links?: string[] | null;
   listedAt?: number | null;
   parentProtocol?: string | null;
   forkedFrom?: string[] | null;
+  tvl?: number | null;
+}
+
+/**
+ * An issue or PR of the repo, reduced to the keys found in its body (`protocol-candidate:<slug>`,
+ * `protocol-gone:<adapter>`). Written by the workflow before the script runs.
+ */
+export type ExistingItem = {
+  number: number;
+  kind: 'issue' | 'pr';
+  state: 'open' | 'closed';
+  /** Issues: completed / not_planned / duplicate. PRs: merged / unmerged. */
+  reason: string | null;
+  keys: string[];
 }
 
 export type DiscoveryOptions = {
   minPoolTvlUsd: number;
+  shortlistSize: number;
   /** DefiLlama chain name → chain id, for the enabled chains only. */
   chainIdByName: Map<string, number>;
   covered: Record<AdapterId, string[]>;
+  /** null: GitHub state unknown (local run), nothing is dropped as already proposed. */
+  existing: ExistingItem[] | null;
 }
+
+export type CandidatePool = { id: string; chain: string; symbol: string; tvlUsd: number; apyPct: number | null }
 
 export type Candidate = {
   slug: string;
@@ -44,34 +66,67 @@ export type Candidate = {
   chains: string[];
   assets: string[];
   poolCount: number;
-  pools: { id: string; chain: string; symbol: string; tvlUsd: number; apyPct: number | null }[];
-  protocol?: LlamaProtocol;
+  pools: CandidatePool[];
+  /** Risk inputs from DefiLlama /protocols, cleaned. Unverified. */
+  info: {
+    category: string | null;
+    audits: string | null;
+    auditLinks: string[];
+    listedOn: string | null;
+    parent: string | null;
+    forkedFrom: string[];
+    protocolTvlUsd: number | null;
+    website: string | null;
+    description: string | null;
+  };
+}
+
+export type ShortlistEntry = Candidate & {
+  /** Candidate issue title. */
+  title: string;
+  /** Candidate issue body. `{{ASSESSMENT}}` is replaced by Claude's reasoning. */
+  body: string;
+  /** Short markdown block for the "none low-risk" proposal issue (data + key, no reasoning). */
+  summary: string;
 }
 
 export type CoveredStatus = {
   adapter: AdapterId;
   slugs: string[];
-  /** Stablecoin TVL on enabled chains, pools at or above the threshold. */
+  /** Stablecoin single-asset TVL on enabled chains, pools at or above the threshold. */
   tvlUsd: number;
   poolCount: number;
   status: 'ok' | 'below_threshold' | 'gone' | 'not_tracked';
+  /** Only for `gone`: the issue to open (the workflow dedupes on `key`). */
+  issue?: { key: string; title: string; body: string };
 }
 
 export type DiscoveryReport = {
   generatedAt: string;
   minPoolTvlUsd: number;
-  maxIssuesPerRun: number;
   poolsTotal: number;
   poolsKept: number;
-  candidates: (Candidate & { title: string; body: string })[];
-  covered: CoveredStatus[];
+  /** false: no GitHub state given, so nothing was dropped as already proposed. */
+  deduped: boolean;
   protocolsLoaded: boolean;
+  /** For Claude: the highest-TVL candidates not proposed yet. */
+  shortlist: ShortlistEntry[];
+  /** Candidates left out of the shortlist, with why (already proposed, below the shortlist size…). */
+  skipped: { slug: string; tvlUsd: number; reason: string }[];
+  covered: CoveredStatus[];
 }
 
+export const ASSESSMENT_PLACEHOLDER = '{{ASSESSMENT}}'
 const POOL_ID = /^[A-Za-z0-9-]{1,80}$/
+/** Slugs that can't round-trip through the key regex the workflow uses are never proposed. */
+export const SLUG = /^[A-Za-z0-9._-]{1,80}$/
 
 export function candidateKey(slug: string): string {
   return `protocol-candidate:${slug}`
+}
+
+export function goneKey(adapter: string): string {
+  return `protocol-gone:${adapter}`
 }
 
 /** Validate the /pools response. Throws schema_changed when the shape is not what we read. */
@@ -84,7 +139,8 @@ export function parsePools(json: unknown, source: string): LlamaPool[] {
   for (const row of data as Record<string, unknown>[]) {
     const ok = row && typeof row.pool === 'string' && typeof row.chain === 'string' && typeof row.project === 'string' &&
       typeof row.symbol === 'string' && typeof row.tvlUsd === 'number' && typeof row.stablecoin === 'boolean' &&
-      (row.apy === null || row.apy === undefined || typeof row.apy === 'number')
+      (row.apy === null || row.apy === undefined || typeof row.apy === 'number') &&
+      (row.exposure === null || row.exposure === undefined || typeof row.exposure === 'string')
     if (!ok) { invalid++; continue }
     pools.push({
       pool: row.pool as string,
@@ -94,10 +150,12 @@ export function parsePools(json: unknown, source: string): LlamaPool[] {
       tvlUsd: row.tvlUsd as number,
       apy: Number.isFinite(row.apy) ? row.apy as number : null,
       stablecoin: row.stablecoin as boolean,
+      exposure: typeof row.exposure === 'string' ? row.exposure : null,
     })
   }
   // A few odd rows are normal; many means the schema moved.
   assertShape(invalid <= Math.max(10, data.length * 0.01), `DefiLlama pools: ${invalid}/${data.length} rows without pool/chain/project/symbol/tvlUsd/stablecoin`, source)
+  assertShape(pools.some(p => p.exposure !== null), 'DefiLlama pools: no row has `exposure`', source)
   return pools
 }
 
@@ -111,10 +169,33 @@ export function indexProtocols(json: unknown): Map<string, LlamaProtocol> {
   return map
 }
 
-export function discover(pools: LlamaPool[], protocols: Map<string, LlamaProtocol>, opts: DiscoveryOptions) {
+/** Where a key already appears, as a short reason (`open issue #12`), or null. First match wins. */
+export function findExisting(existing: ExistingItem[], key: string): { item: ExistingItem; reason: string } | null {
+  const hits = existing.filter(e => e.keys.includes(key))
+  const pick = hits.find(e => e.state === 'open') ?? hits[0]
+  if (!pick) return null
+  const what = pick.kind === 'pr' ? 'PR' : 'issue'
+  const reason = pick.state === 'open' ? `open ${what} #${pick.number}` : `closed ${what} #${pick.number} (${pick.reason ?? 'closed'})`
+  return { item: pick, reason }
+}
+
+function protocolInfo(p: LlamaProtocol | undefined): Candidate['info'] {
+  return {
+    category: clean(p?.category) || null,
+    audits: clean(p?.audits) || null,
+    auditLinks: (p?.audit_links ?? []).map(safeUrl).filter((u): u is string => !!u).slice(0, 5),
+    listedOn: typeof p?.listedAt === 'number' ? new Date(p.listedAt * 1000).toISOString().slice(0, 10) : null,
+    parent: clean(p?.parentProtocol) || null,
+    forkedFrom: (p?.forkedFrom ?? []).map(f => clean(f)).filter(Boolean),
+    protocolTvlUsd: typeof p?.tvl === 'number' && Number.isFinite(p.tvl) ? p.tvl : null,
+    website: safeUrl(p?.url),
+    description: clean(p?.description, 300) || null,
+  }
+}
+
+export function discover(pools: LlamaPool[], protocols: Map<string, LlamaProtocol>, opts: Pick<DiscoveryOptions, 'minPoolTvlUsd' | 'chainIdByName' | 'covered'>) {
   const coveredSlugs = new Set(Object.values(opts.covered).flat())
-  const onOurChains = pools.filter(p => p.stablecoin && opts.chainIdByName.has(p.chain))
-  const kept = onOurChains.filter(p => p.tvlUsd >= opts.minPoolTvlUsd)
+  const kept = pools.filter(p => p.stablecoin && p.exposure === 'single' && opts.chainIdByName.has(p.chain) && p.tvlUsd >= opts.minPoolTvlUsd)
 
   const bySlug = new Map<string, LlamaPool[]>()
   for (const p of kept) {
@@ -130,16 +211,16 @@ export function discover(pools: LlamaPool[], protocols: Map<string, LlamaProtoco
     const protocol = protocols.get(slug)
     return {
       slug,
-      name: clean(protocol?.name) || slug,
+      name: clean(protocol?.name) || clean(slug),
       key: candidateKey(slug),
       tvlUsd: list.reduce((s, p) => s + p.tvlUsd, 0),
       apyMinPct: apys.length ? Math.min(...apys) : null,
       apyMaxPct: apys.length ? Math.max(...apys) : null,
-      chains: [...new Set(sorted.map(p => p.chain))],
+      chains: [...new Set(sorted.map(p => clean(p.chain)))],
       assets: [...new Set(sorted.map(p => clean(p.symbol)))],
       poolCount: list.length,
-      pools: sorted.map(p => ({ id: p.pool, chain: p.chain, symbol: clean(p.symbol), tvlUsd: p.tvlUsd, apyPct: p.apy })),
-      protocol,
+      pools: sorted.map(p => ({ id: p.pool, chain: clean(p.chain), symbol: clean(p.symbol), tvlUsd: p.tvlUsd, apyPct: p.apy })),
+      info: protocolInfo(protocol),
     }
   }).sort((a, b) => b.tvlUsd - a.tvlUsd)
 
@@ -186,46 +267,63 @@ export function formatPct(n: number | null): string {
   return n === null ? 'n/a' : `${n.toFixed(2)} %`
 }
 
-export function candidateTitle(c: Candidate): string {
-  return `Protocol candidate: ${c.name}`
+function links(c: Candidate): string[] {
+  const slug = encodeURIComponent(c.slug)
+  return [
+    `- DefiLlama: https://defillama.com/protocol/${slug}`,
+    `- DefiLlama yields: https://defillama.com/yields?project=${slug}`,
+    ...(c.info.website ? [`- Website: ${c.info.website}`] : []),
+  ]
 }
 
-export function candidateBody(c: Candidate, opts: { minPoolTvlUsd: number; runUrl?: string; date: string }): string {
-  const p = c.protocol
-  const slug = encodeURIComponent(c.slug)
-  const site = safeUrl(p?.url)
-  const audits = (p?.audit_links ?? []).map(safeUrl).filter((u): u is string => !!u).slice(0, 5)
-  const topPools = c.pools.slice(0, 10)
-  const lines = [
-    '### Category', '', 'protocol new', '',
-    '### Severity', '', 'medium', '',
-    '### Evidence', '',
+function riskNotes(c: Candidate): string[] {
+  const i = c.info
+  return [
+    `- Category: ${i.category ?? 'unknown'}`,
+    `- Audits: ${i.audits ?? 'unknown'}${i.auditLinks.length ? ` (${i.auditLinks.join(', ')})` : ''}`,
+    `- Listed on DefiLlama: ${i.listedOn ?? 'unknown'}`,
+    ...(i.protocolTvlUsd !== null ? [`- Protocol TVL (all chains, all pools): ${formatUsd(i.protocolTvlUsd)}`] : []),
+    ...(i.parent ? [`- Parent: ${i.parent}`] : []),
+    ...(i.forkedFrom.length ? [`- Forked from: ${i.forkedFrom.join(', ')}`] : []),
+  ]
+}
+
+function evidence(c: Candidate, minPoolTvlUsd: number, date: string): string[] {
+  return [
     '```text',
-    `DefiLlama yields, ${opts.date}: stablecoin pools of "${c.slug}" on mallow chains, each ≥ ${formatUsd(opts.minPoolTvlUsd)} TVL`,
+    `DefiLlama yields, ${date}: single-asset stablecoin pools of "${c.slug}" on mallow chains, each ≥ ${formatUsd(minPoolTvlUsd)} TVL`,
     `TVL (sum):  ${formatUsd(c.tvlUsd)}`,
     `APY range:  ${formatPct(c.apyMinPct)} to ${formatPct(c.apyMaxPct)} (DefiLlama apy, base + reward, percent)`,
     `Pools:      ${c.poolCount}`,
     `Chains:     ${c.chains.join(', ')}`,
     `Assets:     ${c.assets.slice(0, 20).join(', ')}${c.assets.length > 20 ? ', …' : ''}`,
     '```',
+  ]
+}
+
+export function candidateTitle(c: Candidate): string {
+  return `Protocol candidate: ${c.name}`
+}
+
+export function candidateBody(c: Candidate, opts: { minPoolTvlUsd: number; runUrl?: string; date: string }): string {
+  const topPools = c.pools.slice(0, 10)
+  return [
+    '### Category', '', 'protocol new', '',
+    '### Severity', '', 'medium', '',
+    '### Evidence', '',
+    ...evidence(c, opts.minPoolTvlUsd, opts.date),
     '',
     '| pool | chain | asset | TVL | APY |',
     '|---|---|---|---|---|',
-    ...topPools.map(pool => `| ${POOL_ID.test(pool.id) ? `[${pool.id.slice(0, 8)}](https://defillama.com/yields/pool/${pool.id})` : 'n/a'} | ${clean(pool.chain)} | ${pool.symbol} | ${formatUsd(pool.tvlUsd)} | ${formatPct(pool.apyPct)} |`),
+    ...topPools.map(pool => `| ${POOL_ID.test(pool.id) ? `[${pool.id.slice(0, 8)}](https://defillama.com/yields/pool/${pool.id})` : 'n/a'} | ${pool.chain} | ${pool.symbol} | ${formatUsd(pool.tvlUsd)} | ${formatPct(pool.apyPct)} |`),
     ...(c.pools.length > topPools.length ? ['', `…and ${c.pools.length - topPools.length} more pools.`] : []),
     '',
-    'Links:',
-    `- DefiLlama: https://defillama.com/protocol/${slug}`,
-    `- DefiLlama yields: https://defillama.com/yields?project=${slug}`,
-    ...(site ? [`- Website: ${site}`] : []),
+    'Why this one (Claude, from DefiLlama data only, no web access):',
     '',
-    'Risk notes (from DefiLlama, unverified):',
-    `- Category: ${clean(p?.category) || 'unknown'}`,
-    `- Audits: ${clean(p?.audits) || 'unknown'}${audits.length ? ` (${audits.join(', ')})` : ''}`,
-    `- Listed on DefiLlama: ${p?.listedAt ? new Date(p.listedAt * 1000).toISOString().slice(0, 10) : 'unknown'}`,
-    ...(p?.parentProtocol ? [`- Parent: ${clean(p.parentProtocol)}`] : []),
-    ...(p?.forkedFrom?.length ? [`- Forked from: ${p.forkedFrom.map(f => clean(f)).join(', ')}`] : []),
+    ASSESSMENT_PLACEHOLDER,
     '',
+    'Links:', ...links(c), '',
+    'Risk notes (from DefiLlama, unverified):', ...riskNotes(c), '',
     ...(opts.runUrl ? [`Weekly run: ${opts.runUrl}`, ''] : []),
     `Dedupe key: \`${c.key}\``,
     '',
@@ -238,21 +336,75 @@ export function candidateBody(c: Candidate, opts: { minPoolTvlUsd: number; runUr
     'ADR PR: one new file in docs/decisions/, nothing else. Later adapter PR: `yarn test:adapters` passes for it.', '',
     '### Source', '', 'protocol-discovery (weekly)', '',
     '### Fingerprint', '', `protocol-discovery:${c.key}`,
-  ]
-  return lines.join('\n')
+  ].join('\n')
 }
 
-export function buildReport(pools: LlamaPool[], protocols: Map<string, LlamaProtocol>, opts: DiscoveryOptions & { maxIssuesPerRun: number; runUrl?: string; now: Date }): DiscoveryReport {
+/** Block for the "no low-risk candidate" proposal issue. The workflow adds Claude's reasoning under it. */
+export function candidateSummary(c: Candidate, minPoolTvlUsd: number, date: string): string {
+  return [
+    `#### ${c.name} (\`${c.slug}\`)`, '',
+    ...evidence(c, minPoolTvlUsd, date), '',
+    ...links(c), ...riskNotes(c), '',
+    `Dedupe key: \`${c.key}\``,
+  ].join('\n')
+}
+
+export function goneIssue(s: CoveredStatus, opts: { runUrl?: string; date: string }): CoveredStatus['issue'] {
+  const key = goneKey(s.adapter)
+  return {
+    key,
+    title: `[protocol removed] ${s.adapter}: gone from DefiLlama`,
+    body: [
+      '### Category', '', 'protocol removed', '',
+      '### Severity', '', 'medium', '',
+      '### Evidence', '',
+      '```text',
+      `DefiLlama yields, ${opts.date}: no pool at all for project ${s.slugs.map(x => `"${x}"`).join(', ')}`,
+      `(mapped to adapter ${s.adapter} in src/discovery/config.ts, coveredDefillamaProjects)`,
+      '```', '',
+      ...(opts.runUrl ? [`Weekly run: ${opts.runUrl}`, ''] : []),
+      `Dedupe key: \`${key}\``, '',
+      '### Affected files / adapters', '',
+      `src/discovery/config.ts`, `adapter: ${s.adapter}`, '',
+      '### Suggested fix', '',
+      'Unknown. Either DefiLlama renamed the project (update the slug in coveredDefillamaProjects) or the',
+      'protocol is winding down (check `yarn test:adapters`, consider delisting the adapter).', '',
+      '### How to verify', '',
+      `\`yarn discover:protocols\` no longer reports \`${s.adapter}: gone\`.`, '',
+      '### Source', '', 'protocol-discovery (weekly)', '',
+      '### Fingerprint', '', `protocol-discovery:${key}`,
+    ].join('\n'),
+  }
+}
+
+export function buildReport(pools: LlamaPool[], protocols: Map<string, LlamaProtocol>, opts: DiscoveryOptions & { runUrl?: string; now: Date }): DiscoveryReport {
   const { candidates, covered, poolsKept } = discover(pools, protocols, opts)
   const date = opts.now.toISOString().slice(0, 10)
+  const shortlist: ShortlistEntry[] = []
+  const skipped: DiscoveryReport['skipped'] = []
+  for (const c of candidates) {
+    const hit = opts.existing ? findExisting(opts.existing, c.key) : null
+    const reason = !SLUG.test(c.slug) ? 'slug with unexpected characters'
+      : hit ? `already proposed: ${hit.reason}`
+        : shortlist.length >= opts.shortlistSize ? 'beyond the shortlist size'
+          : null
+    if (reason) { skipped.push({ slug: clean(c.slug), tvlUsd: c.tvlUsd, reason }); continue }
+    shortlist.push({
+      ...c,
+      title: candidateTitle(c),
+      body: candidateBody(c, { minPoolTvlUsd: opts.minPoolTvlUsd, runUrl: opts.runUrl, date }),
+      summary: candidateSummary(c, opts.minPoolTvlUsd, date),
+    })
+  }
   return {
     generatedAt: opts.now.toISOString(),
     minPoolTvlUsd: opts.minPoolTvlUsd,
-    maxIssuesPerRun: opts.maxIssuesPerRun,
     poolsTotal: pools.length,
     poolsKept,
-    candidates: candidates.map(c => ({ ...c, title: candidateTitle(c), body: candidateBody(c, { minPoolTvlUsd: opts.minPoolTvlUsd, runUrl: opts.runUrl, date }) })),
-    covered,
+    deduped: opts.existing !== null,
     protocolsLoaded: protocols.size > 0,
+    shortlist,
+    skipped,
+    covered: covered.map(s => s.status === 'gone' ? { ...s, issue: goneIssue(s, { runUrl: opts.runUrl, date }) } : s),
   }
 }

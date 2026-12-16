@@ -146,35 +146,55 @@ as `mallow-agent[bot]`. It never fixes anything and makes no Claude call, so it 
 
 ## Weekly protocol discovery
 
-`.github/workflows/protocol-discovery.yml` runs `yarn discover:protocols` once a week. The script
-(`src/discovery/`, run through vitest like `check:rpc`) reads DefiLlama yields (`/pools`, plus `/protocols`
-for names, links and audit info), keeps the stablecoin pools on mallow's chains with a TVL of at least
-$10M each, drops the projects an adapter already covers, groups the rest by DefiLlama project and writes
-`discovery-report.json`. The workflow then opens one `agent:triage` issue per new candidate, titled
-`Protocol candidate: <name>`, as `mallow-agent[bot]`. It never implements anything and makes no Claude call.
+`.github/workflows/protocol-discovery.yml` runs once a week. The script prepares the data cheaply, Claude
+decides, the workflow opens the issues. It never implements anything.
+
+1. **Script** (`yarn discover:protocols`, `src/discovery/`, run through vitest like `check:rpc`; no Claude,
+   no secret). It reads DefiLlama yields (`/pools`, plus `/protocols` for names, links and risk inputs) and
+   keeps pools that are stablecoin, single-asset (`exposure: "single"`), on a mallow chain and at least
+   $10M TVL each. Then it groups them by DefiLlama project and drops the projects an adapter covers and the
+   ones already in an issue or PR (below). The 12 highest-TVL ones left are the shortlist
+   (`discovery-shortlist.json`; `discovery-report.json` has everything, issue texts included).
+2. **Claude** (`claude-opus-5-5`, prompt `scripts/agent/discovery-prompt.md`): read-only (Read, Glob, Grep;
+   no Bash, no web, read-only `GITHUB_TOKEN`, no App token yet). It studies the shortlist and answers in
+   structured output (`scripts/agent/discovery-schema.json`): 0 to 3 picks, **risk first** (OG, low-risk
+   only), each with its reasoning; if none is low-risk enough, 1 to 3 next-best candidates instead.
+3. **Issues**, with the mallow-agent App token (issues: write), created after Claude has finished:
+   - one `agent:triage` issue per pick, `Protocol candidate: <name>`, with the data, links, DefiLlama risk
+     notes and Claude's reasoning;
+   - no pick: **one** proposal issue `Protocol candidates: none low-risk this week (…)` listing the next-best
+     candidates, only if no proposal issue is open already;
+   - a covered protocol **gone** from DefiLlama (its slugs have no pool at all): one `protocol removed`
+     issue, deduped by `protocol-gone:<adapter>` (open or rejected → skip; closed as completed → new issue,
+     a regression). Below the threshold only: a summary line, no issue.
+
+The workflow checks Claude's answer again (slugs from the shortlist only, at most 3, no duplicates) and
+cleans its text before it goes into a public issue (no mentions, headings, code fences or dedupe keys).
+If the Claude step fails, no candidate issue is opened that week (the `gone` issues still are).
 
 - **Schedule:** `37 1 * * 0` = Sunday 01:37 UTC = 02:37 Paris in winter (03:37 in summer; change it to
   `37 0 * * 0` to keep 02:37).
 - **Kill switch:** set the repo variable `AGENT_DISCOVERY_DISABLED` to `true`, or disable the workflow.
-- **Manual run:** Actions → protocol-discovery → Run workflow. Locally: `yarn discover:protocols`
-  (no key needed), then read `discovery-report.json`.
-- **Config:** `src/discovery/config.ts`: TVL threshold (`minPoolTvlUsd`), cap (`maxIssuesPerRun`, 3), the
-  DefiLlama chain names of each enabled chain, and `coveredDefillamaProjects`, the explicit map adapter →
+- **Manual run:** Actions → protocol-discovery → Run workflow. Locally: `yarn discover:protocols` (no key,
+  no GitHub state: nothing is dropped as already proposed), then read `discovery-shortlist.json`.
+- **No weekly repeats.** Before the script runs, the workflow reads every issue and PR body for the keys
+  `protocol-candidate:<slug>`, `protocol-gone:<adapter>` and `protocol-candidates-proposal`. A candidate whose
+  key is in **any** issue or PR, open or closed (rejected, done, ADR merged or not), never reaches the
+  shortlist again, and gets no new issue and no comment. A proposal issue carries the keys of all its
+  candidates. To get a rejected protocol proposed again, delete the key from that issue or reopen it.
+- **Config:** `src/discovery/config.ts`: threshold (`minPoolTvlUsd`), `shortlistSize` (12), `maxPicks` (3),
+  the DefiLlama chain names of each enabled chain, and `coveredDefillamaProjects`, the explicit map adapter →
   DefiLlama project slugs. It is typed by `AdapterId`, so a new adapter without a line fails the type check.
-- **Dedupe** by the key `protocol-candidate:<slug>` in issue bodies (Fingerprint
-  `protocol-discovery:<key>`), exact match:
-  - an open issue has it → skip;
-  - a closed *not planned* (or *duplicate*) issue has it → skip (your rejection stands until you reopen it);
-  - a closed *completed* issue has it → skip: the ADR is merged. Once the adapter exists, add its slug to
-    `coveredDefillamaProjects` so the protocol counts as covered.
-- **Cap:** at most 3 new issues per run, highest TVL first. Every other candidate is a row in the run summary.
-- **Removals:** an adapter whose DefiLlama projects have no stablecoin pool above the threshold any more,
-  or that disappeared from DefiLlama, is flagged in the summary only (no issue). `aave-umbrella` has no slug
-  of its own (DefiLlama lists Umbrella under `aave-v3`), so it is not checked.
+  `aave-umbrella` has no slug of its own (DefiLlama lists Umbrella under `aave-v3`): no removal check.
 - **Approval:** `agent:fix` on a candidate asks for an ADR in `docs/decisions/` as a PR (data source,
-  contracts, risks, adapter plan), nothing else (`scripts/agent/fix-prompt.md`). The adapter is a separate
-  issue and PR after the ADR is merged.
-- **Secrets:** `MALLOW_AGENT_APP_ID`, `MALLOW_AGENT_PRIVATE_KEY`. No RPC key: the job reads no chain.
+  contracts, risks, adapter plan), nothing else (`scripts/agent/fix-prompt.md`). On a proposal issue, first
+  comment the slug you want. The adapter is a separate issue and PR after the ADR is merged.
+- **Secrets:** `MALLOW_AGENT_APP_ID`, `MALLOW_AGENT_PRIVATE_KEY`, and `ANTHROPIC_API_KEY` or
+  `CLAUDE_CODE_OAUTH_TOKEN`. No RPC key: the job reads no chain.
+- **Cost:** one short Claude run a week (Opus, at most 15 turns, one ~20 KB file to read). None when the
+  shortlist is empty.
+- Each run's summary lists the covered protocols, Claude's picks and the rest of the shortlist, and why every
+  other candidate was left out. The report, shortlist and Claude's answer are run artifacts.
 
 ## Opening an issue from the command line
 

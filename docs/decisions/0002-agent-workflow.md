@@ -55,7 +55,10 @@ issue form, then scores each reporter (job) and the fixer separately.
 - **protocol-watch: implemented** (broken adapters only, with the two-night rule) in
   [`.github/workflows/protocol-watch.yml`](../../.github/workflows/protocol-watch.yml); how it runs:
   [`docs/agent/workflow.md`](../agent/workflow.md#nightly-protocol-watch).
-- **protocol discovery: implemented** (weekly, DefiLlama yields, `protocol new` candidates) in
+- **protocol discovery: implemented** (weekly). A script shortlists DefiLlama stablecoin protocols no
+  adapter covers and nobody proposed yet; a read-only Claude run picks 0–3 low-risk ones (`protocol new`
+  issues, or one proposal with the next best) and covered protocols gone from DefiLlama get a
+  `protocol removed` issue. Unlike protocol-watch it makes one Claude call a week, with no write token. In
   [`.github/workflows/protocol-discovery.yml`](../../.github/workflows/protocol-discovery.yml); how it runs:
   [`docs/agent/workflow.md`](../agent/workflow.md#weekly-protocol-discovery).
 - **bug-hunt:** not built yet.
@@ -66,7 +69,8 @@ Both only **open issues** with `scripts/agent/open-issue.sh` (or the same API ca
 | Job | Runs | Opens |
 |---|---|---|
 | bug-hunt | Claude Code static review of a rotating slice of `src/` (read-only tools), against `CLAUDE.md` rules | `bug` / `security` issues with file:line evidence |
-| protocol-watch | `npm run test:adapters` live, plus a diff of protocol lists (e.g. DefiLlama yields, Beefy/Morpho/Pendle market lists) against registered adapters | `protocol broken` (from report categories), `protocol new`, `protocol removed` |
+| protocol-watch | `npm run test:adapters` live | `protocol broken` (from report categories) |
+| protocol-discovery (weekly) | DefiLlama yields shortlist, then a read-only Claude pick (risk first) | `protocol new` (0–3, or one proposal), `protocol removed` (gone from DefiLlama) |
 
 **Dedupe with a stable fingerprint.** Each issue body has a `Fingerprint` field:
 `<job>:<category>:<subject>:<detail>`, e.g. `protocol-watch:protocol-broken:morpho:schema_changed` or

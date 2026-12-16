@@ -42,3 +42,5 @@ next-env.d.ts
 # adapter contract test output
 adapter-report.json
 discovery-report.json
+discovery-shortlist.json
+discovery-answer.json

@@ -3,17 +3,23 @@ import type { AdapterId } from '@/adapters/types'
 
 /**
  * Weekly protocol discovery (`yarn discover:protocols`, .github/workflows/protocol-discovery.yml).
- * Finds stablecoin yield protocols on DefiLlama that no adapter covers yet. Proposes only: it never
- * implements anything. See docs/agent/workflow.md#weekly-protocol-discovery.
+ * The script prepares a shortlist of stablecoin yield protocols on DefiLlama that no adapter covers and
+ * nobody proposed yet; Claude picks the low-risk ones. Proposes only: it never implements anything.
+ * See docs/agent/workflow.md#weekly-protocol-discovery.
  */
 export const discoveryConfig = {
   poolsUrl: 'https://yields.llama.fi/pools',
   /** Names, links and audit info for the issue body. Optional: discovery still runs if it fails. */
   protocolsUrl: 'https://api.llama.fi/protocols',
-  /** A pool counts only at or above this TVL (USD). Also the removal threshold for covered protocols. */
+  /**
+   * A pool counts only if it is a single-asset (`exposure: "single"`) stablecoin pool on a mallow chain
+   * with at least this TVL (USD). Also the removal threshold for covered protocols.
+   */
   minPoolTvlUsd: 10_000_000,
-  /** New issues per run, highest TVL first. Everything else goes to the job summary. */
-  maxIssuesPerRun: 3,
+  /** Candidates Claude studies, highest TVL first, after dropping the ones already proposed. */
+  shortlistSize: 12,
+  /** Candidate issues Claude may open per run (0 to this). Checked again by the workflow. */
+  maxPicks: 3,
 }
 
 /**

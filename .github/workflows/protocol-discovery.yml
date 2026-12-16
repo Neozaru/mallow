@@ -1,18 +1,23 @@
-# Weekly protocol discovery: finds stablecoin yield protocols on DefiLlama that no adapter covers yet and
-# opens one `agent:triage` issue per new candidate, as the mallow-agent App. Proposes only, never
-# implements: `agent:fix` on a candidate asks for an ADR (see scripts/agent/fix-prompt.md). No Claude call,
-# no RPC, no secret besides the App key. See docs/agent/workflow.md#weekly-protocol-discovery.
+# Weekly protocol discovery: the script prepares the data cheaply, Claude decides.
+#   1. `yarn discover:protocols` (no Claude, no secret) reads DefiLlama yields, keeps single-asset stablecoin
+#      pools on mallow chains above the TVL threshold, drops protocols an adapter covers or that are already
+#      in an issue or PR (any state), and writes a shortlist (discovery-shortlist.json).
+#   2. Claude Code, read-only (Read tool only, structured output, read-only GITHUB_TOKEN), studies the
+#      shortlist and picks 0–3 protocols, risk first (OG, low-risk only).
+#   3. Then, with the mallow-agent App token: one `agent:triage` issue per pick, with Claude's reasoning. No
+#      pick: one proposal issue with the 1–3 next-best candidates (only if no proposal issue is open).
+#      Covered protocols gone from DefiLlama: one `protocol removed` issue each (deduped).
+# Never implements anything: `agent:fix` on a candidate asks for an ADR (scripts/agent/fix-prompt.md).
+# See docs/agent/workflow.md#weekly-protocol-discovery.
 #
 # Schedule: Sunday 01:37 UTC = 02:37 Paris in winter (03:37 in summer; change to `37 0 * * 0` in summer).
 # Kill switch: repo variable AGENT_DISCOVERY_DISABLED=true, or disable this workflow.
 # Manual run: Actions → protocol-discovery → Run workflow.
 #
-# Dedupe, by key `protocol-candidate:<slug>` found in an issue body (exact key):
-#   - an open issue has it                → skip (already proposed)
-#   - a closed "not planned" issue has it → skip (Neozaru rejected it; same for "duplicate")
-#   - a closed "completed" issue has it   → skip (ADR done; map the slug in src/discovery/config.ts)
-# Cap: at most 3 new issues per run (discoveryConfig.maxIssuesPerRun), highest TVL first. The rest, and
-# covered protocols that fell below the threshold or left DefiLlama, only go to the run summary.
+# No weekly repeats: keys `protocol-candidate:<slug>` / `protocol-gone:<adapter>` /
+# `protocol-candidates-proposal` are read from every issue and PR body (exact key).
+#   - candidate: any issue or PR with the key, open or closed → not in the shortlist again, no comment.
+#   - gone: open, or closed not as completed → skip; closed as completed → new issue (regression).
 name: protocol-discovery
 
 on:
@@ -24,28 +29,28 @@ concurrency:
   group: protocol-discovery
   cancel-in-progress: false
 
+# GITHUB_TOKEN is read-only. Claude only ever gets this token; the App token (write) is created after Claude
+# has finished, for the issues.
 permissions:
   contents: read
+  issues: read
+  pull-requests: read
 
 jobs:
   discover:
     if: vars.AGENT_DISCOVERY_DISABLED != 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     env:
       NEXT_TELEMETRY_DISABLED: '1'
+      REPO: ${{ github.repository }}
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+      DISCOVERY_MODEL: claude-opus-5-5
     steps:
-      - name: App token (mallow-agent)
-        id: app-token
-        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
-        with:
-          app-id: ${{ secrets.MALLOW_AGENT_APP_ID }}
-          private-key: ${{ secrets.MALLOW_AGENT_PRIVATE_KEY }}
-          repositories: ${{ github.event.repository.name }}
-
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
 
       - run: corepack enable
 
@@ -56,74 +61,219 @@ jobs:
 
       - run: yarn install --immutable
 
-      - name: Discovery (DefiLlama)
+      - name: Existing issues and PRs (keys)
+        # The issues endpoint lists PRs too. One row per issue/PR that carries a discovery key.
         env:
-          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-        run: yarn discover:protocols
-
-      - name: Open issues for new candidates
-        env:
-          GH_TOKEN: ${{ steps.app-token.outputs.token }}
-          REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          [ -f discovery-report.json ] || { echo "No discovery-report.json: the script crashed. See the log." | tee -a "$GITHUB_STEP_SUMMARY"; exit 1; }
-          max="$(jq -r .maxIssuesPerRun discovery-report.json)"
-          threshold="$(jq -r .minPoolTvlUsd discovery-report.json)"
+          mkdir -p .agent-context
+          echo ".agent-context/" >> .git/info/exclude
+          gh api --paginate "repos/$REPO/issues?state=all&per_page=100" --jq '.[] | {
+              number,
+              kind: (if .pull_request then "pr" else "issue" end),
+              state,
+              reason: (if .pull_request then (if .pull_request.merged_at then "merged" else (if .state == "closed" then "unmerged" else null end) end) else .state_reason end),
+              keys: ([(.body // "") | scan("protocol-(?:candidate|gone):[A-Za-z0-9._-]+|protocol-candidates-proposal")] | unique)
+            } | select(.keys | length > 0)' | jq -s . > .agent-context/existing.json
+          echo "Issues/PRs with a discovery key: $(jq length .agent-context/existing.json)"
 
-          # All issues (not PRs), open and closed, with the candidate keys found in their body.
-          gh api --paginate "repos/$REPO/issues?state=all&per_page=100" \
-            --jq '.[] | select(.pull_request == null) | {number, state, state_reason, keys: [(.body // "") | scan("protocol-candidate:[A-Za-z0-9._-]+")]}' > issues.jsonl
+      - name: Discovery (DefiLlama)
+        env:
+          DISCOVERY_EXISTING: .agent-context/existing.json
+        run: |
+          yarn discover:protocols
+          echo "count=$(jq '.candidates | length' discovery-shortlist.json)" >> "$GITHUB_OUTPUT"
+        id: discovery
 
+      - name: Prompt
+        id: prompt
+        if: steps.discovery.outputs.count != '0'
+        run: |
+          set -euo pipefail
+          echo "schema=$(jq -c . scripts/agent/discovery-schema.json)" >> "$GITHUB_OUTPUT"
+          prompt="$(cat scripts/agent/discovery-prompt.md)"
+          prompt="${prompt//'{{REPO}}'/$REPO}"
+          prompt="${prompt//'{{SHORTLIST_FILE}}'/discovery-shortlist.json}"
+          prompt="${prompt//'{{MAX_PICKS}}'/$(jq -r .maxPicks discovery-shortlist.json)}"
+          delim="PROMPT_$(openssl rand -hex 16)"
+          { echo "prompt<<$delim"; printf '%s\n' "$prompt"; echo "$delim"; } >> "$GITHUB_OUTPUT"
+
+      - name: Claude Code (pick candidates)
+        id: claude
+        if: steps.discovery.outputs.count != '0'
+        uses: anthropics/claude-code-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23 # v1.0.298
+        # No GH_TOKEN, no App token, no other secret: Claude reads one file and answers.
+        with:
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          github_token: ${{ github.token }}
+          prompt: ${{ steps.prompt.outputs.prompt }}
+          # Read only: no Bash, no Edit/Write, no web. Anything not allowed is denied (dontAsk).
+          claude_args: >-
+            --model ${{ env.DISCOVERY_MODEL }}
+            --max-turns 15
+            --permission-mode dontAsk
+            --json-schema '${{ steps.prompt.outputs.schema }}'
+            --allowedTools "Read,Glob,Grep"
+            --disallowedTools "Bash,Edit,Write,NotebookEdit,WebFetch,WebSearch"
+
+      # Write token only from here on, limited to issues.
+      - name: App token (mallow-agent)
+        id: app-token
+        if: ${{ !cancelled() && steps.discovery.outcome == 'success' }}
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          app-id: ${{ secrets.MALLOW_AGENT_APP_ID }}
+          private-key: ${{ secrets.MALLOW_AGENT_PRIVATE_KEY }}
+          repositories: ${{ github.event.repository.name }}
+          permission-issues: write
+
+      - name: Issues for covered protocols gone from DefiLlama
+        if: ${{ !cancelled() && steps.app-token.outcome == 'success' }}
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+        run: |
+          set -euo pipefail
           {
             echo "### Protocol discovery $(date -u +%F)"
             echo
-            echo "$(jq -r '"\(.poolsKept) of \(.poolsTotal) DefiLlama pools kept (stablecoin, mallow chains, ≥ $\(.minPoolTvlUsd / 1e6)M TVL each). \(.candidates | length) candidates."' discovery-report.json)"
-            jq -e .protocolsLoaded discovery-report.json >/dev/null || echo "DefiLlama /protocols was unavailable: issue titles use slugs."
-            echo
-            echo "| protocol | TVL | pools | chains | issue |"
-            echo "|---|---|---|---|---|"
-          } >> "$GITHUB_STEP_SUMMARY"
-
-          created=0
-          while read -r row; do
-            slug="$(jq -r .slug <<< "$row")"
-            key="$(jq -r .key <<< "$row")"
-            line="| $slug | \$$(jq -r '.tvlUsd / 1e6 | floor' <<< "$row")M | $(jq -r .poolCount <<< "$row") | $(jq -r '.chains | join(", ")' <<< "$row")"
-            # $1: jq condition on the issue. Prints the first matching issue number.
-            hit() { jq -r --arg k "$key" "select(($1) and (.keys | index(\$k))) | .number" issues.jsonl | head -1; }
-            open_hit="$(hit '.state == "open"')"
-            rejected="$(hit '.state == "closed" and .state_reason != "completed"')" # not planned, duplicate
-            done_hit="$(hit '.state == "closed" and .state_reason == "completed"')"
-            if [ -n "$open_hit" ]; then echo "$line | already open #$open_hit |" >> "$GITHUB_STEP_SUMMARY"; continue; fi
-            if [ -n "$rejected" ]; then echo "$line | rejected #$rejected, skipped |" >> "$GITHUB_STEP_SUMMARY"; continue; fi
-            if [ -n "$done_hit" ]; then echo "$line | done #$done_hit: map \`$slug\` in src/discovery/config.ts |" >> "$GITHUB_STEP_SUMMARY"; continue; fi
-            if [ "$created" -ge "$max" ]; then echo "$line | over the cap ($max/run), next run |" >> "$GITHUB_STEP_SUMMARY"; continue; fi
-
-            title="$(jq -r .title <<< "$row")"
-            body="$(jq -r .body <<< "$row")"
-            url="$(gh api -X POST "repos/$REPO/issues" -f title="$title" -f body="$body" -f 'labels[]=agent:triage' --jq .html_url)"
-            created=$((created + 1))
-            echo "Created: $url"
-            echo "$line | created $url |" >> "$GITHUB_STEP_SUMMARY"
-          done < <(jq -c '.candidates[]' discovery-report.json)
-
-          {
+            jq -r '"\(.poolsKept) of \(.poolsTotal) DefiLlama pools kept (single-asset stablecoin, mallow chains, ≥ $\(.minPoolTvlUsd / 1e6)M TVL each). Shortlist: \(.shortlist | length)."' discovery-report.json
+            jq -e .protocolsLoaded discovery-report.json >/dev/null || echo "DefiLlama /protocols was unavailable: no names or risk notes."
             echo
             echo "#### Covered protocols"
             echo
             echo "| adapter | DefiLlama slugs | TVL kept | status |"
             echo "|---|---|---|---|"
-            jq -r --argjson t "$threshold" '.covered[] | "| \(.adapter) | \(.slugs | join(", ") | if . == "" then "-" else . end) | $\(.tvlUsd / 1e6 | floor)M | \(
-              if .status == "ok" then "ok"
-              elif .status == "below_threshold" then "**below threshold**: no stablecoin pool ≥ $\($t / 1e6)M on mallow chains"
-              elif .status == "gone" then "**gone from DefiLlama**: check the slug or the protocol"
-              else "not tracked separately on DefiLlama" end) |"' discovery-report.json
+          } >> "$GITHUB_STEP_SUMMARY"
+          jq -c '.covered[]' discovery-report.json | while read -r row; do
+            adapter="$(jq -r .adapter <<< "$row")"
+            status="$(jq -r .status <<< "$row")"
+            line="| $adapter | $(jq -r '.slugs | join(", ") | if . == "" then "-" else . end' <<< "$row") | \$$(jq -r '.tvlUsd / 1e6 | floor' <<< "$row")M"
+            case "$status" in
+              ok) echo "$line | ok |" >> "$GITHUB_STEP_SUMMARY"; continue ;;
+              below_threshold) echo "$line | **below threshold** (summary only) |" >> "$GITHUB_STEP_SUMMARY"; continue ;;
+              not_tracked) echo "$line | not tracked separately on DefiLlama |" >> "$GITHUB_STEP_SUMMARY"; continue ;;
+            esac
+            key="$(jq -r .issue.key <<< "$row")"
+            hit() { jq -r --arg k "$key" ".[] | select(.kind == \"issue\" and ($1) and (.keys | index(\$k))) | .number" .agent-context/existing.json | head -1; }
+            open_hit="$(hit '.state == "open"')"
+            rejected="$(hit '.state == "closed" and .reason != "completed"')"
+            fixed="$(hit '.state == "closed" and .reason == "completed"')"
+            if [ -n "$open_hit" ]; then echo "$line | **gone**, already open #$open_hit |" >> "$GITHUB_STEP_SUMMARY"; continue; fi
+            if [ -n "$rejected" ]; then echo "$line | **gone**, rejected #$rejected, skipped |" >> "$GITHUB_STEP_SUMMARY"; continue; fi
+            body="$(jq -r .issue.body <<< "$row")"
+            [ -n "$fixed" ] && body="$(printf '%s\n\nRegression: same as #%s (closed as completed).' "$body" "$fixed")"
+            url="$(gh api -X POST "repos/$REPO/issues" -f title="$(jq -r .issue.title <<< "$row")" -f body="$body" -f 'labels[]=agent:triage' --jq .html_url)"
+            echo "$line | **gone**, created $url |" >> "$GITHUB_STEP_SUMMARY"
+          done
+
+      - name: Issues for Claude's picks
+        if: ${{ !cancelled() && steps.app-token.outcome == 'success' && steps.discovery.outputs.count != '0' }}
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          ANSWER: ${{ steps.claude.outputs.structured_output }}
+          CLAUDE_OUTCOME: ${{ steps.claude.outcome }}
+        run: |
+          set -euo pipefail
+          printf '%s' "$ANSWER" > discovery-answer.json
+          if [ "$CLAUDE_OUTCOME" != "success" ] || ! jq -e '(.picks | type) == "array" and (.fallback | type) == "array"' discovery-answer.json >/dev/null 2>&1; then
+            echo "Claude step failed (${CLAUDE_OUTCOME:-not run}): no candidate issue this week." | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+          max="$(jq -r .maxPicks discovery-shortlist.json)"
+          # Claude's text goes into a public issue: no mentions, no headings (they would break the issue
+          # form), no code fences, no dedupe keys (they would hide a protocol from later runs), bounded length.
+          sanitize='gsub("\r"; "") | gsub("@"; "@\u200b") | gsub("```"; "") | gsub("(?m)^[ \t]*#+"; "") | gsub("protocol-(?<k>candidate|gone)"; "protocol \(.k)") | .[0:2000]'
+          # Valid picks only: in the shortlist, unique (keeping Claude's order), at most maxPicks.
+          jq -c --slurpfile s discovery-report.json --argjson max "$max" '
+            [.picks[] | select(.slug as $x | $s[0].shortlist | any(.slug == $x))] | reduce .[] as $p ([]; if any(.[]; .slug == $p.slug) then . else . + [$p] end) | .[0:$max]' \
+            discovery-answer.json > .agent-context/picks.json
+          jq -c --slurpfile s discovery-report.json '
+            [.fallback[] | select(.slug as $x | $s[0].shortlist | any(.slug == $x))] | reduce .[] as $p ([]; if any(.[]; .slug == $p.slug) then . else . + [$p] end) | .[0:3]' \
+            discovery-answer.json > .agent-context/fallback.json
+          {
+            echo
+            echo "#### Claude ($DISCOVERY_MODEL)"
+            echo
+            jq -r ".summary | $sanitize" discovery-answer.json
+            echo
+            ignored="$(jq -r --slurpfile p .agent-context/picks.json '[.picks[].slug] - [$p[0][].slug] | unique | join(", ")' discovery-answer.json)"
+            [ -z "$ignored" ] || { echo "Ignored picks (not in the shortlist, duplicate or over the cap): $ignored"; echo; }
+          } >> "$GITHUB_STEP_SUMMARY"
+          rows=.agent-context/rows.md # table rows, written after the notes
+          : > "$rows"
+
+          listed=" " # slugs already in the table
+          while read -r pick; do
+            slug="$(jq -r .slug <<< "$pick")"
+            listed="$listed$slug "
+            entry="$(jq -c --arg s "$slug" '.shortlist[] | select(.slug == $s)' discovery-report.json)"
+            reasoning="$(jq -r ".reasoning | $sanitize" <<< "$pick")"
+            body="$(jq -r --arg r "$reasoning" '.body | sub("\\{\\{ASSESSMENT\\}\\}"; $r)' <<< "$entry")"
+            url="$(gh api -X POST "repos/$REPO/issues" -f title="$(jq -r .title <<< "$entry")" -f body="$body" -f 'labels[]=agent:triage' --jq .html_url)"
+            echo "| $slug | \$$(jq -r '.tvlUsd / 1e6 | floor' <<< "$entry")M | picked (low risk) | created $url |" >> "$rows"
+          done < <(jq -c '.[]' .agent-context/picks.json)
+
+          if [ "$(jq length .agent-context/picks.json)" = "0" ]; then
+            open_proposal="$(jq -r '.[] | select(.kind == "issue" and .state == "open" and (.keys | index("protocol-candidates-proposal"))) | .number' .agent-context/existing.json | head -1)"
+            proposal="not opened"
+            if [ "$(jq length .agent-context/fallback.json)" = "0" ]; then
+              echo "No pick and no fallback: no issue." >> "$GITHUB_STEP_SUMMARY"
+            elif [ -n "$open_proposal" ]; then
+              echo "No low-risk pick. A proposal issue is still open (#$open_proposal): no new one." >> "$GITHUB_STEP_SUMMARY"
+              proposal="not proposed (#$open_proposal still open)"
+            else
+              date="$(date -u +%F)"
+              names="$(jq -r '[.[].slug] | join(", ")' .agent-context/fallback.json)"
+              {
+                printf '### Category\n\nprotocol new\n\n### Severity\n\nlow\n\n### Evidence\n\n'
+                printf 'No shortlisted protocol was low-risk enough this week (Claude, %s, from DefiLlama data only, no web access).\n\n' "$DISCOVERY_MODEL"
+                jq -r ".summary | $sanitize" discovery-answer.json
+                printf '\nNext-best candidates, best first:\n\n'
+                while read -r f; do
+                  slug="$(jq -r .slug <<< "$f")"
+                  jq -r --arg s "$slug" '.shortlist[] | select(.slug == $s) | .summary' discovery-report.json
+                  printf '\nRisk (Claude): %s\n\n' "$(jq -r .risk <<< "$f")"
+                  jq -r ".reasoning | $sanitize" <<< "$f"
+                  printf '\n\n'
+                done < <(jq -c '.[]' .agent-context/fallback.json)
+                printf 'Weekly run: %s\n\n' "$RUN_URL"
+                printf '### Affected files / adapters\n\nNew adapter (none yet).\n\n'
+                printf '### Suggested fix\n\nTo go ahead with one, comment its slug and add `agent:fix`: the agent writes an ADR for that one only.\n'
+                printf 'Otherwise close as not planned. While this issue is open, discovery opens no other proposal.\n\n'
+                printf '### How to verify\n\nADR PR: one new file in docs/decisions/, nothing else.\n\n'
+                printf '### Source\n\nprotocol-discovery (weekly)\n\n'
+                printf '### Fingerprint\n\nprotocol-discovery:protocol-candidates-proposal\n'
+              } > .agent-context/proposal.md
+              url="$(gh api -X POST "repos/$REPO/issues" -f title="Protocol candidates: none low-risk this week ($date), next best: $names" -F body=@.agent-context/proposal.md -f 'labels[]=agent:triage' --jq .html_url)"
+              echo "No low-risk pick. Proposal: $url" >> "$GITHUB_STEP_SUMMARY"
+              proposal="in $url"
+            fi
+            while read -r f; do
+              listed="$listed$(jq -r .slug <<< "$f") "
+              echo "| $(jq -r .slug <<< "$f") | | fallback ($(jq -r .risk <<< "$f")) | $proposal |" >> "$rows"
+            done < <(jq -c '.[]' .agent-context/fallback.json)
+          fi
+
+          jq -r --arg p "$listed" '.shortlist[] | . as $c | select(($p | contains(" " + $c.slug + " ")) | not) | "| \(.slug) | $\(.tvlUsd / 1e6 | floor)M | not picked | - |"' discovery-report.json >> "$rows"
+          {
+            echo
+            echo "| protocol | TVL | Claude | issue |"
+            echo "|---|---|---|---|"
+            cat "$rows"
+            echo
+            echo "#### Not shortlisted"
+            echo
+            jq -r '.skipped[] | "- \(.slug) ($\(.tvlUsd / 1e6 | floor)M): \(.reason)"' discovery-report.json
           } >> "$GITHUB_STEP_SUMMARY"
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
           name: discovery-report
-          path: discovery-report.json
+          path: |
+            discovery-report.json
+            discovery-shortlist.json
+            discovery-answer.json
           if-no-files-found: ignore
