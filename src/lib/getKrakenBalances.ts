@@ -1,16 +1,17 @@
-import stablecoins from '@/constants/stablecoins';
 import axios, { AxiosRequestConfig } from 'axios';
 import SettingsService from './settingsService';
 import { createHash, createHmac } from 'crypto';
 import { stringify } from 'querystring';
 import getNewNonce from './getNewNonce';
+import { buildKrakenBalancesOnly, buildKrakenPositions, KrakenAllocation, KrakenBalanceResult, KrakenStrategy } from './krakenEarn';
 
 class RequestQueue {
   private queue: Promise<void> = Promise.resolve();
 
   add<T>(requestFn: () => Promise<T>): Promise<T> {
     const result = this.queue.then(() => requestFn());
-    this.queue = result.then(() => undefined);
+    // Swallow failures here (the caller still gets them): one rejected call must not block the next ones.
+    this.queue = result.then(() => undefined, () => undefined);
     return result;
   }
 }
@@ -18,8 +19,8 @@ class RequestQueue {
 // Create a global instance of the queue
 const requestQueue = new RequestQueue()
 
-const postWithQueue = (url: string, data, extra: AxiosRequestConfig) => {
-  return requestQueue.add(() => axios.post<KrakenResponse>(url, data, extra))
+const postWithQueue = <T>(url: string, data, extra: AxiosRequestConfig) => {
+  return requestQueue.add(() => axios.post<KrakenResponse<T>>(url, data, extra))
 }
 
 function getKrakenSignature(endpoint, data, secret) {
@@ -41,31 +42,44 @@ function getKrakenSignature(endpoint, data, secret) {
   return signature;
 }
 
-type KrakenResponse = {
+type KrakenResponse<T> = {
   error: unknown[];
-  result: { [symbol: string]: string };
+  result: T;
 }
 
-const stablecoinSavings = {
-  M: {
-    poolName: 'Flexible',
-    apy: 0.0425
-  },
-  B: {
-    poolName: 'Bonded',
-    apy: 0.055
+type Paged<T> = { items: T[]; next_cursor?: string | null }
+
+const krakenPost = async <T>(endpoint: string, params: Record<string, string>, apiKey: string, apiSecret: string): Promise<T> => {
+  const payload = { nonce: getNewNonce(), ...params }
+  const headers = {
+    'api-key': apiKey,
+    'api-sign': getKrakenSignature(endpoint, payload, apiSecret)
   }
+  const response = await postWithQueue<T>(`/api/exchanges/kraken${endpoint}`, payload, { headers })
+  if (response.data.error.length > 0) {
+    throw new Error(`Kraken ${endpoint}: ${JSON.stringify(response.data.error)}`)
+  }
+  return response.data.result
 }
 
-const getStablecoinPoolNameAndApy = (typeLetter: string | undefined) => {
-  const savingsProps = typeLetter && stablecoinSavings[typeLetter]
-  if (!savingsProps) {
-    return {
-      poolName: 'Spot',
-      apy: 0
-    }
+// Live responses fit in one page (91 strategies, no next_cursor). The cap and the repeated-cursor
+// check only guard against a looping cursor, which would burn the Kraken and `exchanges` budgets.
+const MAX_PAGES = 10
+
+const krakenPostAllPages = async <T>(endpoint: string, params: Record<string, string>, apiKey: string, apiSecret: string): Promise<T[]> => {
+  const items: T[] = []
+  const seen = new Set<string>()
+  let cursor: string | null | undefined
+  for (let pages = 0; pages < MAX_PAGES; pages++) {
+    const page = await krakenPost<Paged<T>>(endpoint, cursor ? { ...params, cursor } : params, apiKey, apiSecret)
+    items.push(...(page.items ?? []))
+    cursor = page.next_cursor
+    if (!cursor) return items
+    if (seen.has(cursor)) break
+    seen.add(cursor)
   }
-  return savingsProps 
+  console.warn(`getKrakenBalances: ${endpoint} pagination stopped (repeated cursor or ${MAX_PAGES} pages)`)
+  return items
 }
 
 export async function getKrakenBalances(): Promise<YieldPositionExchange[]> {
@@ -74,61 +88,20 @@ export async function getKrakenBalances(): Promise<YieldPositionExchange[]> {
   if (!apiKey || !apiSecret) {
     return []
   }
-  const endpoint = '/0/private/Balance'
-  const payload = {
-    nonce: getNewNonce()
-  }
-  const signature = getKrakenSignature(endpoint, payload, apiSecret)
-  const headers = {
-    'api-key': apiKey,
-    'api-sign': signature
+  let balances: KrakenBalanceResult
+  try {
+    balances = await krakenPost<KrakenBalanceResult>('/0/private/Balance', {}, apiKey, apiSecret)
+  } catch (error) {
+    console.error('getKrakenBalances: error', error instanceof Error ? error.message : error)
+    return []
   }
   try {
-    // Send the request to Binance API
-    const response = await postWithQueue(`/api/exchanges/kraken${endpoint}`, payload, { headers })
-    if (response.data.error.length > 0) {
-      throw new Error(JSON.stringify(response.data.error))
-    }
-    const stablecoinsWithSuffixes = [
-      ...stablecoins,
-      ...stablecoins.flatMap(symbol => [`${symbol}.F`, `${symbol}.M`, `${symbol}.B`])
-    ]
-    const balances: { symbol: string, balance: bigint, poolName: string, apy: number }[] = []
-    Object.entries(response.data.result)
-      .map(([asset, balance]) => {
-        if (!stablecoinsWithSuffixes.includes(asset)) {
-          return
-        }
-        const balanceBn = BigInt(parseInt(balance))
-        if (balanceBn <= 0) {
-          return
-        }
-        const [symbol, afterDot] = asset.split('.')
-        const { apy, poolName } = getStablecoinPoolNameAndApy(afterDot)
-        balances.push({
-          symbol,
-          balance: balanceBn,
-          poolName,
-          apy
-        })
-    })
-    const krakenBalances: YieldPositionExchange[] = balances.map(({symbol, balance, poolName, apy}, i): YieldPositionExchange => {
-      return {
-        id: `kraken-${i}`,
-        platform: 'kraken' as const,
-        symbol,
-        balance,
-        poolName,
-        formattedBalance: `${balance}`,
-        balanceUnderlying: Number(balance),
-        type: 'exchange' as const,
-        apy,
-        isSpot: apy === 0
-      }
-    })
-    return krakenBalances
+    const allocations = await krakenPostAllPages<KrakenAllocation>('/0/private/Earn/Allocations', { hide_zero_allocations: 'true' }, apiKey, apiSecret)
+    const strategies = await krakenPostAllPages<KrakenStrategy>('/0/private/Earn/Strategies', {}, apiKey, apiSecret)
+    return buildKrakenPositions(balances, allocations, strategies)
   } catch (error) {
-    console.error('getKrakenBalances: error', error)
-    return []
+    // e.g. a key without the Earn permission: keep the balances, without Earn names and rates.
+    console.error('getKrakenBalances: Earn unavailable, balances only', error instanceof Error ? error.message : error)
+    return buildKrakenBalancesOnly(balances)
   }
 }

@@ -30,6 +30,7 @@ export const RATE_LIMITS = {
   allowance: 60,
   'swap-quote': 60,
   'tx-receipt': 90, // polled every 2 s after a swap (30/min)
+  exchanges: 60, // exchange proxies: a few calls per exchange per dashboard load
 } as const
 
 /**
