@@ -264,7 +264,7 @@ const SettingsComponent = () => {
         </InputGroup>
         {/* OKX */}
         <InputGroup>
-          <Label htmlFor="okxApiKey">OKX API Key:</Label>
+          <Label htmlFor="okxApiKey">OKX EEA API Key:</Label>
           <Input
             id="okxApiKey"
             type="text"
@@ -272,7 +272,7 @@ const SettingsComponent = () => {
             onChange={(e) => setOkxApiKey(e.target.value)}
             placeholder="Enter your OKX API Key"
           />
-          <Label htmlFor="okxApiSecret">OKX API Secret:</Label>
+          <Label htmlFor="okxApiSecret">OKX EEA API Secret:</Label>
           <Input
             id="okxApiSecret"
             type="text"
@@ -280,7 +280,7 @@ const SettingsComponent = () => {
             onChange={(e) => setOkxApiSecret(e.target.value)}
             placeholder="Enter your OKX API Secret"
           />
-          <Label htmlFor="okxApiPassphrase">OKX API Passphrase:</Label>
+          <Label htmlFor="okxApiPassphrase">OKX EEA API Passphrase:</Label>
           <Input
             id="okxApiPassphrase"
             type="text"
