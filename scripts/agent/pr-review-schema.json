@@ -3,7 +3,6 @@
   "additionalProperties": false,
   "required": [
     "verdict",
-    "summary",
     "blocking",
     "nits",
     "ci"
@@ -15,9 +14,6 @@
         "looks_good",
         "concerns"
       ]
-    },
-    "summary": {
-      "type": "string"
     },
     "blocking": {
       "type": "array",
@@ -69,7 +65,8 @@
             "type": "string"
           }
         }
-      }
+      },
+      "maxItems": 3
     },
     "ci": {
       "type": "array",

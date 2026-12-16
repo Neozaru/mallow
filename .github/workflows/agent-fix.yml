@@ -104,6 +104,7 @@ jobs:
           bot_id: ${{ steps.bot.outputs.id }}
           bot_name: ${{ steps.bot.outputs.name }}
           branch_prefix: agent/
+          show_full_output: true
           prompt: ${{ steps.prompt.outputs.prompt }}
           # Headless, no prompts: anything not in --allowedTools is denied.
           # Defence in depth: the App has no Workflows permission (GitHub rejects pushes that touch
@@ -124,6 +125,7 @@ jobs:
           BRANCH: ${{ steps.prompt.outputs.branch }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
           CLAUDE_OUTCOME: ${{ steps.claude.outcome }}
+          EXECUTION_FILE: ${{ steps.claude.outputs.execution_file }}
         run: |
           pr_url="$(gh pr list --state open --head "$BRANCH" --json url --jq '.[0].url // empty')"
           has_label="$(gh issue view "$ISSUE_NUMBER" --json labels --jq '[.labels[].name] | index("agent:fix") != null')"
@@ -131,7 +133,33 @@ jobs:
           if [ -n "$pr_url" ]; then
             echo "### PR opened: $pr_url" >> "$GITHUB_STEP_SUMMARY"
           elif [ "$has_label" = "true" ]; then
-            gh issue comment "$ISSUE_NUMBER" --body "mallow-agent stopped without a PR or an explanation (Claude step: \`$CLAUDE_OUTCOME\`). Run log: $RUN_URL. Removing \`agent:fix\`; re-add it to retry."
+            # Claude's final message: the last `result` entry of the execution file (a JSON array of messages),
+            # else the text of the last assistant message. In a code fence (no @mention pings), capped for the
+            # 65536-char comment limit.
+            file="${EXECUTION_FILE:-$RUNNER_TEMP/claude-execution-output.json}"
+            final=""
+            if [ -s "$file" ]; then
+              final="$(jq -r '
+                ([.[] | select(.type == "result") | .result // empty] | last)
+                // ([.[] | select(.type == "assistant") | .message.content[]? | select(.type == "text") | .text] | last)
+                // empty' "$file" 2>/dev/null || true)"
+            fi
+            {
+              echo "mallow-agent stopped without a PR or an explanation (Claude step: \`$CLAUDE_OUTCOME\`). Run log: $RUN_URL. Removing \`agent:fix\`; re-add it to retry."
+              if [ -n "$final" ]; then
+                echo
+                echo "Claude's final message:"
+                echo
+                echo '~~~~text'
+                if [ "${#final}" -gt 60000 ]; then
+                  printf '%s\n[... truncated, see the run log]\n' "${final:0:60000}" | sed 's/^~~~~/ ~~~~/'
+                else
+                  printf '%s\n' "$final" | sed 's/^~~~~/ ~~~~/'
+                fi
+                echo '~~~~'
+              fi
+            } > "$RUNNER_TEMP/agent-comment.md"
+            gh issue comment "$ISSUE_NUMBER" --body-file "$RUNNER_TEMP/agent-comment.md"
             gh issue edit "$ISSUE_NUMBER" --remove-label agent:fix
             echo "### No PR, label removed. See the issue comment." >> "$GITHUB_STEP_SUMMARY"
             exit 1

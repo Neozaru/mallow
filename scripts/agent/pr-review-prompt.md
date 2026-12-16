@@ -30,14 +30,16 @@ Tools: Read, Glob, Grep. Nothing else is allowed (no shell, no web): don't try.
 
 ## Output
 
-Return the structured output (JSON schema given to you):
+Return the structured output (JSON schema given to you). Neozaru reads it in seconds: **only real issues**.
 
 - `verdict`: `looks_good` when you found no blocking issue, else `concerns`.
-- `summary`: 1 to 3 sentences on what the PR does and your overall take.
 - `blocking`: issues that must be fixed before merge. Each with `file`, `line` (in the PR head, or null when
-  it is about the whole file or the PR) and `issue` (what is wrong and, briefly, how to fix it).
-- `nits`: optional improvements that shouldn't block the merge, same shape. Keep it short (5 max).
+  it is about the whole file or the PR) and `issue`: **one short line** (what is wrong, and the fix if it isn't
+  obvious). One entry per distinct problem.
+- `nits`: only worthwhile improvements that shouldn't block the merge, same shape, 3 max. Usually empty.
 - `ci`: one entry per CI check from the context, with `result` and a one-line `details` (empty list if none).
+  Only failing checks are shown to Neozaru.
 
-Be specific and terse. No praise, no restating the diff. If something can't be judged from the repo (e.g. a
-live API's real behaviour), say so instead of guessing.
+No praise, no summary or restatement of the changes, no "looks fine" items, no style preferences, no
+speculative concerns. Empty lists are the expected result for a good PR. If something that matters can't be
+judged from the repo (e.g. a live API's real behaviour), say so in one line instead of guessing.
