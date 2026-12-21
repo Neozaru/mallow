@@ -107,14 +107,16 @@ jobs:
           show_full_output: true
           prompt: ${{ steps.prompt.outputs.prompt }}
           # Headless, no prompts: anything not in --allowedTools is denied.
+          # WebSearch/WebFetch on: adapters need protocol docs and contract addresses. curl/wget stay off, and
+          # Read(//proc/**) is denied so the env (tokens) can't be read and sent out through a fetch.
           # Defence in depth: the App has no Workflows permission (GitHub rejects pushes that touch
           # .github/workflows) and `protect-main` blocks direct pushes to main.
           claude_args: >-
             --model claude-sonnet-5-5
             --max-turns 80
             --permission-mode acceptEdits
-            --allowedTools "Read,Glob,Grep,Edit,Write,TodoWrite,Bash(yarn install --immutable),Bash(yarn lint),Bash(yarn build),Bash(yarn test:adapters),Bash(yarn tsc --noEmit -p .),Bash(git status:*),Bash(git diff:*),Bash(git log:*),Bash(git show:*),Bash(git switch:*),Bash(git add:*),Bash(git commit:*),Bash(git push:*),Bash(gh issue view:*),Bash(gh issue comment:*),Bash(gh issue edit:*),Bash(gh pr create:*),Bash(gh pr view:*)"
-            --disallowedTools "WebFetch,WebSearch,Edit(.github/**),Write(.github/**),Bash(gh pr merge:*),Bash(gh api:*),Bash(git push --force:*),Bash(git push -f:*),Bash(git push origin main:*),Bash(git push origin HEAD:main:*),Bash(curl:*),Bash(wget:*),Bash(env:*),Bash(printenv:*)"
+            --allowedTools "Read,Glob,Grep,Edit,Write,TodoWrite,WebSearch,WebFetch,Bash(yarn install --immutable),Bash(yarn lint),Bash(yarn build),Bash(yarn test:adapters),Bash(yarn tsc --noEmit -p .),Bash(git status:*),Bash(git diff:*),Bash(git log:*),Bash(git show:*),Bash(git switch:*),Bash(git add:*),Bash(git commit:*),Bash(git push:*),Bash(gh issue view:*),Bash(gh issue comment:*),Bash(gh issue edit:*),Bash(gh pr create:*),Bash(gh pr view:*)"
+            --disallowedTools "Read(//proc/**),Edit(.github/**),Write(.github/**),Bash(gh pr merge:*),Bash(gh api:*),Bash(git push --force:*),Bash(git push -f:*),Bash(git push origin main:*),Bash(git push origin HEAD:main:*),Bash(curl:*),Bash(wget:*),Bash(env:*),Bash(printenv:*)"
 
       # Safety net: Claude must end with either an open PR for this issue or the label removed (with a
       # comment). If neither happened (crash, timeout, max turns), say so on the issue and drop the label.

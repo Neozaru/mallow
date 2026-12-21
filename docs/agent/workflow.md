@@ -212,6 +212,7 @@ and skips creation if an issue (open or closed) already has the same Fingerprint
 
 - One run per issue at a time; 45 min timeout; 80 Claude turns max.
 - Claude's tools are an allowlist: read/edit files, the yarn checks, git (no force push), and `gh` for issue
-  comments, labels and PR creation only (agent-review: PR view and comment, and one exact push command). No web access, no `gh api`, no `gh pr merge`, no edits under `.github/`.
+  comments, labels and PR creation only (agent-review: PR view and comment, and one exact push command). agent-fix also has WebSearch/WebFetch (protocol docs, addresses), with
+  `Read(//proc/**)` denied so the env can't be read and sent out; agent-review has no web access. No curl, no `gh api`, no `gh pr merge`, no edits under `.github/`.
 - The App has no Workflows permission, so GitHub refuses any push that changes `.github/workflows/`.
 - `protect-main` refuses direct pushes to `main`.
