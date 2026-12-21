@@ -54,7 +54,8 @@ Report categories: `pass`, `endpoint_gone`, `schema_changed`, `wrong_data`, `inc
 
 ## Protocol adapters
 
-Design: `docs/decisions/0001-adapter-interface.md`. How-to: `.claude/skills/protocol-adapter/SKILL.md`.
+Design: `docs/decisions/0001-adapter-interface.md`. Each new adapter also gets a mini record
+`docs/protocols/<id>.md` (format: `docs/protocols/README.md`). How-to: `.claude/skills/protocol-adapter/SKILL.md`.
 
 - One adapter per protocol in `src/adapters/<id>/index.ts`, registered in `src/adapters/registry.ts`,
   typed by `ProtocolAdapter` in `src/adapters/types.ts`.

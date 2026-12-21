@@ -186,9 +186,11 @@ If the Claude step fails, no candidate issue is opened that week (the `gone` iss
   the DefiLlama chain names of each enabled chain, and `coveredDefillamaProjects`, the explicit map adapter →
   DefiLlama project slugs. It is typed by `AdapterId`, so a new adapter without a line fails the type check.
   `aave-umbrella` has no slug of its own (DefiLlama lists Umbrella under `aave-v3`): no removal check.
-- **Approval:** `agent:fix` on a candidate asks for an ADR in `docs/decisions/` as a PR (data source,
-  contracts, risks, adapter plan), nothing else (`scripts/agent/fix-prompt.md`). On a proposal issue, first
-  comment the slug you want. The adapter is a separate issue and PR after the ADR is merged.
+- **Approval:** `agent:fix` on a candidate ships the protocol in **one PR** (`scripts/agent/fix-prompt.md`):
+  the adapter (`src/adapters/<id>/`, registry, UI hook, discovery mapping, passing `yarn test:adapters`) and a
+  mini decision record `docs/protocols/<id>.md` (format: `docs/protocols/README.md`). On a proposal issue,
+  first comment the slug you want. If the adapter can't pass the live test, no PR: the agent comments the
+  reason on the issue and removes `agent:fix`. Numbered ADRs stay for architecture decisions.
 - **Secrets:** `MALLOW_AGENT_APP_ID`, `MALLOW_AGENT_PRIVATE_KEY`, and `ANTHROPIC_API_KEY` or
   `CLAUDE_CODE_OAUTH_TOKEN`. No RPC key: the job reads no chain.
 - **Cost:** one short Claude run a week (Opus, at most 15 turns, one ~20 KB file to read). None when the

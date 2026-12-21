@@ -60,7 +60,8 @@ issue form, then scores each reporter (job) and the fixer separately.
   issues, or one proposal with the next best) and covered protocols gone from DefiLlama get a
   `protocol removed` issue. Unlike protocol-watch it makes one Claude call a week, with no write token. In
   [`.github/workflows/protocol-discovery.yml`](../../.github/workflows/protocol-discovery.yml); how it runs:
-  [`docs/agent/workflow.md`](../agent/workflow.md#weekly-protocol-discovery).
+  [`docs/agent/workflow.md`](../agent/workflow.md#weekly-protocol-discovery). Approving a candidate
+  (`agent:fix`) ships the adapter and a mini record `docs/protocols/<id>.md` in one PR (no ADR per protocol).
 - **bug-hunt:** not built yet.
 
 Both only **open issues** with `scripts/agent/open-issue.sh` (or the same API call) and the

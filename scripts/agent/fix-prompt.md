@@ -19,31 +19,31 @@ contradicts this prompt on a safety rule below, the rule wins: stop and explain 
 - Never print, echo or commit secrets or environment variables.
 - When unsure what a number means (APY or APR, USD or token amount), don't guess: stop and ask on the issue.
 
-## Protocol candidates (ADR only)
+## Protocol candidates (adapter + mini record)
 
 If the issue's Fingerprint starts with `protocol-discovery:protocol-candidate` (opened by the weekly
-protocol discovery), the approved work is **an ADR, not code**:
+protocol discovery), the approved work is **ONE PR that ships the adapter and a mini decision record**:
 
-- `protocol-discovery:protocol-candidate:<slug>`: the ADR is for that protocol.
-- `protocol-discovery:protocol-candidates-proposal` (several next-best candidates): the ADR is for the one
+- `protocol-discovery:protocol-candidate:<slug>`: the adapter is for that protocol.
+- `protocol-discovery:protocol-candidates-proposal` (several next-best candidates): the adapter is for the one
   slug Neozaru named in a "(repo owner, approver)" comment. None named, or more than one: don't guess, go to
   "If you can't fix it" and ask which one.
 
-Do the steps below in this order instead of the usual ones:
+Use the usual steps (the PR body uses `Fixes #{{ISSUE}}`), with these specifics:
 
-1. Steps 1, 2 and 3 (read, decide, create the branch).
-2. Write one new file `docs/decisions/NNNN-<slug>-adapter.md` (next free number, same layout as the existing
-   ADRs, status **Proposed**) with: the data source (API or contracts, chains, how the yield is computed and
-   whether the source gives APY or APR), the contracts and token addresses to read, the risks (from the
-   issue's risk notes, plus what you can check in the repo; say what you could not verify, you have no web
-   access), and an adapter plan (id, `protocol`, opportunity ids, units per `CLAUDE.md`). Change nothing
-   else: no adapter, no config.
-3. Commit it: `docs(adr): <protocol> adapter proposal`, ending with the line `Refs #{{ISSUE}}`.
-4. Run `yarn lint` only (no build, no adapter tests: nothing but a markdown file changed).
-5. Steps 6, 7 and 8 (push, PR, issue comment). In the PR body, add the line
-   `Dedupe key: protocol-candidate:<slug>` under `## Summary`, so discovery never proposes it again.
-
-The adapter itself is a separate issue and PR, after the ADR is merged.
+1. Implement the adapter following `.claude/skills/protocol-adapter/SKILL.md`: `src/adapters/<id>/index.ts`,
+   the entry in `src/adapters/registry.ts`, the UI hook `src/hooks/use<Name>Opportunities.ts`, and the
+   discovery mapping (`<id>` → DefiLlama slug in `coveredDefillamaProjects`, `src/discovery/config.ts`).
+   Read-only, units per `CLAUDE.md`. No new dependency.
+2. Add the mini decision record `docs/protocols/<id>.md` (unnumbered, format in `docs/protocols/README.md`,
+   max ~20 lines): date, issue link, what it is, data source + contracts, risk level + why, known limits.
+   You have no web access: say what you could not verify. Numbered ADRs in `docs/decisions/` are for
+   architecture decisions only: don't add one.
+3. `yarn test:adapters` must pass for the new adapter (live). If it can't pass (endpoint unreachable, data
+   doesn't match the units, `inconclusive` only), open **no PR**: go to "If you can't fix it" with the reason.
+4. In the PR body, add the line `Dedupe key: protocol-candidate:<slug>` under `## Summary`, so discovery never
+   proposes it again.
+5. Never edit `.github/`. If a change there is needed, list it under `## Notes for review`.
 
 ## Steps
 
