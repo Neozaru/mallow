@@ -32,9 +32,10 @@ two chains as a new product; what is new is the Ethereum USDC and USDT vaults an
 On-chain reads only (no HTTP API needed), through `ctx.getClient(chainId)`:
 
 - **Ethereum USDC / USDT vaults**: ERC-4626. `convertToAssets(10^decimals)` gives the share price
-  (`rateToPrincipal`). The yield comes from the vault's rate, read on-chain: a per-second rate (ray, 1e27) that
-  is an **APR-like per-second rate**, compounded per second. APY = `rate^(seconds per year)`, i.e. `rayAprToApy`
-  in `src/adapters/units.ts` or a direct per-second compounding. Which view function exposes the rate
+  (`rateToPrincipal`). The yield comes from the vault's rate, read on-chain: a per-second accumulator rate (ray, 1e27,
+  e.g. ssr ≈ 1.0000000012e27), compounded per second. APY = `(rate / 1e27)^31_536_000 − 1`. Do **not** use
+  `rayAprToApy` (`src/adapters/units.ts`): it expects an annual APR in ray, and feeding it the per-second
+  accumulator gives a wrong APY (about 172 % instead of about 4 %). Which view function exposes the rate
   (`vsr()`, `ssr()` or other) and its exact unit **could not be verified** (no web access): to confirm before
   implementation.
 - **sUSDS on Arbitrum**: the token is a bridged ERC-4626-like token; share price and rate come from Spark's
