@@ -330,10 +330,10 @@ export function candidateBody(c: Candidate, opts: { minPoolTvlUsd: number; runUr
     '### Affected files / adapters', '',
     `New adapter (none yet). When it exists, map \`${c.slug}\` in src/discovery/config.ts (coveredDefillamaProjects).`, '',
     '### Suggested fix', '',
-    'Approve with `agent:fix` to get an ADR in docs/decisions/ as a PR: data source, contracts, risks,',
-    'adapter plan. The adapter itself is a separate issue/PR, after the ADR is merged.', '',
+    'Approve with `agent:fix` to get ONE PR with the adapter (src/adapters/<id>/, registry, UI hook, discovery',
+    'mapping) and a mini decision record docs/protocols/<id>.md (data source, contracts, risks, limits).', '',
     '### How to verify', '',
-    'ADR PR: one new file in docs/decisions/, nothing else. Later adapter PR: `yarn test:adapters` passes for it.', '',
+    '`yarn test:adapters` passes for the new adapter and docs/protocols/<id>.md exists. If it can\'t pass, no PR: the agent comments here.', '',
     '### Source', '', 'protocol-discovery (weekly)', '',
     '### Fingerprint', '', `protocol-discovery:${c.key}`,
   ].join('\n')
