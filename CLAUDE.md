@@ -23,8 +23,14 @@ The repo folder is `stabledancer` (old name): don't rename anything.
   `process.env`; never `NEXT_PUBLIC_*`, which is sent to every visitor). See `.env.example`. Exchange API
   keys live in the user's browser only.
 - **No new dependency** without a reason written in an ADR (`docs/decisions/`).
+- **Log every decision** (ADR 0007): architecture → numbered ADR in `docs/decisions/`, written and merged
+  before the code; new adapter → `docs/protocols/<id>.md`; any other real choice → a `## Decisions` section
+  in the PR and `Decision: <what>. Why: <reason>. Rejected: <alternative>.` lines in the commit body.
+  Every contract address and API URL added gets a source link (record + PR).
 - **Never merge, never push to `main`.** Work on a branch, open a PR, the owner reviews.
   PRs are opened by the `mallow-agent` GitHub App, never under the owner's identity.
+- **Agent behaviour lives in `scripts/agent/`** (models, tools, prompts, logic), not in `.github/workflows/`, which
+  mallow-agent can't push. Don't add logic or settings to a workflow file (ADR 0008).
 - When unsure what a number means (APY? APR? USD or token amount?), **ask neozaru**; don't guess.
 - Don't touch uncommitted changes you didn't make (e.g. work in progress in `src/lib/getKrakenBalances.ts`).
 - Exchanges (Binance, Coinbase, Kraken, Bitstamp) are out of scope of the adapter interface for now.
@@ -40,6 +46,8 @@ Yarn 4 is the package manager, through Corepack (`corepack enable`; version pinn
 | `yarn test:adapters` | Live contract test of every protocol adapter + per-adapter report (`adapter-report.json`) |
 | `yarn discover:protocols` | DefiLlama stablecoin protocols not covered by an adapter → shortlist for the weekly Claude pick (`discovery-shortlist.json`) |
 | `yarn test:unit` | Unit tests (no network): server cache, balances cache, rate limit |
+| `yarn test:agent` | Offline tests of the agent scripts (`scripts/agent/`) |
+| `yarn check:all` | Everything CI blocks on: lint, types, unit and agent tests, build |
 | `yarn tsc --noEmit -p .` | Type check |
 | `yarn lint` | ESLint |
 | `yarn build` | Next.js production build (also type checks + lints) |

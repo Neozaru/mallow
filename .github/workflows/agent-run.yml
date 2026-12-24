@@ -1,0 +1,161 @@
+# One mallow-agent run, called by agent-fix (issue → PR) and agent-review (comment → commits on the PR).
+# See docs/decisions/0008.
+#
+#   work     Claude writes and runs code here. No write token: read-only GITHUB_TOKEN, no App key, no OIDC.
+#            It leaves commits and texts in the `agent-result` artifact.
+#   publish  Fresh runner with the mallow-agent App token. Runs no agent code: it checks the artifact, then
+#            pushes, opens the PR or comments.
+#
+# This file only holds what must live here: jobs, permissions, secrets, action pins. Everything else (model,
+# turns, time, tools, prompts, checks) is in scripts/agent/, always read from the default branch, so
+# mallow-agent can change it through a normal PR.
+name: agent-run
+
+on:
+  workflow_call:
+    inputs:
+      role:
+        description: fix or review
+        type: string
+        required: true
+      number:
+        description: Issue (fix) or PR (review) number
+        type: string
+        required: true
+      branch:
+        description: PR branch (review only)
+        type: string
+        default: ''
+
+permissions:
+  contents: read
+
+env:
+  ROLE: ${{ inputs.role }}
+  NUMBER: ${{ inputs.number }}
+  BRANCH: ${{ inputs.branch }}
+  BASE: ${{ github.event.repository.default_branch }}
+  OWNER: ${{ github.repository_owner }}
+  REPO: ${{ github.repository }}
+  NEXT_TELEMETRY_DISABLED: '1'
+
+jobs:
+  work:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150 # ceiling; the real limit is timeoutMinutes in scripts/agent/config.json
+    permissions:
+      contents: read
+      issues: read
+      pull-requests: read
+      checks: read
+      statuses: read
+    outputs:
+      claude: ${{ steps.claude.outcome }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.branch || github.event.repository.default_branch }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      # From the default branch, not from the PR: an earlier agent commit could have changed the PR's copy.
+      - name: Agent scripts (default branch)
+        run: |
+          mkdir -p "$RUNNER_TEMP/base"
+          git archive "origin/$BASE" scripts/agent | tar -x -C "$RUNNER_TEMP/base"
+
+      - name: Git identity (mallow-agent[bot])
+        id: bot
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          id="$(gh api '/users/mallow-agent%5Bbot%5D' --jq .id)"
+          git config user.name 'mallow-agent[bot]'
+          git config user.email "${id}+mallow-agent[bot]@users.noreply.github.com"
+          echo "id=$id" >> "$GITHUB_OUTPUT"
+
+      - run: corepack enable
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: yarn
+
+      - name: Prepare (install, context, prompt)
+        id: prepare
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash "$RUNNER_TEMP/base/scripts/agent/run-prepare.sh"
+
+      - name: Claude Code
+        id: claude
+        if: steps.prepare.outputs.skip != 'true'
+        timeout-minutes: ${{ fromJSON(steps.prepare.outputs.timeout || '60') }}
+        uses: anthropics/claude-code-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23 # v1.0.298
+        # No ALCHEMY_API_KEY and no write token on purpose: Claude reads public text and web pages here, so
+        # anything in this job could be exfiltrated by a prompt injection. That leaves the Claude key itself:
+        # keep a spend limit on it.
+        with:
+          # Set ONE of the two secrets. API key recommended: a dedicated Console workspace with a spend limit.
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          github_token: ${{ github.token }}
+          bot_id: ${{ steps.bot.outputs.id }}
+          bot_name: mallow-agent[bot]
+          show_full_output: true
+          # mallow-agent's own PRs count as untrusted for the action, which would deny yarn on them.
+          restrict_untrusted_prs: 'false'
+          prompt: ${{ steps.prepare.outputs.prompt }}
+          claude_args: ${{ steps.prepare.outputs.claude_args }}
+
+      - name: Collect the result
+        if: always()
+        env:
+          EXECUTION_FILE: ${{ steps.claude.outputs.execution_file }}
+        run: bash "$RUNNER_TEMP/base/scripts/agent/run-collect.sh"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: agent-result
+          path: agent-result/
+          if-no-files-found: ignore
+          overwrite: true # "Re-run jobs"
+          retention-days: 30
+
+  publish:
+    needs: work
+    if: always() && needs.work.result != 'skipped'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: App token (mallow-agent)
+        id: app-token
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          app-id: ${{ secrets.MALLOW_AGENT_APP_ID }}
+          private-key: ${{ secrets.MALLOW_AGENT_PRIVATE_KEY }}
+          repositories: ${{ github.event.repository.name }}
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          token: ${{ steps.app-token.outputs.token }}
+          fetch-depth: 0
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        continue-on-error: true # none when the work job crashed early: the script says so
+        with:
+          name: agent-result
+          path: ${{ runner.temp }}/agent-result
+
+      - name: Check and publish
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          BOT_NAME: ${{ steps.app-token.outputs.app-slug }}[bot]
+          CLAUDE_OUTCOME: ${{ needs.work.outputs.claude }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          id="$(gh api "/users/${BOT_NAME/\[bot\]/%5Bbot%5D}" --jq .id)"
+          export BOT_EMAIL="${id}+${BOT_NAME}@users.noreply.github.com"
+          bash scripts/agent/run-publish.sh "$RUNNER_TEMP/agent-result"

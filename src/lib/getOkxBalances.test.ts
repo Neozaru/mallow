@@ -43,7 +43,8 @@ describe('parsing', () => {
 })
 
 describe('getOkxBalances', () => {
-  beforeEach(() => get.mockReset())
+  // Braces: a returned function (the mock) would be run by vitest as a cleanup.
+  beforeEach(() => { get.mockReset() })
 
   it('keeps the other rows when one endpoint fails', async () => {
     get.mockImplementation((url: string) => {

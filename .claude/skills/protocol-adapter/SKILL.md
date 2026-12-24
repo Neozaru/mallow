@@ -11,8 +11,8 @@ Read first: `CLAUDE.md` (rules + units table) and `src/adapters/types.ts`. Backg
 
 1. `yarn test:adapters` and read the adapter's line (full details in `adapter-report.json`).
 2. By category:
-   - `schema_changed`: the API changed shape. Inspect the live response (curl the URL in the error; for
-     GraphQL, query the schema). Update the query/fields and the parsing. Keep the output units identical.
+   - `schema_changed`: the API changed shape. Inspect the live response (WebFetch the URL in the error, or log it from
+     a temporary test you delete afterwards; for GraphQL, query the schema). Update the query/fields and the parsing. Keep the output units identical.
    - `endpoint_gone`: the URL or contract moved or died. Find the protocol's current official
      API/contract (docs, GitHub, address book packages). If there's no replacement, stop and ask neozaru.
    - `wrong_data`: the fetch works but checks fail. Read each failure line: a value outside

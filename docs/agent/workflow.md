@@ -16,13 +16,16 @@ How mallow-agent works on this repo, in plain words. Design and reasons: `docs/d
 3. **Fix (agent).** Adding `agent:fix` starts `.github/workflows/agent-fix.yml`. It only runs when the label
    was added by the repo owner, on an open issue. Claude Code (headless) then:
    - reads the issue and its comments, `CLAUDE.md`, and the protocol-adapter skill when relevant;
-   - creates the branch `agent/issue-<n>-<slug>`, makes a minimal fix, commits as `mallow-agent[bot]`;
-   - runs lint, type check, build and `yarn test:adapters`;
-   - opens a PR as `mallow-agent[bot]` with `Fixes #<n>`, a summary and the check results, and comments
-     the PR link on the issue.
-   - If it can't fix it safely, it comments why on the issue and removes `agent:fix` (back to triage).
-   - If it crashes or runs out of turns or time, the workflow does that comment and removes the label itself.
-4. **CI.** The PR triggers `.github/workflows/ci.yml` (lint, type check, build; live adapter tests as a
+   - makes a minimal fix and commits it locally as `mallow-agent[bot]`;
+   - runs `yarn check:all` (lint, types, unit tests, agent script tests, build) and `yarn test:adapters`;
+   - writes the PR title and body, or the reason why it can't fix it safely.
+
+   Then a second job, `publish`, on a fresh machine, checks that result and pushes it to a new
+   `agent/issue-<n>-<slug>` branch (`-2`, `-3`… when an earlier attempt left its branch), opens the PR with
+   `Fixes #<n>` and comments the link on the issue. No fix, a refused result, a crash or a timeout: it comments
+   why and removes `agent:fix` (back to triage). If a PR is already open for the issue, nothing runs: use
+   `@mallow-agent` on that PR.
+4. **CI.** The PR triggers `.github/workflows/ci.yml` (`yarn check:all`; live adapter tests as a
    non-blocking extra). Because the PR is pushed with the App token, CI runs on it.
 5. **Review (Neozaru).** Review, request changes, or merge. The agent never merges, never pushes to `main`,
    and can't edit `.github/workflows/`. Merging closes the issue through `Fixes #<n>`.
@@ -41,12 +44,11 @@ hunk), or in a review body (Approve / Comment / Request changes). `.github/workf
 - reacts 👀 on your comment (on the PR itself for a review body, which can't get reactions);
 - checks out the PR branch, gives Claude Code your comment as **the only instruction** (PR body, issue,
   earlier comments and diff are passed as untrusted data, delimited by a random marker);
-- Claude commits on the same branch, runs lint, type check, build (+ `test:adapters` if `src/adapters/`
-  changed) and pushes with one allowed command, `git push origin HEAD:refs/heads/<branch>`: no force push,
-  no other branch, no new PR, never `main`;
-- Claude replies once on the PR: what changed (with the check results), the answer to a question, or why
-  it did nothing / what it needs from you. If it crashes or leaves no reply, the workflow posts one with
-  the run link.
+- Claude commits locally and runs `yarn check:all` (+ `test:adapters` if `src/adapters/` changed); it can also
+  merge `main` into the branch if you ask it to fix conflicts;
+- the `publish` job pushes to that branch only (fast-forward, no force push) and posts one reply: what changed (with the check results), the answer to a question, or why
+  it did nothing / what it needs from you. If it crashes or leaves no reply, nothing is pushed and the comment
+  has the run link.
 
 Guards (all checked before anything runs; otherwise the run is skipped):
 
@@ -64,22 +66,24 @@ Notes:
   can't push while agent-fix works on the same issue.
 - The prompt and context scripts are taken from `main`, not from the PR branch.
 - Editing a comment doesn't re-trigger: post a new one. Commenting on a non-agent PR does nothing.
-- No `ALCHEMY_API_KEY` (same reason as agent-fix). Same limits: 45 min, 80 turns.
+- No `ALCHEMY_API_KEY` (same reason as agent-fix). Same limits and tools, web included.
 - Stop a running review: cancel the run. Commits already pushed stay on the branch.
-- Workflow changes (`.github/`) can't be made by the agent: it will say so and leave them to you.
+- `.github/workflows/` can't be changed by the agent: it gives you the diff in its reply.
 
 ## Automatic review (`agent-pr-review`)
 
 When mallow-agent or Neozaru opens a PR, marks it ready for review, or pushes to it,
-`.github/workflows/agent-pr-review.yml` runs a read-only review with a stronger model (`claude-opus-5-5`;
-the authors use `claude-sonnet-5-5`) and posts **one** comment as `mallow-agent[bot]`: verdict (looks good /
+`.github/workflows/agent-pr-review.yml` runs a read-only review with a stronger model (Opus; the
+authors use Sonnet; exact ids in `scripts/agent/config.json`), after waiting for CI to finish, and posts **one** comment as `mallow-agent[bot]`: verdict (looks good /
 concerns), blocking issues with `file:line`, non-blocking nits, and the PR's CI results as it saw them.
-It only reads (diff, files, CI status): it runs no command.
+It only reads (diff, files, CI status): it runs no command. When a mallow-agent PR changes the agent's own rules
+or checks (`scripts/agent/`, `CLAUDE.md`, `.claude/`, `package.json`…), the comment lists those files, whatever the
+model thinks of them: read them yourself.
 Each new push updates the same comment. It never approves, requests changes, pushes or merges.
 
 - Skipped for drafts, forks, other authors, and when `AGENT_FIX_DISABLED` is `true`.
 - On mallow-agent PRs, every `CLAUDE.md` and `.claude/` (nested ones too) is taken from `main`, not from the PR.
-- A new push cancels the running review. 15 min, 30 turns.
+- A new push cancels the running review.
 - To act on it on an agent PR: reply `@mallow-agent <instructions>` (see above).
 - Design: `docs/decisions/0006-agent-pr-review.md`.
 
@@ -120,8 +124,7 @@ and opens one `agent:triage` issue per broken adapter (`endpoint_gone`, `schema_
 as `mallow-agent[bot]`. It never fixes anything and makes no Claude call, so it costs no Claude quota.
 `inconclusive` and `pass` only appear in the run summary.
 
-- **Schedule:** `7 1 * * *` = 01:07 UTC = 02:07 Paris in winter (CET). In summer (CEST) the same cron runs
-  at 03:07 Paris; change it to `7 0 * * *` to keep 02:07.
+- **Schedule:** 03:07 Paris time, all year.
 - **Kill switch:** set the repo variable `AGENT_WATCH_DISABLED` to `true`, or disable the workflow.
 - **Manual run:** Actions → protocol-watch → Run workflow.
 - **Dedupe** by the key `protocol-broken:<adapter>:<category>` in issue bodies (the Fingerprint is
@@ -155,7 +158,7 @@ decides, the workflow opens the issues. It never implements anything.
    $10M TVL each. Then it groups them by DefiLlama project and drops the projects an adapter covers and the
    ones already in an issue or PR (below). The 12 highest-TVL ones left are the shortlist
    (`discovery-shortlist.json`; `discovery-report.json` has everything, issue texts included).
-2. **Claude** (`claude-opus-5-5`, prompt `scripts/agent/discovery-prompt.md`): read-only (Read, Glob, Grep;
+2. **Claude** (Opus, prompt `scripts/agent/discovery-prompt.md`): read-only (Read, Glob, Grep;
    no Bash, no web, read-only `GITHUB_TOKEN`, no App token yet). It studies the shortlist and answers in
    structured output (`scripts/agent/discovery-schema.json`): 0 to 3 picks, **risk first** (OG, low-risk
    only), each with its reasoning; if none is low-risk enough, 1 to 3 next-best candidates instead.
@@ -172,8 +175,7 @@ The workflow checks Claude's answer again (slugs from the shortlist only, at mos
 cleans its text before it goes into a public issue (no mentions, headings, code fences or dedupe keys).
 If the Claude step fails, no candidate issue is opened that week (the `gone` issues still are).
 
-- **Schedule:** `37 1 * * 0` = Sunday 01:37 UTC = 02:37 Paris in winter (03:37 in summer; change it to
-  `37 0 * * 0` to keep 02:37).
+- **Schedule:** Sunday 03:37 Paris time, all year.
 - **Kill switch:** set the repo variable `AGENT_DISCOVERY_DISABLED` to `true`, or disable the workflow.
 - **Manual run:** Actions → protocol-discovery → Run workflow. Locally: `yarn discover:protocols` (no key,
   no GitHub state: nothing is dropped as already proposed), then read `discovery-shortlist.json`.
@@ -210,8 +212,28 @@ and skips creation if an issue (open or closed) already has the same Fingerprint
 
 ## Limits
 
-- One run per issue at a time; 45 min timeout; 80 Claude turns max.
-- Claude's tools are an allowlist: read/edit files, the yarn checks, git (no force push), and `gh` for issue
-  comments, labels and PR creation only (agent-review: PR view and comment, and one exact push command). No web access, no `gh api`, no `gh pr merge`, no edits under `.github/`.
+- One run per issue at a time. Turns, time, model and tools: `scripts/agent/config.json`.
+- **Claude's job can't write to GitHub.** It has a read-only `GITHUB_TOKEN`, no App key and no OIDC token. Only the
+  `publish` job has the App token, and it runs no code from the agent.
+- `publish` (`scripts/agent/run-publish.sh`) refuses: changes under `.github/workflows/`, commits not authored by
+  mallow-agent, anything that looks like a secret, a push that isn't a fast-forward. Refused or unfinished work
+  stays in the run's `agent-result` artifact for 30 days.
+- **What a prompt injection could still take: the Claude key.** Claude runs in that job with web access and runs
+  code it wrote. Keep a spend limit on the key.
 - The App has no Workflows permission, so GitHub refuses any push that changes `.github/workflows/`.
 - `protect-main` refuses direct pushes to `main`.
+
+## What mallow-agent can change, and what it can't
+
+| To change | Where | Who |
+|---|---|---|
+| Model, turns, time, allowed tools | `scripts/agent/config.json` | mallow-agent, by PR |
+| Prompts | `scripts/agent/*.md` | mallow-agent, by PR |
+| What the workflows do (context, checks before publishing, issue texts, dedupe) | `scripts/agent/*.sh` | mallow-agent, by PR |
+| What CI checks | `check:all` in `package.json` | mallow-agent, by PR |
+| Node version | `.nvmrc` (and `Dockerfile`) | mallow-agent, by PR |
+| Action versions | `.github/workflows/` | Dependabot, one PR a month |
+| Triggers, schedules, who can start a run, job permissions, secrets | `.github/workflows/` | Neozaru |
+
+All of it still goes through a PR that Neozaru reviews. The scripts always run from `main`, so a PR can't change
+the rules of its own run. Reasons: `docs/decisions/0008-agent-work-publish-split.md`.

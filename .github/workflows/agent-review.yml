@@ -1,6 +1,7 @@
 # Agent review loop: Neozaru comments `@mallow-agent <instructions>` on one of mallow-agent's PRs → Claude Code
 # pushes new commits to that PR's branch and replies on the PR, as the `mallow-agent` GitHub App.
-# Never merges, never opens a PR, never touches another branch. See docs/agent/workflow.md and docs/decisions/0004.
+# Never merges, never opens a PR, never touches another branch. The run itself is agent-run.yml.
+# See docs/agent/workflow.md and docs/decisions/0004, 0008.
 #
 # Kill switch: the same repo variable as agent-fix, AGENT_FIX_DISABLED=true, or disable this workflow.
 # To stop a running review, cancel the run.
@@ -88,139 +89,21 @@ jobs:
   review:
     needs: guard
     if: needs.guard.outputs.ok == 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 45
-    # One run per PR at a time, and never at the same time as agent-fix on the same branch (same group name).
-    # queue: max keeps every waiting comment instead of the default (a newer pending run cancels the older).
+    # One run per PR at a time, and never at the same time as agent-fix on the same issue (same group name).
+    # The lock covers the whole run, push included. queue: max keeps every waiting comment.
     concurrency:
       group: ${{ needs.guard.outputs.lock }}
       cancel-in-progress: false
       queue: max
     permissions:
       contents: read
-      id-token: write # claude-code-action's examples request it; no cloud trust is configured on it.
-    env:
-      PR: ${{ github.event.issue.number || github.event.pull_request.number }}
-      BRANCH: ${{ needs.guard.outputs.branch }}
-      BASE: ${{ github.event.repository.default_branch }}
-      OWNER: ${{ github.repository_owner }}
-      REPO: ${{ github.repository }}
-      NEXT_TELEMETRY_DISABLED: '1'
-    steps:
-      - name: App token (mallow-agent)
-        id: app-token
-        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
-        with:
-          app-id: ${{ secrets.MALLOW_AGENT_APP_ID }}
-          private-key: ${{ secrets.MALLOW_AGENT_PRIVATE_KEY }}
-          repositories: ${{ github.event.repository.name }}
-
-      - name: Checkout the PR branch (as mallow-agent)
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: ${{ needs.guard.outputs.branch }}
-          token: ${{ steps.app-token.outputs.token }}
-          fetch-depth: 0
-
-      - name: Git identity (mallow-agent[bot])
-        id: bot
-        env:
-          GH_TOKEN: ${{ steps.app-token.outputs.token }}
-          SLUG: ${{ steps.app-token.outputs.app-slug }}
-        run: |
-          id="$(gh api "/users/${SLUG}%5Bbot%5D" --jq .id)"
-          git config user.name "${SLUG}[bot]"
-          git config user.email "${id}+${SLUG}[bot]@users.noreply.github.com"
-          echo "id=$id" >> "$GITHUB_OUTPUT"
-          echo "name=${SLUG}[bot]" >> "$GITHUB_OUTPUT"
-
-      - run: corepack enable
-
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: 22
-          cache: yarn
-
-      - name: Install
-        run: yarn install --immutable
-
-      # The agent scripts come from the default branch, not from the PR: an earlier agent commit could have
-      # changed the PR's copy (prompt, context rendering), and these run with the App token.
-      - name: PR context and prompt
-        id: prompt
-        env:
-          GH_TOKEN: ${{ steps.app-token.outputs.token }}
-        run: |
-          trusted="$RUNNER_TEMP/agent-scripts"
-          mkdir -p "$trusted"
-          for f in pr-context.sh issue-context.sh review-prompt.sh review-prompt.md; do
-            git show "origin/$BASE:scripts/agent/$f" > "$trusted/$f"
-          done
-          chmod +x "$trusted"/*.sh
-          mkdir -p .agent-context
-          echo ".agent-context/" >> .git/info/exclude
-          nonce="$(openssl rand -hex 12)"
-          "$trusted/pr-context.sh" "$PR" --event "$GITHUB_EVENT_PATH" --owner "$OWNER" --base "$BASE" \
-            --nonce "$nonce" > .agent-context/pr.md
-          echo "head_before=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
-          echo "started=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_OUTPUT"
-          delim="PROMPT_$(openssl rand -hex 16)"
-          {
-            echo "prompt<<$delim"
-            "$trusted/review-prompt.sh" --pr "$PR" --branch "$BRANCH" --base "$BASE" --nonce "$nonce"
-            echo "$delim"
-          } >> "$GITHUB_OUTPUT"
-
-      - name: Claude Code
-        id: claude
-        uses: anthropics/claude-code-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23 # v1.0.298
-        env:
-          GH_TOKEN: ${{ steps.app-token.outputs.token }}
-          # No ALCHEMY_API_KEY on purpose (same reason as agent-fix): public RPCs only.
-        with:
-          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
-          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
-          github_token: ${{ steps.app-token.outputs.token }}
-          bot_id: ${{ steps.bot.outputs.id }}
-          bot_name: ${{ steps.bot.outputs.name }}
-          # Agent mode (a prompt is given), not tag mode: see docs/decisions/0004.
-          prompt: ${{ steps.prompt.outputs.prompt }}
-          # The PR author is mallow-agent[bot], which the action never counts as trusted, so by default it denies
-          # yarn (lint, tsc, build, test:adapters). That code is the agent's own, from an in-repo agent/*
-          # branch: same exposure as agent-fix, which runs the same checks. .claude/ is still restored from main.
-          restrict_untrusted_prs: 'false'
-          # Same allowlist as agent-fix, minus what a review never needs: no `gh pr create`, no issue edits,
-          # no `git switch` (no new branch). Push is ONE exact command: HEAD to this PR's branch, no flags.
-          # Defence in depth: no Workflows permission on the App, and `protect-main` blocks pushes to main.
-          claude_args: >-
-            --model claude-sonnet-5-5
-            --max-turns 80
-            --permission-mode acceptEdits
-            --allowedTools "Read,Glob,Grep,Edit,Write,TodoWrite,Bash(yarn install --immutable),Bash(yarn lint),Bash(yarn build),Bash(yarn test:adapters),Bash(yarn tsc --noEmit -p .),Bash(git status:*),Bash(git diff:*),Bash(git log:*),Bash(git show:*),Bash(git add:*),Bash(git commit:*),Bash(git push origin HEAD:refs/heads/${{ needs.guard.outputs.branch }}),Bash(gh issue view:*),Bash(gh pr view:*),Bash(gh pr comment:*)"
-            --disallowedTools "WebFetch,WebSearch,Edit(.github/**),Write(.github/**),Bash(gh pr merge:*),Bash(gh pr create:*),Bash(gh api:*),Bash(git switch:*),Bash(git checkout:*),Bash(git push --force:*),Bash(git push -f:*),Bash(git push origin main:*),Bash(git push origin HEAD:main:*),Bash(curl:*),Bash(wget:*),Bash(env:*),Bash(printenv:*)"
-
-      # Safety net: every @mallow-agent gets an answer. If Claude failed, or left no reply comment, say so.
-      - name: Check outcome
-        if: always() && steps.app-token.outcome == 'success'
-        env:
-          GH_TOKEN: ${{ steps.app-token.outputs.token }}
-          BOT: ${{ steps.bot.outputs.name }}
-          HEAD_BEFORE: ${{ steps.prompt.outputs.head_before }}
-          STARTED: ${{ steps.prompt.outputs.started }}
-          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-          CLAUDE_OUTCOME: ${{ steps.claude.outcome }}
-        run: |
-          head_after="$(git ls-remote origin "refs/heads/$BRANCH" | cut -f1)"
-          if [ -n "$HEAD_BEFORE" ] && [ "$head_after" != "$HEAD_BEFORE" ]; then pushed=true; else pushed=false; fi
-          replies=0
-          if [ -n "$STARTED" ] && [ -n "$BOT" ]; then
-            replies="$(gh api "repos/$REPO/issues/$PR/comments?since=$STARTED&per_page=100" \
-              --jq "[.[] | select(.user.login == \"$BOT\")] | length")"
-          fi
-          echo "claude=$CLAUDE_OUTCOME pushed=$pushed replies=$replies"
-          echo "### claude=\`$CLAUDE_OUTCOME\` pushed=$pushed replies=$replies" >> "$GITHUB_STEP_SUMMARY"
-          if [ "$CLAUDE_OUTCOME" != "success" ] || [ "$replies" = "0" ]; then
-            if $pushed; then what="pushed commits (${head_after:0:7}) but"; else what="pushed nothing and"; fi
-            gh pr comment "$PR" --body "mallow-agent $what stopped without a reply (Claude step: \`${CLAUDE_OUTCOME:-not run}\`). Run log: $RUN_URL. Comment \`@mallow-agent ...\` again to retry."
-            exit 1
-          fi
+      issues: read
+      pull-requests: read
+      checks: read
+      statuses: read
+    uses: ./.github/workflows/agent-run.yml
+    with:
+      role: review
+      number: ${{ github.event.issue.number || github.event.pull_request.number }}
+      branch: ${{ needs.guard.outputs.branch }}
+    secrets: inherit
