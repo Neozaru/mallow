@@ -20,7 +20,7 @@ base="$(cat .agent-context/base-sha 2>/dev/null || true)"
 if [ -n "$base" ] && [ "$(git rev-list --count "$base..HEAD" 2>/dev/null || echo 0)" -gt 0 ]; then
   git bundle create "$out/changes.bundle" HEAD --not "$base"
 fi
-git status --short | head -50
+git status --short | sed -n 1,50p
 
 file="${EXECUTION_FILE:-${RUNNER_TEMP:-/tmp}/claude-execution-output.json}"
 if [ -s "$file" ]; then

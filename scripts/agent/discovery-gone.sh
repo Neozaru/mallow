@@ -23,7 +23,7 @@ jq -c '.covered[]' discovery-report.json | while read -r row; do
     not_tracked) echo "$line | not tracked separately on DefiLlama |" >> "$GITHUB_STEP_SUMMARY"; continue ;;
   esac
   key="$(jq -r .issue.key <<< "$row")"
-  hit() { jq -r --arg k "$key" ".[] | select(.kind == \"issue\" and ($1) and (.keys | index(\$k))) | .number" .agent-context/existing.json | head -1; }
+  hit() { jq -r --arg k "$key" ".[] | select(.kind == \"issue\" and ($1) and (.keys | index(\$k))) | .number" .agent-context/existing.json | sed -n 1p; }
   open_hit="$(hit '.state == "open"')"
   rejected="$(hit '.state == "closed" and .reason != "completed"')"
   fixed="$(hit '.state == "closed" and .reason == "completed"')"

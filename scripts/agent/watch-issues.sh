@@ -29,8 +29,8 @@ jq -c '.rows[]' adapter-report.json | while read -r row; do
   esac
 
   key="protocol-broken:$id:$category"
-  open_hit="$(jq -r --arg k "$key" 'select(.state == "open" and (.body | contains($k))) | .number' issues.jsonl | head -1)"
-  rejected="$(jq -r --arg k "$key" 'select(.state == "closed" and .state_reason == "not_planned" and (.body | contains($k))) | .number' issues.jsonl | head -1)"
+  open_hit="$(jq -r --arg k "$key" 'select(.state == "open" and (.body | contains($k))) | .number' issues.jsonl | sed -n 1p)"
+  rejected="$(jq -r --arg k "$key" 'select(.state == "closed" and .state_reason == "not_planned" and (.body | contains($k))) | .number' issues.jsonl | sed -n 1p)"
   if [ -n "$open_hit" ]; then
     echo "| $id | $category | $opps | already open #$open_hit |" >> "$GITHUB_STEP_SUMMARY"; continue
   fi
@@ -38,12 +38,12 @@ jq -c '.rows[]' adapter-report.json | while read -r row; do
     echo "| $id | $category | $opps | rejected #$rejected, skipped |" >> "$GITHUB_STEP_SUMMARY"; continue
   fi
   prev_category=""
-  [ -f prev/adapter-report.json ] && prev_category="$(jq -r --arg id "$id" '.rows[] | select(.id == $id) | .category' prev/adapter-report.json | head -1)"
+  [ -f prev/adapter-report.json ] && prev_category="$(jq -r --arg id "$id" '.rows[] | select(.id == $id) | .category' prev/adapter-report.json | sed -n 1p)"
   if [ "$prev_category" != "$category" ]; then
     echo "| $id | $category | $opps | first sighting, waiting for the next run |" >> "$GITHUB_STEP_SUMMARY"; continue
   fi
   regression=""
-  fixed="$(jq -r --arg k "$key" 'select(.state == "closed" and .state_reason == "completed" and (.body | contains($k))) | .number' issues.jsonl | head -1)"
+  fixed="$(jq -r --arg k "$key" 'select(.state == "closed" and .state_reason == "completed" and (.body | contains($k))) | .number' issues.jsonl | sed -n 1p)"
   [ -n "$fixed" ] && regression="Regression: same failure as #$fixed (closed as completed)."
 
   severity=medium

@@ -142,6 +142,14 @@ echo '{"verdict":"looks_good","blocking":[],"nits":[],"ci":[]}' > "$T/review.jso
 comment() { bash "$DIR/pr-review-comment.sh" --sha abcdefg1 --model m --run-url u --review "$T/review.json" --sensitive "$1"; }
 check "comment: rule changes are flagged" grep -q 'own rules or checks.*`CLAUDE.md`' <(comment "$T/sensitive")
 check "comment: no flag otherwise" no grep -q 'own rules' <(comment "$T/absent")
+# A diff far over the cap (and over the pipe buffer) must be cut, not fail the run.
+new_remote; git clone -q "$T/remote.git" "$T/work"; cd "$T/work" || exit 1
+git config user.name o; git config user.email o@example.test
+seq 1 200000 > big.txt; git add . ; git commit -qm big
+echo '{"title":"t","headRefName":"x","comments":[],"reviews":[],"statusCheckRollup":[],"closingIssuesReferences":[]}' > "$T/pr.json"
+check "context: a huge diff doesn't fail" bash -c 'bash "$1/pr-context.sh" 5 --no-trigger --nonce abcdef123456 --pr-json "$2/pr.json" > "$2/ctx.md"' _ "$DIR" "$T"
+check "context: it is cut, and closed by the marker" bash -c 'grep -q "diff cut at 1500" "$1" && tail -n 1 "$1" | grep -q "UNTRUSTED-abcdef123456>>>"' _ "$T/ctx.md"
+cd "$DIR/../.." || exit 1
 echo '{"u":"https://x.g.alchemy.com/v2/SECRETKEY"}' > "$T/report.json"; bash "$DIR/redact-report.sh" "$T/report.json"
 check "report: the RPC key is redacted" no grep -q SECRETKEY "$T/report.json"
 if command -v shellcheck > /dev/null; then check "shellcheck" shellcheck -S warning "$DIR"/*.sh; fi

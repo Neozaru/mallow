@@ -44,7 +44,7 @@ while read -r pick; do
 done < <(jq -c '.[]' .agent-context/picks.json)
 
 if [ "$(jq length .agent-context/picks.json)" = "0" ]; then
-  open_proposal="$(jq -r '.[] | select(.kind == "issue" and .state == "open" and (.keys | index("protocol-candidates-proposal"))) | .number' .agent-context/existing.json | head -1)"
+  open_proposal="$(jq -r '.[] | select(.kind == "issue" and .state == "open" and (.keys | index("protocol-candidates-proposal"))) | .number' .agent-context/existing.json | sed -n 1p)"
   proposal="not opened"
   if [ "$(jq length .agent-context/fallback.json)" = "0" ]; then
     echo "No pick and no fallback: no issue." >> "$GITHUB_STEP_SUMMARY"
