@@ -35,7 +35,7 @@ done
 [ "$(head -1 "$file")" = "---" ] || { echo "open-issue.sh: $file must start with a '---' front matter" >&2; exit 1; }
 fm_end="$(awk 'NR > 1 && /^---$/ { print NR; exit }' "$file")"
 [ -n "$fm_end" ] || { echo "open-issue.sh: unterminated front matter in $file" >&2; exit 1; }
-title="$(sed -n "2,$((fm_end - 1))p" "$file" | sed -n 's/^title:[[:space:]]*//p' | head -1)"
+title="$(sed -n "2,$((fm_end - 1))p" "$file" | sed -n 's/^title:[[:space:]]*//p' | sed -n 1p)"
 title="${title#\"}"; title="${title%\"}"
 body="$(tail -n "+$((fm_end + 1))" "$file" | sed '/./,$!d')"
 [ -n "$title" ] || { echo "open-issue.sh: missing 'title:' in front matter" >&2; exit 1; }

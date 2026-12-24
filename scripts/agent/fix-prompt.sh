@@ -2,8 +2,8 @@
 # Renders the agent-fix prompt (scripts/agent/fix-prompt.md) for one issue. Pure: no network.
 #
 # Usage:
-#   scripts/agent/fix-prompt.sh --issue <n> --title <issue title> [--repo owner/name]
-#                               [--context-file path] [--pr-body-file path] [--print-branch]
+#   scripts/agent/fix-prompt.sh --issue <n> [--repo owner/name]
+#   scripts/agent/fix-prompt.sh --issue <n> --title <issue title> --print-branch
 #
 #   --print-branch  Print only the branch name (agent/issue-<n>-<slug>) and exit.
 set -euo pipefail
@@ -12,14 +12,12 @@ usage() { sed -n '2,8p' "$0" | sed 's/^# \{0,1\}//'; }
 
 DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 issue=""; title=""; repo="${GITHUB_REPOSITORY:-Neozaru/mallow}"
-context_file=".agent-context/issue.md"; pr_body_file=".agent-context/pr-body.md"; print_branch=false
+print_branch=false
 while [ $# -gt 0 ]; do
   case "$1" in
     --issue) issue="${2:?}"; shift 2 ;;
     --title) title="${2?}"; shift 2 ;;
     --repo) repo="${2:?}"; shift 2 ;;
-    --context-file) context_file="${2:?}"; shift 2 ;;
-    --pr-body-file) pr_body_file="${2:?}"; shift 2 ;;
     --print-branch) print_branch=true; shift ;;
     -h|--help) usage; exit 0 ;;
     *) usage >&2; exit 2 ;;
@@ -37,7 +35,8 @@ if $print_branch; then echo "$branch"; exit 0; fi
 prompt="$(cat "$DIR/fix-prompt.md")"
 prompt="${prompt//'{{ISSUE}}'/$issue}"
 prompt="${prompt//'{{REPO}}'/$repo}"
-prompt="${prompt//'{{BRANCH}}'/$branch}"
-prompt="${prompt//'{{CONTEXT_FILE}}'/$context_file}"
-prompt="${prompt//'{{PR_BODY_FILE}}'/$pr_body_file}"
+prompt="${prompt//'{{CONTEXT_FILE}}'/.agent-context/issue.md}"
+prompt="${prompt//'{{PR_TITLE_FILE}}'/.agent-context/pr-title.txt}"
+prompt="${prompt//'{{PR_BODY_FILE}}'/.agent-context/pr-body.md}"
+prompt="${prompt//'{{STOP_FILE}}'/.agent-context/stop.md}"
 printf '%s\n' "$prompt"

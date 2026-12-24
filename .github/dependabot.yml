@@ -1,0 +1,11 @@
+# Keeps the action pins in .github/workflows/ current. mallow-agent can't push there; Dependabot can.
+# One grouped PR a month, opened by dependabot[bot], so Neozaru can approve it like any other.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns: ['*']

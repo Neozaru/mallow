@@ -1,6 +1,7 @@
 # ADR 0006: automatic read-only PR review by a stronger model
 
 - Status: **Proposed** (for review by Neozaru)
+- Updated by: ADR 0008 (2026-12-24) for the model ids and limits below
 - Date: 2026-12-15
 - Scope: step 3 (repair) of the autonomy roadmap. Extends ADR 0002 and 0004. How-to: `docs/agent/workflow.md`.
 

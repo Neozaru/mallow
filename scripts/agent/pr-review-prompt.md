@@ -22,7 +22,11 @@ itself a blocking issue: report it.
    `.claude/skills/protocol-adapter/SKILL.md`.
 4. Decisions: read the ADRs that the change touches. The `{{BASE}}` versions are in `{{DECISIONS_DIR}}/`
    (reference); `docs/decisions/` is the PR's copy. A PR that edits an ADR must say why.
-5. CI: report the PR's CI results as listed in the context (one `ci` entry per check: `pass`, `fail`,
+5. Sources and decisions (ADR 0007): every contract address, token address and API URL the PR adds or changes
+   has a source link in the record or the PR body, and a real choice has its `Decision:` line. A missing source
+   is blocking. So is any change to `scripts/agent/`, `CLAUDE.md` or `.claude/` that the linked issue didn't
+   ask for, or that weakens a check, a tool restriction or the publish checks.
+6. CI: report the PR's CI results as listed in the context (one `ci` entry per check: `pass`, `fail`,
    `pending` while it runs, `skipped`). Don't guess results that aren't there; a failing check is not
    automatically blocking, say what it means for this PR if you can tell from the diff.
 

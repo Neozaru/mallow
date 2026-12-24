@@ -127,7 +127,8 @@ if git rev-parse --verify -q "origin/$base" > /dev/null; then
   diff="$(git diff "origin/$base...HEAD")"
   lines="$(printf '%s\n' "$diff" | wc -l)"
   echo '```diff'
-  printf '%s\n' "$diff" | head -n "$max_diff"
+  # sed reads to the end; `head` would close the pipe early, which pipefail turns into a failed run.
+  printf '%s\n' "$diff" | sed -n "1,${max_diff}p"
   echo '```'
   [ "$lines" -le "$max_diff" ] || echo "_(diff cut at $max_diff of $lines lines: run \`git diff origin/$base...HEAD\` for the rest)_"
 else

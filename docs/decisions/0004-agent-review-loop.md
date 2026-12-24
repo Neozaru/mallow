@@ -1,6 +1,7 @@
 # ADR 0004: mallow-agent iterates on its own PRs from `@mallow-agent` comments
 
 - Status: **Proposed** (for review by Neozaru)
+- Updated by: ADR 0008 (2026-12-24) for points 2 (push command), 4 and 6 and the limits below
 - Date: 2026-12-15
 - Scope: step 3 (repair) of the autonomy roadmap. Extends ADR 0002. How-to: `docs/agent/workflow.md`.
 
