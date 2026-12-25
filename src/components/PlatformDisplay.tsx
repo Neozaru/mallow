@@ -1,6 +1,7 @@
 import getChainName from '@/utils/getChainName';
 import { networkLogo, tokenLogo } from '@/utils/logosUtils';
 import Link from 'next/link';
+import { FiArrowUpRight } from 'react-icons/fi';
 import styled from 'styled-components';
 import { arbitrum, avalanche, base, bsc, gnosis, linea, mainnet, optimism, plasma, polygon, scroll, sei, sonic, zksync } from 'viem/chains';
 
@@ -170,6 +171,7 @@ const PlatformNameWrapper = styled.div`
 `;
 
 const ExternalLinkWrapper = styled.span`
+  display: flex;
   flex: none;
 `
 
@@ -184,8 +186,9 @@ interface PlatformParameters {
 
 function ExternalLink({ href }) {
   return (
-    <Link href={href} target="_blank" rel="noopener noreferrer">
-      ↗
+    <Link href={href} target="_blank" rel="noopener noreferrer" aria-label="Open pool page">
+      {/* SVG, not the "↗" character: iOS can draw that one as a colour emoji */}
+      <FiArrowUpRight size="1.2em" aria-hidden="true" />
     </Link>
   )
 }
