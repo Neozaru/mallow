@@ -7,6 +7,7 @@ import useMorphoOpportunities from './useMorphoOpportunities'
 import { usePendleOpportunities } from './usePendleOpportunities'
 import { useAaveStakingOpportunities } from './useAaveStakingOpportunities'
 import useSparkSavingsOpportunities from './useSparkSavingsOpportunities'
+import useSparkLendOpportunities from './useSparkLendOpportunities'
 
 export function useOpportunities() {
   const { data: aaveOpportunities, isLoading: isLoadingAave } = useAaveOpportunities()
@@ -16,6 +17,7 @@ export function useOpportunities() {
   const { data: morphoOpportunities, isLoading: isLoadingMorpho } = useMorphoOpportunities()
   const { data: pendleOpportunities, isLoading: isLoadingPendle } = usePendleOpportunities()
   const { data: sparkSavingsOpportunities, isLoading: isLoadingSparkSavings } = useSparkSavingsOpportunities()
+  const { data: sparkLendOpportunities, isLoading: isLoadingSparkLend } = useSparkLendOpportunities()
 
   const isLoading = useMemo(
     () => {
@@ -27,6 +29,7 @@ export function useOpportunities() {
         isLoadingMorpho, 
         isLoadingPendle,
         isLoadingSparkSavings,
+        isLoadingSparkLend,
       ])
     },
     [
@@ -37,6 +40,7 @@ export function useOpportunities() {
       isLoadingMorpho,
       isLoadingPendle,
       isLoadingSparkSavings,
+      isLoadingSparkLend,
     ]
   )
 
@@ -48,6 +52,7 @@ export function useOpportunities() {
     ...(morphoOpportunities || []),
     ...(pendleOpportunities || []),
     ...(sparkSavingsOpportunities || []),
+    ...(sparkLendOpportunities || []),
   ], [
     aaveOpportunities, 
     aaveStakingOpportunities, 
@@ -56,6 +61,7 @@ export function useOpportunities() {
     morphoOpportunities, 
     pendleOpportunities,
     sparkSavingsOpportunities,
+    sparkLendOpportunities,
   ])
   return { data: allOpportunities, isLoading }
 }
