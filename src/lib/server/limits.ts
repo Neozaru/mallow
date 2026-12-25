@@ -21,11 +21,12 @@ export const RATE_LIMIT_WINDOW_SECONDS = 60
 
 /**
  * Budget per IP per window, per route. Unit = requests, except `balances` where unit = balanceOf
- * calls (accounts x tokens). 0 = no limit for that route.
+ * calls (accounts x tokens) and `positions` where unit = accounts. 0 = no limit for that route.
  */
 export const RATE_LIMITS = {
   adapters: 120, // Pro page loads every adapter once, plus react-query refetches
   balances: 100_000, // e.g. 10 full requests of 20 accounts x 500 tokens per minute
+  positions: 300, // accounts, not cached: e.g. 15 full requests of 20 accounts per minute
   'sexydai-assets': 60,
   allowance: 60,
   'swap-quote': 60,

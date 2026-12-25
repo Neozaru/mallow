@@ -24,6 +24,7 @@ export type AdapterId =
   | 'sparklend'
   | 'fluid-lending'
   | 'metamask-money'
+  | 'aave-app'
 
 export type Opportunity = Omit<YieldOpportunityOnChain, 'risk' | 'rateToPrincipal' | 'poolTokenDecimals' | 'convertPrincipalToLP'> & {
   rateToPrincipal: number;
@@ -64,6 +65,16 @@ export interface AdapterResult {
   partialFailures: PartialFailure[];
 }
 
+/** A position whose APY depends on its owner (ADR 0009). Same unit rules as Opportunity. */
+export type AccountPosition = {
+  accountAddress: `0x${string}`;
+  chainId: number;
+  poolTokenAddress: `0x${string}`;
+  balance: bigint; // raw, base units
+  poolTokenDecimals: number;
+  apy: number;
+}
+
 export interface ProtocolAdapter {
   id: AdapterId;
   protocol: Protocol;
@@ -80,4 +91,9 @@ export interface ProtocolAdapter {
     poolTokenDecimalsMatchesOnChain?: boolean;
   };
   fetchOpportunities(ctx: AdapterContext): Promise<AdapterResult>;
+  /**
+   * Only for protocols whose rate depends on the account (ADR 0009), served by
+   * POST /api/positions/<id>. Accounts with a zero balance are left out; a failed read throws.
+   */
+  fetchPositions?(ctx: BaseAdapterContext, accounts: `0x${string}`[]): Promise<AccountPosition[]>;
 }
