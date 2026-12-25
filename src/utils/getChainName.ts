@@ -23,7 +23,8 @@ const chainIdToName = {
   534352: 'Scroll',
   8453: 'Base',
   100: 'Gnosis',
-  324: 'ZkSync'
+  324: 'ZkSync',
+  143: 'Monad'
   // Add more chains as needed
 }
 

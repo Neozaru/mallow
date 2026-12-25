@@ -1,5 +1,5 @@
 import type { Address } from 'viem'
-import { arbitrum, base, gnosis, mainnet, optimism, scroll, zksync, polygon, avalanche, linea, sonic, bsc, fraxtal, mantle, berachain, metis, rootstock, sei, celo, unichain, plasma } from 'viem/chains'
+import { arbitrum, base, gnosis, mainnet, optimism, scroll, zksync, polygon, avalanche, linea, sonic, bsc, fraxtal, mantle, berachain, metis, rootstock, sei, celo, unichain, plasma, monad } from 'viem/chains'
 import type { Chain } from 'viem/chains'
 
 /**
@@ -9,7 +9,7 @@ import type { Chain } from 'viem/chains'
 type ChainConfig = {
   /** https://<alchemySubdomain>.g.alchemy.com/v2/<ALCHEMY_API_KEY> */
   alchemySubdomain?: string
-  /** Full URL override for a chain that is not on Alchemy. Must not contain a secret. */
+  /** Full URL override, used instead of Alchemy. Must not contain a secret. */
   rpcUrl?: string
 }
 
@@ -34,7 +34,8 @@ const enabledChains = [
   sei,
   celo,
   unichain,
-  plasma
+  plasma,
+  monad
 ] as [Chain, ...Chain[]]
 
 type ChainId = (typeof enabledChains[number])['id']
@@ -82,6 +83,8 @@ const mallowConfig: MallowConfig = {
     [celo.id]: { alchemySubdomain: 'celo-mainnet' },
     [unichain.id]: { alchemySubdomain: 'unichain-mainnet' },
     [plasma.id]: { alchemySubdomain: 'plasma-mainnet' },
+    // Public RPC that keeps past state: the metamask-money APY reads a week back (docs/protocols/metamask-money.md).
+    [monad.id]: { rpcUrl: 'https://rpc2.monad.xyz' },
   },
   mallowContractAddresses: {
     [base.id]: {
@@ -117,7 +120,8 @@ const mallowConfig: MallowConfig = {
       [linea.id]: 2,
       [bsc.id]: 1,
       [mantle.id]: 2,
-      [fraxtal.id]: 1
+      [fraxtal.id]: 1,
+      [monad.id]: 2
     },
     protocols: {
       spot: 0,
@@ -128,7 +132,8 @@ const mallowConfig: MallowConfig = {
       ssr: 1,
       pendle: 2,
       spark: 2,
-      fluid: 2
+      fluid: 2,
+      metamask: 2
     },
     symbols: {
       EURE: 1,
@@ -154,6 +159,7 @@ const mallowConfig: MallowConfig = {
       STKAUSDT: 2,
       STKAUSDT0: 2,
       PTAUSDT0: 2,
+      MUSD: 2,
     }
   }
 }
