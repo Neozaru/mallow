@@ -13,7 +13,7 @@ type YieldOpportunityBase = {
 
 type RiskValue = 0 | 1 | 2 | 3
 
-type Protocol = 'spot' | 'aave' | 'morpho' | 'beefy' | 'dsr' | 'ssr' | 'pendle'
+type Protocol = 'spot' | 'aave' | 'morpho' | 'beefy' | 'dsr' | 'ssr' | 'pendle' | 'spark'
 
 type YieldOpportunityOnChain = YieldOpportunityBase & {
   id: string;

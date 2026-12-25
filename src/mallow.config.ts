@@ -126,7 +126,8 @@ const mallowConfig: MallowConfig = {
       beefy: 2,
       dsr: 1,
       ssr: 1,
-      pendle: 2
+      pendle: 2,
+      spark: 2
     },
     symbols: {
       EURE: 1,

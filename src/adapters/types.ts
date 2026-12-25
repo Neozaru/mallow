@@ -20,6 +20,7 @@ export type AdapterId =
   | 'aave-v3'
   | 'aave-umbrella'
   | 'pendle-pt'
+  | 'spark-savings'
 
 export type Opportunity = Omit<YieldOpportunityOnChain, 'risk' | 'rateToPrincipal' | 'poolTokenDecimals' | 'convertPrincipalToLP'> & {
   rateToPrincipal: number;

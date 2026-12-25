@@ -35,6 +35,7 @@ export const coveredDefillamaProjects: Record<AdapterId, string[]> = {
   'aave-v3': ['aave-v3'],
   'aave-umbrella': [], // Umbrella pools are listed under aave-v3 (poolMeta), already covered above
   'pendle-pt': ['pendle-v2'],
+  'spark-savings': ['spark-savings'],
 }
 
 /**
