@@ -16,7 +16,8 @@ const platformIcons = {
   dsr: "https://pbs.twimg.com/profile_images/1828469202753122304/i8YRkB4A_400x400.jpg",
   ssr: "https://pbs.twimg.com/profile_images/1828469202753122304/i8YRkB4A_400x400.jpg",
   pendle: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcT-dQOIOQMdZqULJmTErCR_UY-loP626kk_EA&s',
-  spark: "https://coin-images.coingecko.com/coins/images/38637/large/Spark-Logomark-RGB.png"
+  spark: "https://coin-images.coingecko.com/coins/images/38637/large/Spark-Logomark-RGB.png",
+  fluid: "https://coin-images.coingecko.com/coins/images/14688/large/Frame_1686566116_%281%29_%281%29.png"
 }
 
 // TODO: Proper icons based on underlying asset
@@ -84,6 +85,7 @@ const platformNames = {
   ssr: "Sky Savings",
   pendle: "Pendle",
   spark: "Spark",
+  fluid: "Fluid",
 }
 
 const PlatformWrapper = styled.div`
