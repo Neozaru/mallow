@@ -23,6 +23,7 @@ export type AdapterId =
   | 'spark-savings'
   | 'sparklend'
   | 'fluid-lending'
+  | 'metamask-money'
 
 export type Opportunity = Omit<YieldOpportunityOnChain, 'risk' | 'rateToPrincipal' | 'poolTokenDecimals' | 'convertPrincipalToLP'> & {
   rateToPrincipal: number;

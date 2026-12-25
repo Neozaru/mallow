@@ -16,6 +16,7 @@ const stablecoins = [
   'USDS',
   'USD0',
   'JPYC',
+  'mUSD',
 ]
 
 export default stablecoins

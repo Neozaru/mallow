@@ -9,6 +9,7 @@ import { useAaveStakingOpportunities } from './useAaveStakingOpportunities'
 import useSparkSavingsOpportunities from './useSparkSavingsOpportunities'
 import useSparkLendOpportunities from './useSparkLendOpportunities'
 import useFluidOpportunities from './useFluidOpportunities'
+import useMetaMaskMoneyOpportunities from './useMetaMaskMoneyOpportunities'
 
 export function useOpportunities() {
   const { data: aaveOpportunities, isLoading: isLoadingAave } = useAaveOpportunities()
@@ -20,6 +21,7 @@ export function useOpportunities() {
   const { data: sparkSavingsOpportunities, isLoading: isLoadingSparkSavings } = useSparkSavingsOpportunities()
   const { data: sparkLendOpportunities, isLoading: isLoadingSparkLend } = useSparkLendOpportunities()
   const { data: fluidOpportunities, isLoading: isLoadingFluid } = useFluidOpportunities()
+  const { data: metaMaskMoneyOpportunities, isLoading: isLoadingMetaMaskMoney } = useMetaMaskMoneyOpportunities()
 
   const isLoading = useMemo(
     () => {
@@ -33,18 +35,20 @@ export function useOpportunities() {
         isLoadingSparkSavings,
         isLoadingSparkLend,
         isLoadingFluid,
+        isLoadingMetaMaskMoney,
       ])
     },
     [
-      isLoadingAave, 
-      isLoadingAaveStaking, 
-      isLoadingBeefy, 
-      isLoadingSexyDai, 
+      isLoadingAave,
+      isLoadingAaveStaking,
+      isLoadingBeefy,
+      isLoadingSexyDai,
       isLoadingMorpho,
       isLoadingPendle,
       isLoadingSparkSavings,
       isLoadingSparkLend,
       isLoadingFluid,
+      isLoadingMetaMaskMoney,
     ]
   )
 
@@ -58,6 +62,7 @@ export function useOpportunities() {
     ...(sparkSavingsOpportunities || []),
     ...(sparkLendOpportunities || []),
     ...(fluidOpportunities || []),
+    ...(metaMaskMoneyOpportunities || []),
   ], [
     aaveOpportunities, 
     aaveStakingOpportunities, 
@@ -68,6 +73,7 @@ export function useOpportunities() {
     sparkSavingsOpportunities,
     sparkLendOpportunities,
     fluidOpportunities,
+    metaMaskMoneyOpportunities,
   ])
   return { data: allOpportunities, isLoading }
 }

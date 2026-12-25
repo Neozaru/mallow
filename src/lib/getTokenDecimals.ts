@@ -3,7 +3,8 @@ const tokenDecimals = {
   'USDT0': 6,
   'USD₮0': 6,
   'USDC': 6,
-  'EURC': 6
+  'EURC': 6,
+  'mUSD': 6
 }
 
 const findDecimalsAssumingPrefix = symbolWithPrefix => {

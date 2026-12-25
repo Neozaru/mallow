@@ -9,6 +9,7 @@ import { pendlePtAdapter } from './pendle-pt'
 import { sparkSavingsAdapter } from './spark-savings'
 import { sparkLendAdapter } from './sparklend'
 import { fluidLendingAdapter } from './fluid-lending'
+import { metamaskMoneyAdapter } from './metamask-money'
 
 /** Every protocol adapter. Add new adapters here (and to AdapterId). */
 export const adapters: ProtocolAdapter[] = [
@@ -22,6 +23,7 @@ export const adapters: ProtocolAdapter[] = [
   sparkSavingsAdapter,
   sparkLendAdapter,
   fluidLendingAdapter,
+  metamaskMoneyAdapter,
 ]
 
 export function getAdapter(id: AdapterId): ProtocolAdapter {

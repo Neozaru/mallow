@@ -3,7 +3,7 @@ import { networkLogo, tokenLogo } from '@/utils/logosUtils';
 import Link from 'next/link';
 import { FiArrowUpRight } from 'react-icons/fi';
 import styled from 'styled-components';
-import { arbitrum, avalanche, base, bsc, gnosis, linea, mainnet, optimism, plasma, polygon, scroll, sei, sonic, zksync } from 'viem/chains';
+import { arbitrum, avalanche, base, bsc, gnosis, linea, mainnet, monad, optimism, plasma, polygon, scroll, sei, sonic, zksync } from 'viem/chains';
 
 const platformIcons = {
   coinbase: "https://assets.coingecko.com/markets/images/23/large/Coinbase_Coin_Primary.png",
@@ -18,7 +18,8 @@ const platformIcons = {
   ssr: "https://pbs.twimg.com/profile_images/1828469202753122304/i8YRkB4A_400x400.jpg",
   pendle: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcT-dQOIOQMdZqULJmTErCR_UY-loP626kk_EA&s',
   spark: "https://coin-images.coingecko.com/coins/images/38637/large/Spark-Logomark-RGB.png",
-  fluid: "https://coin-images.coingecko.com/coins/images/14688/large/Frame_1686566116_%281%29_%281%29.png"
+  fluid: "https://coin-images.coingecko.com/coins/images/14688/large/Frame_1686566116_%281%29_%281%29.png",
+  metamask: "https://raw.githubusercontent.com/MetaMask/metamask-extension/main/app/images/icon-128.png"
 }
 
 // TODO: Proper icons based on underlying asset
@@ -53,6 +54,7 @@ const tokenIcons = {
   GHO: tokenLogo('gho.png'),
   aGHO: tokenLogo('gho.png'),
   stkGHO: tokenLogo('gho.png'),
+  mUSD: "https://coin-images.coingecko.com/coins/images/68451/large/MetaMask-mUSD-Icon-200x200.png",
 
 }
 
@@ -71,6 +73,7 @@ const chainIcons = {
   [linea.id]: networkLogo('linea.png'),
   [sei.id]: networkLogo('sei.png'),
   [plasma.id]: networkLogo('plasma.png'),
+  [monad.id]: "https://coin-images.coingecko.com/coins/images/38927/large/mon.png",
 }
 
 const platformNames = {
@@ -87,6 +90,7 @@ const platformNames = {
   pendle: "Pendle",
   spark: "Spark",
   fluid: "Fluid",
+  metamask: "MetaMask",
 }
 
 const PlatformWrapper = styled.div`

@@ -1,4 +1,4 @@
-import { arbitrum, avalanche, base, berachain, bsc, celo, fraxtal, gnosis, linea, mainnet, mantle, metis, optimism, plasma, polygon, rootstock, scroll, sei, sonic, unichain, zksync } from 'viem/chains'
+import { arbitrum, avalanche, base, berachain, bsc, celo, fraxtal, gnosis, linea, mainnet, mantle, metis, monad, optimism, plasma, polygon, rootstock, scroll, sei, sonic, unichain, zksync } from 'viem/chains'
 import type { AdapterId } from '@/adapters/types'
 
 /**
@@ -38,6 +38,7 @@ export const coveredDefillamaProjects: Record<AdapterId, string[]> = {
   'spark-savings': ['spark-savings'],
   'sparklend': ['sparklend'],
   'fluid-lending': ['fluid-lending'],
+  'metamask-money': [], // one vault of DefiLlama's `veda` project, which this doesn't cover as a whole
 }
 
 /**
@@ -66,4 +67,5 @@ export const defillamaChainNames: Record<number, string[]> = {
   [celo.id]: ['Celo'],
   [unichain.id]: ['Unichain'],
   [plasma.id]: ['Plasma'],
+  [monad.id]: ['Monad'],
 }
