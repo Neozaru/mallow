@@ -13,6 +13,7 @@ import { useSparkSavingsBalances } from './useSparkSavingsBalances'
 import { useSparkLendBalances } from './useSparkLendBalances'
 import { useFluidBalances } from './useFluidBalances'
 import { useMetaMaskMoneyBalances } from './useMetaMaskMoneyBalances'
+import { useAaveAppBalances } from './useAaveAppBalances'
 
 export function useOnChainBalances(accountAddresses: Address[]): LoadableData<YieldPositionOnChain[]> {
   const { data: spotBalances, isLoading: isLoadingSpot, refetch: refetchSpotBalances } = useSpotBalances(accountAddresses)
@@ -27,6 +28,7 @@ export function useOnChainBalances(accountAddresses: Address[]): LoadableData<Yi
   const { data: sparkLendBalances, isLoading: isLoadingSparkLend, refetch: refetchSparkLendBalances } = useSparkLendBalances(accountAddresses)
   const { data: fluidBalances, isLoading: isLoadingFluid, refetch: refetchFluidBalances } = useFluidBalances(accountAddresses)
   const { data: metaMaskMoneyBalances, isLoading: isLoadingMetaMaskMoney, refetch: refetchMetaMaskMoneyBalances } = useMetaMaskMoneyBalances(accountAddresses)
+  const { data: aaveAppBalances, isLoading: isLoadingAaveApp, refetch: refetchAaveAppBalances } = useAaveAppBalances(accountAddresses)
   const isLoading = useMemo(
     () => {
       return some([
@@ -42,6 +44,7 @@ export function useOnChainBalances(accountAddresses: Address[]): LoadableData<Yi
         isLoadingSparkLend,
         isLoadingFluid,
         isLoadingMetaMaskMoney,
+        isLoadingAaveApp,
       ])
     },
     [
@@ -57,6 +60,7 @@ export function useOnChainBalances(accountAddresses: Address[]): LoadableData<Yi
       isLoadingSparkLend,
       isLoadingFluid,
       isLoadingMetaMaskMoney,
+      isLoadingAaveApp,
     ]
   )
 
@@ -73,6 +77,7 @@ export function useOnChainBalances(accountAddresses: Address[]): LoadableData<Yi
     ...(sparkLendBalances || []),
     ...(fluidBalances || []),
     ...(metaMaskMoneyBalances || []),
+    ...(aaveAppBalances || []),
   ], [
     spotBalances,
     aaveBalances,
@@ -86,6 +91,7 @@ export function useOnChainBalances(accountAddresses: Address[]): LoadableData<Yi
     sparkLendBalances,
     fluidBalances,
     metaMaskMoneyBalances,
+    aaveAppBalances,
   ])
 
   const refetchAll = useCallback(() => {
@@ -101,6 +107,7 @@ export function useOnChainBalances(accountAddresses: Address[]): LoadableData<Yi
     refetchSparkLendBalances?.()
     refetchFluidBalances?.()
     refetchMetaMaskMoneyBalances?.()
+    refetchAaveAppBalances?.()
   }, [
     refetchSpotBalances,
     refetchAaveBalances,
@@ -114,6 +121,7 @@ export function useOnChainBalances(accountAddresses: Address[]): LoadableData<Yi
     refetchSparkLendBalances,
     refetchFluidBalances,
     refetchMetaMaskMoneyBalances,
+    refetchAaveAppBalances,
   ])
 
   const filteredBalances = useMemo<YieldPositionOnChain[]>(() => {
