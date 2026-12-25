@@ -37,6 +37,7 @@ export const coveredDefillamaProjects: Record<AdapterId, string[]> = {
   'pendle-pt': ['pendle-v2'],
   'spark-savings': ['spark-savings'],
   'sparklend': ['sparklend'],
+  'fluid-lending': ['fluid-lending'],
 }
 
 /**

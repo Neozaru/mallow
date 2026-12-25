@@ -22,6 +22,7 @@ export type AdapterId =
   | 'pendle-pt'
   | 'spark-savings'
   | 'sparklend'
+  | 'fluid-lending'
 
 export type Opportunity = Omit<YieldOpportunityOnChain, 'risk' | 'rateToPrincipal' | 'poolTokenDecimals' | 'convertPrincipalToLP'> & {
   rateToPrincipal: number;

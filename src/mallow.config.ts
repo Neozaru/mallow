@@ -127,7 +127,8 @@ const mallowConfig: MallowConfig = {
       dsr: 1,
       ssr: 1,
       pendle: 2,
-      spark: 2
+      spark: 2,
+      fluid: 2
     },
     symbols: {
       EURE: 1,
