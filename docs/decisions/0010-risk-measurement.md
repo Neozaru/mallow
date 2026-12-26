@@ -1,6 +1,6 @@
 # ADR 0010: risk levels per market and per protocol.token
 
-- Status: **Proposed**
+- Status: **Accepted** (Neozaru, merged in #65, 2026-12-26)
 - Date: 2026-12-26
 - Scope: issue #64. Changes `risks` in `mallow.config.ts` and `getOpportunityRisk`. No adapter, route or dependency change.
 

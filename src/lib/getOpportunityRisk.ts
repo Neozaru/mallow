@@ -1,45 +1,20 @@
 import mallowConfig from '@/mallow.config'
 
-// Can be switched in mallow.config
-const riskFunctions = {
-  avg: ({chainRisk, protocolRisk, symbolRisk}) => {
-    const maxRisk = Math.max(chainRisk, protocolRisk, symbolRisk)
-    const avgRisk = (chainRisk + protocolRisk + symbolRisk) / 3
-    const totalRisk = maxRisk + 0.5 * avgRisk
-    return Math.min(Math.round(totalRisk), 4)
-  },
-  max: ({chainRisk, protocolRisk, symbolRisk}) => {
-    return Math.max(chainRisk, protocolRisk, symbolRisk)
-  },
-  weighted: ({chainRisk, protocolRisk, symbolRisk}) => {
-    const totalRisk = (0.4 * chainRisk) + (0.3 * protocolRisk) + (0.3 * symbolRisk)
-    return Math.min(Math.round(totalRisk), 4)
-  },
-}
+// docs/decisions/0010-risk-measurement.md
+const UNLISTED_CHAIN_RISK: RiskValue = 2
+const UNREVIEWED_RISK: RiskValue = 3
 
-type PropsGetRiskForItem = {
-  itemValue: string | number;
-  itemType: 'chains' | 'symbols' | 'protocols';
-}
-const getRiskForItem = ({ itemValue, itemType }: PropsGetRiskForItem) => {
-  if (mallowConfig.risks[itemType].hasOwnProperty(itemValue)) {
-    return mallowConfig.risks[itemType][itemValue]
-  }
-  return mallowConfig.risks.defaults[itemType]
-}
+type Params = { id: string; platform: string; symbol: string; chainId: number }
 
-const getRisksForOpportunityOnChain = ({ platform, symbol, chainId }) => {
-  return {
-    chainRisk: getRiskForItem({ itemType: 'chains', itemValue: chainId }),
-    protocolRisk: getRiskForItem({ itemType: 'protocols', itemValue: platform }),
-    symbolRisk: getRiskForItem({ itemType: 'symbols', itemValue: symbol.split('.')[0].toUpperCase() })
-  }
-}
-
-const getOpportunityRisk = ({ platform, symbol, chainId }) => {
-  const riskFunction = riskFunctions[mallowConfig.risks.algo || 'avg']
-  const risks = getRisksForOpportunityOnChain({ platform, symbol, chainId })
-  return riskFunction(risks)
+/** Worst of the chain, the market (platform on that chain) and the position (vault id, else platform.TOKEN). */
+const getOpportunityRisk = ({ id, platform, symbol, chainId }: Params): RiskValue => {
+  const { chains, markets, positions, vaults } = mallowConfig.risks
+  const token = symbol.split('.')[0].toUpperCase() // bridged variants: DAI.e, USDC.e
+  return Math.max(
+    chains[chainId] ?? UNLISTED_CHAIN_RISK,
+    markets[`${platform}.${chainId}`] ?? 0,
+    vaults[id] ?? positions[`${platform}.${token}`] ?? UNREVIEWED_RISK,
+  ) as RiskValue
 }
 
 export default getOpportunityRisk
