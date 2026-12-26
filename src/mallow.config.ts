@@ -40,22 +40,22 @@ const enabledChains = [
 
 type ChainId = (typeof enabledChains[number])['id']
 
-type RiskAlgo = 'avg' | 'max' | 'weighted'
-
 type MallowConfig = {
   enabledChains: readonly [Chain, ...Chain[]];
   chains: { [c in ChainId]: ChainConfig };
   mallowContractAddresses: { [c in ChainId]: { manager: Address, bridgeHandler: Address } };
+  /** 0 to 3 (S, L, M, H). Formula, rubric, reasons and sources: docs/decisions/0010-risk-measurement.md */
   risks: {
-    algo: RiskAlgo;
-    defaults: {
-      chains: number;
-      protocols: number;
-      symbols: number;
-    };
+    /** Unlisted chain: 2. */
     chains: { [chainId: number]: RiskValue };
-    protocols: { [protocol: string]: RiskValue };
-    symbols: { [symbol: string]: RiskValue };
+    /** Floor for one platform on one chain, keyed `platform.chainId`. */
+    markets: { [platformOnChain: string]: RiskValue };
+    /** A token's own value: no position may be below it (unit test). Not part of the formula. */
+    tokens: { [token: string]: RiskValue };
+    /** Keyed `platform.TOKEN` (uppercase, without `.e`). Unlisted: 3. */
+    positions: { [platformToken: string]: RiskValue };
+    /** Keyed by opportunity id, replaces the position value. */
+    vaults: { [id: string]: RiskValue };
   }
 }
 
@@ -100,66 +100,123 @@ const mallowConfig: MallowConfig = {
     }
   },
   risks: {
-    algo: 'max',
-    defaults: {
-      chains: 2,
-      protocols: 3,
-      symbols: 3
-    },
     chains: {
       [mainnet.id]: 0,
       [optimism.id]: 1,
       [base.id]: 1,
       [arbitrum.id]: 1,
+      [unichain.id]: 1,
       [scroll.id]: 2,
       [zksync.id]: 2,
-      [gnosis.id]: 1,
+      [gnosis.id]: 2,
       [polygon.id]: 2,
       [sonic.id]: 2,
       [avalanche.id]: 2,
       [linea.id]: 2,
-      [bsc.id]: 1,
+      [bsc.id]: 2,
       [mantle.id]: 2,
-      [fraxtal.id]: 1,
+      [fraxtal.id]: 2,
       [monad.id]: 2
     },
-    protocols: {
-      spot: 0,
-      aave: 0,
-      morpho: 1,
-      beefy: 2,
-      dsr: 1,
-      ssr: 1,
-      pendle: 2,
-      spark: 2,
-      fluid: 2,
-      metamask: 2
+    markets: {
+      [`aave.${plasma.id}`]: 3,
     },
-    symbols: {
-      EURE: 1,
-      AUSDC: 1,
-      AUSDT: 1,
-      ADAI: 1,
-      AUSDS: 2,
+    tokens: {
       USDC: 0,
-      JPYC: 2,
       EURC: 0,
       USDT: 1,
       USDT0: 1,
       'USD₮0': 1,
       DAI: 1,
       SDAI: 1,
-      XDAI: 1,
       WXDAI: 1,
       USDS: 1,
       GHO: 1,
-      STKGHO: 2,
-      STKAGHO: 2,
-      STKAUSDC: 2,
-      STKAUSDT: 2,
-      STKAUSDT0: 2,
-      PTAUSDT0: 2,
+      EURE: 1,
       MUSD: 2,
+      JPYC: 2,
+    },
+    positions: {
+      'aave.USDC': 0,
+      'aave.EURC': 0,
+      'aave.USDT': 1,
+      'aave.USDT0': 1,
+      'aave.USD₮0': 1,
+      'aave.DAI': 1,
+      'aave.WXDAI': 1,
+      'aave.USDS': 1,
+      'aave.SDAI': 1,
+      'aave.GHO': 1,
+      'aave.EURE': 1,
+      'aave.MUSD': 2,
+      'aave.STKAUSDC': 2,
+      'aave.STKAUSDT': 2,
+      'aave.STKAGHO': 2,
+
+      'morpho.USDC': 1,
+      'morpho.EURC': 1,
+      'morpho.DAI': 1,
+      'morpho.USDT': 1,
+      'morpho.USDT0': 1,
+
+      // SparkLend and Spark Savings share the platform: the higher value here, SparkLend lowered in `vaults`.
+      'spark.USDC': 2,
+      'spark.USDT': 2,
+      'spark.DAI': 1,
+      'spark.USDS': 1,
+
+      'ssr.USDS': 1,
+      'dsr.SDAI': 1,
+
+      'fluid.USDC': 3,
+      'fluid.USDT': 3,
+      'fluid.USD₮0': 3,
+      'fluid.USDT0': 3,
+      'fluid.GHO': 3,
+
+      'pendle.PTAUSDC': 2,
+      'pendle.PTAUSDT': 2,
+      'pendle.PTAGHO': 2,
+      'pendle.PTSDAI': 2,
+      'pendle.PTUSDS': 2,
+      'pendle.PTSTKAUSDC': 2,
+      'pendle.PTSTKAUSDT': 2,
+      'pendle.PTSTKGHO': 2,
+      'pendle.PTAUSDT0': 3,
+
+      'metamask.MUSD': 2,
+
+      // Beefy: H unless the vault is reviewed (`vaults`).
+      'beefy.USDC': 3,
+      'beefy.USDT': 3,
+      'beefy.USD₮0': 3,
+      'beefy.EURC': 3,
+      'beefy.USDS': 3,
+    },
+    vaults: {
+      'sparklend-usdc-1': 1,
+      'sparklend-usdt-1': 1,
+
+      // Beefy vaults with reviewed collateral.
+      'morpho-v2-ethereum-steakhouse-prime-usdc': 2,
+      'morpho-v2-ethereum-steakhouse-prime-usdt': 2,
+      'morpho-steakhouse-usdc': 2,
+      'morpho-v2-ethereum-steakhouse-high-yield-usdt': 2,
+      'morpho-eth-gauntlet-prime-usdc': 2,
+      'morpho-eth-kpk-usdc': 2,
+      'morpho-base-gauntlet-prime-usdc': 2,
+      'morpho-base-gauntlet-frontier-usdc': 2,
+      'morpho-base-steakhouse-prime-eurc': 2,
+      'morpho-arb-steakhouse-usdc': 2,
+      'morpho-arb-steakhouse-v2-usdc': 2,
+      'morpho-arb-steakhouse-usdt': 2,
+      'morpho-arb-gauntlet-core-usdc': 2,
+      'morpho-arb-gauntlet-prime-usdc': 2,
+      'morpho-arb-hyperithm-usdc': 2,
+      'morpho-op-gauntlet-prime-usdc': 2,
+      'sky-usds-spk': 2,
+      'aavev4-avax-usdc': 2,
+      'aavev4-avax-usdt': 2,
     }
   }
 }
