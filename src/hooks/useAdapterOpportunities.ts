@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import createOpportunity from '@/lib/createOpportunity'
 import { baseToShares } from '@/lib/lpUtils'
 import { forceQuery } from '@/lib/forceRefresh'
+import getChainName from '@/utils/getChainName'
 import { AdapterError, kindFromHttpStatus } from '@/adapters/errors'
 import { parseAdapterError, parseAdapterResult } from '@/adapters/serialize'
 import type { AdapterId, AdapterResult } from '@/adapters/types'
@@ -39,15 +40,33 @@ function adapterQueryOptions(id: AdapterId) {
   }
 }
 
+/** Names shown to the user when an adapter fails. */
+const SOURCE_NAMES: Record<AdapterId, string> = {
+  'beefy': 'Beefy',
+  'sky-ssr': 'Sky savings',
+  'sdai-gnosis': 'sDAI',
+  'morpho': 'Morpho',
+  'aave-v3': 'Aave',
+  'aave-umbrella': 'Aave Umbrella',
+  'pendle-pt': 'Pendle',
+  'spark-savings': 'Spark Savings',
+  'sparklend': 'SparkLend',
+  'fluid-lending': 'Fluid',
+  'metamask-money': 'MetaMask Money',
+  'aave-app': 'Aave App',
+}
+
 export type AdapterOpportunities = {
   data: YieldOpportunityOnChain[];
   isLoading: boolean;
   error?: unknown;
+  /** The adapter, or "adapter (chain)" when only some chains failed. */
+  failedSources: string[];
 }
 
 /**
  * Opportunities of one adapter, with risk applied. A failing adapter returns
- * `{ data: [], isLoading: false, error }` so it never blocks the page.
+ * `{ data: [], isLoading: false, error, failedSources }` so it never blocks the page.
  */
 export function useAdapterOpportunities(
   id: AdapterId,
@@ -58,10 +77,10 @@ export function useAdapterOpportunities(
   return useMemo<AdapterOpportunities>(() => {
     if (error) {
       console.error(`Adapter ${id} failed`, error)
-      return { data: [], isLoading: false, error }
+      return { data: [], isLoading: false, error, failedSources: [SOURCE_NAMES[id]] }
     }
     if (!data) {
-      return { data: [], isLoading }
+      return { data: [], isLoading, failedSources: [] }
     }
     data.partialFailures.forEach(({ chainId, error }) => console.warn(`Adapter ${id}: chain ${chainId} failed`, error))
     const opportunities: YieldOpportunityOnChain[] = data.opportunities.map(({ lpSharePrice, ...opportunity }) => createOpportunity({
@@ -71,6 +90,8 @@ export function useAdapterOpportunities(
         ? undefined
         : (principal: bigint) => baseToShares(principal, lpSharePrice),
     }))
-    return { data: opportunities, isLoading: false }
+    const failedSources = data.partialFailures.map(({ chainId }) =>
+      chainId === undefined ? SOURCE_NAMES[id] : `${SOURCE_NAMES[id]} (${getChainName(chainId)})`)
+    return { data: opportunities, isLoading: false, failedSources }
   }, [id, data, isLoading, error])
 }

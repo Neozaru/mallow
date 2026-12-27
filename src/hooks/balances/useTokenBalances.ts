@@ -1,6 +1,8 @@
 import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Address } from 'viem';
+import { uniq } from 'lodash';
+import getChainName from '@/utils/getChainName';
 import getSupportedChainIds from '@/utils/getSupportedChainIds';
 import { apiRequest } from '@/lib/apiClient';
 import { forceQuery } from '@/lib/forceRefresh';
@@ -33,14 +35,18 @@ export function useTokenBalances(accountAddresses: Address[], tokenConfigs: Toke
   })
   return useMemo(() => {
     if (isQueryLoading) {
-      return { isLoading: true, data: [], error }
+      return { isLoading: true, data: [], error, failedSources: [] }
     }
+    // The whole request failed, or the server couldn't read a chain (its entries are 'failure', with a 0 balance).
+    const failedSources = error
+      ? ['on-chain balances']
+      : uniq(data?.balances.filter(({ status }) => status === 'failure').map(({ chainId }) => `${getChainName(chainId)} balances`))
     const balances = data?.balances.map(({ accountAddress, tokenAddress, chainId, status, balance }) => ({
       balance: status === 'success' ? BigInt(balance) : BigInt(0),
       tokenAddress,
       accountAddress,
       chainId
     })) || []
-    return { isLoading: false, error, data: balances, isFetching, refetch }
+    return { isLoading: false, error, data: balances, isFetching, refetch, failedSources }
   }, [data, isQueryLoading, error, isFetching, refetch])
 }

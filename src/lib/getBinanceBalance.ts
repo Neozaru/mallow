@@ -23,7 +23,7 @@ const sendRequest = ({ requestPath, queryParams = {}, apiKey, secretKey }) => {
     })
 }
 
-export async function getBinanceBalance(): Promise<YieldPositionExchange[]> {
+export async function getBinanceBalance(onFailure?: () => void): Promise<YieldPositionExchange[]> {
   const apiKey = SettingsService.getSettings().apiKeys.binanceApiKey
   const secretKey = SettingsService.getSettings().apiKeys.binanceApiSecret
   if (!apiKey || !secretKey) {
@@ -83,6 +83,7 @@ export async function getBinanceBalance(): Promise<YieldPositionExchange[]> {
     return [...spotBalances, ...earnBalances]
   } catch (error) {
     console.error('Error fetching balances:', isAxiosError(error) && error.response?.data || error)
+    onFailure?.()
     return []
   }
 }

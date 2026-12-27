@@ -15,11 +15,11 @@ const stablecoinAddressesAndChainArray: TokenConfigAndSymbol[] = stablecoinAddre
 })
 
 export function useSpotBalances(accountAddresses: Address[]): LoadableData<YieldPositionOnChain[]> {
-  const { data: spotTokenBalances, isLoading, error, refetch } = useTokenBalances(accountAddresses, stablecoinAddressesAndChainArray)
+  const { data: spotTokenBalances, isLoading, error, refetch, failedSources } = useTokenBalances(accountAddresses, stablecoinAddressesAndChainArray)
   return useMemo(() => {
     if (error) {
       console.error(error)
-      return { isLoading: false, balances: [] }
+      return { isLoading: false, balances: [], failedSources }
     }
     if (isLoading || !spotTokenBalances) {
       return { balances: [], isLoading: true }
@@ -45,6 +45,6 @@ export function useSpotBalances(accountAddresses: Address[]): LoadableData<Yield
         isSpot: true
       }
     }) || []
-    return { data: balances, isLoading: false, refetch }
-  }, [isLoading, spotTokenBalances, error, refetch])
+    return { data: balances, isLoading: false, refetch, failedSources }
+  }, [isLoading, spotTokenBalances, error, refetch, failedSources])
 }

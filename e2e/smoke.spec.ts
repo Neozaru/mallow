@@ -35,6 +35,41 @@ test('Pro shows every position with the right amounts', async ({ page }) => {
     expectTotals(rows, parseNumber(await page.getByTestId('total-balance').innerText()), parseNumber(await page.getByTestId('total-apy').innerText()))
   }).toPass({ timeout: TIMEOUT })
   await expectNoBrokenText(page)
+  await expect(page.getByTestId('failed-sources')).toHaveCount(0)
+})
+
+// The Beefy API is read by the page itself, sDAI through our own route: each used to keep the page on "Loading...".
+for (const source of [
+  { name: 'Beefy', adapter: 'beefy', url: 'https://api.beefy.finance/**' },
+  { name: 'sDAI', adapter: 'sdai-gnosis', url: '**/api/adapters/sdai-gnosis' },
+]) {
+  test(`Pro shows the other positions and warns when ${source.name} is down`, async ({ page }) => {
+    await page.route(source.url, route => route.fulfill({ status: 502, json: { error: 'down' } }))
+    await watchAddresses(page, layoutAddresses)
+    await page.goto('/pro')
+    await waitUntilLoaded(page, TIMEOUT)
+    await expect(page.getByTestId('failed-sources')).toContainText(source.name)
+    await expect(page.getByText('Partial total')).toBeVisible()
+    await expect(async () => {
+      const rows = await readRows(page)
+      recorded.expected.filter(p => isShown(p) && p.adapter !== source.adapter && layoutAddresses.includes(p.account as typeof layoutAddresses[number]))
+        .forEach(position => expectPosition(rows, position, allOpportunities, 0.01))
+    }).toPass({ timeout: TIMEOUT })
+    await expectNoBrokenText(page)
+    await expectNoHorizontalScroll(page)
+  })
+}
+
+test('Pro warns when an exchange refuses the request', async ({ page }) => {
+  await page.route('**/api/exchanges/binance/**', route => route.fulfill({ status: 401, json: {} }))
+  await watchAddresses(page, [])
+  await page.addInitScript(() => {
+    const settings = JSON.parse(localStorage.getItem('settings')!)
+    Object.assign(settings.apiKeys, { binanceApiKey: 'test', binanceApiSecret: 'test' })
+    localStorage.setItem('settings', JSON.stringify(settings))
+  })
+  await page.goto('/pro')
+  await expect(page.getByTestId('failed-sources')).toContainText('Binance', { timeout: TIMEOUT })
 })
 
 test('Pro: fits the screen, currency switch and spot toggle', async ({ page }) => {

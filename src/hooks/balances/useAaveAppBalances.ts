@@ -41,6 +41,6 @@ export function useAaveAppBalances(accountAddresses: Address[]): LoadableData<Yi
         formattedBalance,
       }
     }) || []
-    return { data: balances, isLoading, error, refetch }
+    return { data: balances, isLoading, error, refetch, failedSources: error ? ['Aave App'] : [] }
   }, [data, isLoading, error, refetch])
 }

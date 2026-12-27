@@ -122,7 +122,7 @@ const safe = async <T>(label: string, fn: () => Promise<T>, fallback: T): Promis
   }
 }
 
-export async function getOkxBalances(): Promise<YieldPositionExchange[]> {
+export async function getOkxBalances(onFailure?: () => void): Promise<YieldPositionExchange[]> {
   const { okxApiKey, okxApiSecret, okxApiPassphrase } = SettingsService.getSettings().apiKeys
   if (!okxApiKey || !okxApiSecret || !okxApiPassphrase) {
     return []
@@ -130,10 +130,18 @@ export async function getOkxBalances(): Promise<YieldPositionExchange[]> {
   const credentials = { apiKey: okxApiKey, apiSecret: okxApiSecret, passphrase: okxApiPassphrase }
 
   // One failing endpoint must not hide the rows of the others.
+  const balanceRows = (label: string, path: string) => safe(label, async () => {
+    try {
+      return dataOf(await sendSignedGet(path, credentials))
+    } catch (error) {
+      onFailure?.()
+      throw error
+    }
+  }, [] as Row[])
   const [funding, trading, savings] = await Promise.all([
-    safe('funding balances', async () => dataOf(await sendSignedGet('asset/balances', credentials)), [] as Row[]),
-    safe('trading balances', async () => dataOf(await sendSignedGet('account/balance', credentials)), [] as Row[]),
-    safe('savings balances', async () => dataOf(await sendSignedGet('finance/savings/balance', credentials)), [] as Row[]),
+    balanceRows('funding balances', 'asset/balances'),
+    balanceRows('trading balances', 'account/balance'),
+    balanceRows('savings balances', 'finance/savings/balance'),
   ])
 
   const spot = parseSpotBalances(funding, trading as unknown as { details?: Row[] }[])

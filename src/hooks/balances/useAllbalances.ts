@@ -1,4 +1,5 @@
 import { useCallback, useMemo } from 'react'
+import { uniq } from 'lodash'
 import useExchangeBalances from './useExchangeBalances'
 import { useOnChainBalances } from './useOnChainBalances'
 import useCurrencyRates from '../useCurrencyRates'
@@ -29,8 +30,8 @@ const useAllBalances = ({
   enableExchanges = false
 }) => {
 
-  const { data: exchangeBalances, isLoading: isExchangeBalancesLoading } = useExchangeBalances(enableExchanges)
-  const { data: onChainBalances, isLoading: isOnChainBalancesLoading } = useOnChainBalances(accountAddresses)
+  const { data: exchangeBalances, isLoading: isExchangeBalancesLoading, failedSources: failedExchanges } = useExchangeBalances(enableExchanges)
+  const { data: onChainBalances, isLoading: isOnChainBalancesLoading, failedSources: failedOnChain } = useOnChainBalances(accountAddresses)
 
   const isLoading = useMemo(() => {
     return isOnChainBalancesLoading || isExchangeBalancesLoading
@@ -66,9 +67,16 @@ const useAllBalances = ({
     addBalanceUsd
   ])
 
+  // A position without its exchange rate has no USD value: it drops out of the table and the total.
+  const missingRates = currencyRates
+    ? allBalances.map(p => p.currency).filter(c => c !== 'USD' && !currencyRates[c]).map(c => `${c} exchange rate`)
+    : []
+  const failedSources = isLoading ? [] : uniq([...(failedOnChain ?? []), ...(failedExchanges ?? []), ...missingRates])
+
   return {
     data: allBalances,
-    isLoading
+    isLoading,
+    failedSources
   }
 }
 

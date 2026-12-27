@@ -100,7 +100,20 @@ const NothingToShow = styled.div`
   text-align: center;
 `;
 
-const availableCurrencies = ['USD', 'EUR', 'BTC']
+const FailedSources = styled.div`
+  margin: 10px;
+  padding: 10px;
+  border: 1px solid #d98e04;
+  border-radius: 8px;
+  color: #d98e04;
+`;
+
+const PartialTotal = styled.div`
+  color: #d98e04;
+  font-weight: 600;
+`;
+
+const availableCurrencies =['USD', 'EUR', 'BTC']
 
 const columnHelper = createColumnHelper<YieldPositionAnyWithCurrencyInfo>()
 
@@ -203,7 +216,7 @@ const AllBalances: React.FC<AllBalancesProps> = ({
   displayAccounts = false,
   enableExchanges = false
 }) => {
-  const { data: allBalances, isLoading } = useAllBalances({
+  const { data: allBalances, isLoading, failedSources } = useAllBalances({
     accountAddresses,
     manualPositions,
     enableExchanges
@@ -303,11 +316,17 @@ const AllBalances: React.FC<AllBalancesProps> = ({
     enableSorting: true,
   })
 
+  const isPartial = failedSources.length > 0
+
   return isLoading ? <LoadingSpinner/>
     : <>
+        {isPartial && <FailedSources role='alert' data-testid='failed-sources'>
+          ⚠️ Could not load: {failedSources.join(', ')}. Positions may be missing, so the total, APY and earnings are incomplete.
+        </FailedSources>}
         <ComponentHeader>
           <Summary>
             <TotalWithAPY>
+              {isPartial && <PartialTotal>Partial total</PartialTotal>}
               <Total data-testid='total-balance' onClick={toggleCurrency}>{formatDashboardBalance(balancesSum)}</Total>
               <APY data-testid='total-apy'>{(hasEnoughBalance ? averageAPY*100 : 0).toFixed(2)}% APY</APY>
             </TotalWithAPY>

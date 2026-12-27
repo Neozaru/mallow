@@ -66,6 +66,7 @@ type LoadableData<T> = {
   error?: unknown;
   isFetching?: boolean | undefined;
   refetch?: () => void;
+  failedSources?: string[]; // names of the sources that didn't answer: `data` may miss their positions
 };
 
 type FetchableData<T> = LoadableData<T> & {

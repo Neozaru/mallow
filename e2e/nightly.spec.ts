@@ -70,7 +70,9 @@ for (const wallet of testWallets) {
     await watchAddresses(page, [wallet.address])
     await page.goto('/pro')
     await waitUntilLoadedOrSkip(page)
-    const down = wallet.holds.map(h => h.adapter as string).filter(id => downSources.includes(id))
+    // The page reads Beefy's API itself too: that one is named by its host.
+    const down = wallet.holds.map(h => h.adapter as string)
+      .filter(id => downSources.includes(id) || (id === 'beefy' && downSources.includes('api.beefy.finance')))
     test.skip(down.length > 0, `source down: ${down.join(', ')}`)
     await expect(async () => {
       const rows = await readRows(page)

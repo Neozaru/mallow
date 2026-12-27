@@ -39,7 +39,7 @@ async function coinbaseApiGet(endpoint: string) {
   return axios.get(requestPath, { headers })
 }
 
-export async function getCoinbaseBalance(): Promise<YieldPositionExchange[]> {
+export async function getCoinbaseBalance(onFailure?: () => void): Promise<YieldPositionExchange[]> {
   try {
     const responsePortfolios = await coinbaseApiGet('portfolios')
     const portfolioUuid = responsePortfolios.data.portfolios[0].uuid
@@ -61,6 +61,7 @@ export async function getCoinbaseBalance(): Promise<YieldPositionExchange[]> {
     })
   } catch (error) {
     console.error('Error fetching portfolios:', isAxiosError(error) && error.response?.data || error)
+    onFailure?.()
     return []
   }
 }
