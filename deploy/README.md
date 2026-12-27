@@ -48,7 +48,7 @@ curl -sI http://127.0.0.1:3001/ | head -1
 
 # 4. Apache: modules + basic auth password
 sudo apt-get install -y apache2-utils                 # htpasswd
-sudo htpasswd -c /etc/apache2/.htpasswd-mallow-staging neozaru
+sudo htpasswd -B -c /etc/apache2/.htpasswd-mallow-staging neozaru
 sudo chown root:www-data /etc/apache2/.htpasswd-mallow-staging && sudo chmod 640 /etc/apache2/.htpasswd-mallow-staging
 sudo a2enmod proxy proxy_http headers auth_basic
 
