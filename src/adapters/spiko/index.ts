@@ -1,6 +1,7 @@
 import type { Address } from 'viem'
 import { arbitrum, mainnet } from 'viem/chains'
 import { assertShape } from '../errors'
+import { perChain } from '../run'
 import type { AdapterContext, Opportunity, ProtocolAdapter } from '../types'
 
 // Addresses and sources: docs/protocols/spiko.md
@@ -74,13 +75,15 @@ export const spikoAdapter: ProtocolAdapter = {
     // Compounded from the NAV growth over the window.
     const apy = Math.pow(latest.value / start.value, 365 * DAY_MS / (latest.time - start.time)) - 1
 
-    const opportunities: Opportunity[] = tokens.map(({ chainId, network, address }) => {
+    // A token that moved on one chain only drops that chain.
+    const { items: opportunities, partialFailures } = await perChain<Opportunity>(tokens.map(t => t.chainId), async chainId => {
+      const { network, address } = tokens.find(t => t.chainId === chainId)!
       assertShape(
         shareClass.tokens.some(t => t.network === network && t.address.toLowerCase() === address.toLowerCase()),
         `USTBL on ${network} is no longer ${address}`,
         API
       )
-      return {
+      return [{
         id: `spiko-ustbl-${chainId}`,
         symbol: 'USTBL',
         platform: 'spiko',
@@ -93,8 +96,8 @@ export const spikoAdapter: ProtocolAdapter = {
         poolTokenAddress: address,
         poolAddress: address,
         metadata: { link: 'https://www.spiko.io/spiko-treasury-bills' },
-      }
+      }]
     })
-    return { opportunities, partialFailures: [] }
+    return { opportunities, partialFailures }
   },
 }
