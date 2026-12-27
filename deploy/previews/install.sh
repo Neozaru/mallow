@@ -10,7 +10,7 @@ stop() { echo "STOP: $*" >&2; exit 1; }
 echo "== Checks (nothing changed yet)"
 [ "$(id -u)" = 0 ] || stop "run with sudo"
 grep -q ghcr.io /root/.docker/config.json 2> /dev/null || stop "root is not logged in to ghcr.io (deploy/README.md, step 1)"
-[ -f /etc/apache2/.htpasswd-mallow-staging ] || stop "no staging password file (deploy/README.md, step 4)"
+[ -s /etc/apache2/.htpasswd-mallow-staging ] || stop "no staging password file, or an empty one (deploy/README.md, step 4)"
 command -v certbot > /dev/null || stop "certbot is missing"
 iptables -nL DOCKER-USER > /dev/null || stop "no DOCKER-USER chain: Docker doesn't use iptables here"
 for host in "${HOSTS[@]}"; do getent hosts "$host" > /dev/null || stop "$host doesn't resolve: add it to the DNS"; done
@@ -39,7 +39,7 @@ a2enmod -q proxy proxy_http headers auth_basic rewrite ssl macro
 a2ensite -q mallow-previews
 reload_apache
 certbot certonly --webroot -w /var/lib/mallow-previews/acme --cert-name preview.mallow.money \
-  "${HOSTS[@]/#/-d}" --non-interactive --keep-until-expiring --deploy-hook "systemctl reload apache2"
+  -d "$(IFS=,; echo "${HOSTS[*]}")" --non-interactive --keep-until-expiring --deploy-hook "systemctl reload apache2"
 reload_apache
 
 echo "== Timer"
