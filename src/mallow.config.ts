@@ -189,6 +189,9 @@ const mallowConfig: MallowConfig = {
       // Money market fund of US T-bills (docs/protocols/spiko.md).
       'spiko.USTBL': 1,
 
+      // Fund of US T-bills (docs/protocols/superstate.md).
+      'superstate.USTB': 1,
+
       // Beefy: H unless the vault is reviewed (`vaults`).
       'beefy.USDC': 3,
       'beefy.USDT': 3,

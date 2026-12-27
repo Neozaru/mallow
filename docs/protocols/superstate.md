@@ -1,0 +1,11 @@
+# Invesco USTB on Superstate (`superstate`)
+
+- **Date**: 2026-12-27. **Issue**: https://github.com/Neozaru/mallow/issues/81
+- **What it is**: USTB, a share of the Invesco Short Duration US Government Securities Fund (US T-bills), tokenised by Superstate. It accumulates: its NAV in USD grows. Only allowlisted wallets of accredited investors and qualified purchasers can hold it ([fund page](https://superstate.com/assets/ustb)).
+- **Data source**: Superstate's public API, no key ([docs](https://docs.superstate.com/investors/api), [OpenAPI](https://api.superstate.com/api-docs/openapi.json)): [instrument](https://api.superstate.com/v3/instruments/USTB) (token address) and [NAV history](https://api.superstate.com/v3/funds/1/nav-history) (`source_nav_date` is the valuation day).
+  APY = NAV growth over the last 30 days, compounded yearly, net of fees: 3.82 % from 2026-11-23 to 2026-12-23. Superstate showed 3.76 % as its [30-day yield](https://api.superstate.com/v1/funds/1/yield), close to the same growth without compounding (3.75 %). DefiLlama showed 3.63 % (why was not checked).
+- **Contract** (USTB token, Ethereum): `0x43415eB6ff9DB7E26A15b704e7A3eDCe97d31C4e` ([Superstate docs](https://docs.superstate.com/investors/smart-contracts), [Etherscan](https://etherscan.io/token/0x43415eB6ff9DB7E26A15b704e7A3eDCe97d31C4e)); `decimals()` is read on chain (6).
+- **Icons**: [CoinGecko](https://api.coingecko.com/api/v3/coins/superstate-short-duration-us-government-securities-fund-ustb) (token), [Superstate's GitHub](https://github.com/superstateinc) (platform).
+- **Risk** ([ADR 0010](../decisions/0010-risk-measurement.md)): low (1), to confirm. Short-dated US government debt held at BNY Mellon, managed by Invesco ([fund page](https://superstate.com/assets/ustb)), but the issuer controls upgradeable permissioned contracts and has burned tokens from holders ([third-party review](https://curation.yearn.fi/report/superstate-ustb/)).
+- **Known limits**: not covered: USTB on Plume and Solana, book-entry shares, USTB supplied elsewhere (e.g. Aave Horizon), Superstate's other funds. No e2e test wallet. Whether a tracked account is allowlisted is not shown.
+  The value is the last released NAV, slightly behind the continuous on-chain price used to redeem. Audit reports were not read; the same review says the current token version has no published audit.
