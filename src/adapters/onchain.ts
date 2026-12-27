@@ -1,4 +1,5 @@
 import { erc20Abi, type Address, type ContractFunctionParameters, type PublicClient } from 'viem'
+import { toAdapterError } from './errors'
 import type { AdapterContext } from './types'
 
 type CallResult = { status: 'success'; result: unknown } | { status: 'failure'; error: Error }
@@ -20,7 +21,7 @@ export async function multicallAllowFailure(client: PublicClient, contracts: Con
 
 /**
  * Batched decimals() reads on one chain. Addresses whose read fails are absent from the
- * returned map: the caller decides the fallback.
+ * returned map: the caller decides the fallback. Throws if the RPC answered none of them.
  */
 export async function readDecimals(ctx: Pick<AdapterContext, 'getClient'>, chainId: number, addresses: Address[]): Promise<Map<string, number>> {
   const unique = [...new Set(addresses.map(a => a.toLowerCase() as Address))]
@@ -28,6 +29,10 @@ export async function readDecimals(ctx: Pick<AdapterContext, 'getClient'>, chain
     ctx.getClient(chainId),
     unique.map(address => ({ address, abi: erc20Abi, functionName: 'decimals' }))
   )
+  const errors = results.flatMap(r => r.status === 'failure' ? [toAdapterError(r.error)] : [])
+  if (errors.length > 0 && errors.length === results.length && errors.every(e => e.kind === 'transient')) {
+    throw errors[0]
+  }
   const decimals = new Map<string, number>()
   results.forEach((r, i) => {
     if (r.status === 'success') decimals.set(unique[i], Number(r.result))

@@ -3,7 +3,7 @@
 # and `claude_args` (the flags for claude-code-action). Model, turns, time and tools are changed there,
 # never in .github/workflows/.
 #
-# Usage: scripts/agent/claude-config.sh <fix|review|prReview|discovery> >> "$GITHUB_OUTPUT"
+# Usage: scripts/agent/claude-config.sh <fix|review|prReview|discovery|explore> >> "$GITHUB_OUTPUT"
 set -euo pipefail
 DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 role="${1:?role required}"
@@ -18,5 +18,7 @@ if [ -n "$schema" ]; then
   case "$json" in *"'"*) echo "claude-config.sh: $schema must not contain a single quote" >&2; exit 1 ;; esac
   args="$args --json-schema '$json'"
 fi
+mcp="$(jq -r '.mcpConfig // empty' <<< "$cfg")"
+if [ -n "$mcp" ]; then args="$args --mcp-config $DIR/$mcp"; fi
 jq -r '"model=\(.model)", "timeout=\(.timeoutMinutes)"' <<< "$cfg"
 printf 'claude_args=%s\n' "$args"

@@ -308,8 +308,8 @@ const AllBalances: React.FC<AllBalancesProps> = ({
         <ComponentHeader>
           <Summary>
             <TotalWithAPY>
-              <Total onClick={toggleCurrency}>{formatDashboardBalance(balancesSum)}</Total>
-              <APY>{(hasEnoughBalance ? averageAPY*100 : 0).toFixed(2)}% APY</APY>
+              <Total data-testid='total-balance' onClick={toggleCurrency}>{formatDashboardBalance(balancesSum)}</Total>
+              <APY data-testid='total-apy'>{(hasEnoughBalance ? averageAPY*100 : 0).toFixed(2)}% APY</APY>
             </TotalWithAPY>
             {hasEnoughBalance && <Details>
               <Earnings>

@@ -1,0 +1,72 @@
+# E2E tests
+
+They open the real app (production build) in a browser. Everything runs on your machine, headless or with a visible
+browser; only opening the GitHub issues needs GitHub Actions. Reasons: `docs/decisions/0012-e2e-tests.md`.
+
+## Run them locally
+
+```bash
+yarn playwright install chromium   # once
+yarn build                         # after each code change
+yarn test:e2e:smoke                # about 30 s, no network
+yarn test:e2e:nightly              # 1 to 3 min, live data
+```
+
+| To | Do |
+|---|---|
+| Watch the browser | add `--headed` (one at a time: `--headed --workers=1`) |
+| Step through a test | add `--ui` or `--debug` |
+| Run one test, one screen size | `yarn playwright test -c e2e --project=smoke-desktop --grep Explore` |
+| Test `yarn dev` instead of the build | `E2E_BASE_URL=http://localhost:3000 yarn test:e2e:smoke` (slower: open the pages once first) |
+| See the screenshots of a failure | `yarn playwright show-report e2e-results/report` |
+| Let Claude explore the app | `yarn e2e:explore` (add `--headed` to watch); needs `claude` (logged in) and `jq` |
+
+The tests start the app on port 3100. With `ALCHEMY_API_KEY` in `.env.local` the app
+uses it in the nightly tests; without it, public RPCs. The API allows 120
+adapter requests a minute per visitor: start your own server with `TRUST_PROXY=1` so that each nightly test counts as one
+visitor, or a page can stay on "Loading...".
+
+## What is checked
+
+- **Smoke** (`e2e/smoke.spec.ts`; every PR, job `smoke (browser)`): each page loads on desktop and phone, amounts,
+  totals and APYs are those computed from recorded data, sorting, filters, currencies, API routes refuse bad input.
+  No secret and no network, so a failure is a real one.
+- **Nightly** (`e2e/nightly.spec.ts`; `e2e-nightly.yml`, 04:07 Paris): each wallet's amounts in Pro against a direct
+  `balanceOf` read, plausible APYs, no `NaN`, no page wider than the screen. Each check that fails is tried again. An
+  source that is down (our route answers 502) skips the checks that need it, and every check of a page it keeps on
+  "Loading...": protocol-watch reports it.
+- **Exploration** (off by default): Claude (Haiku, at most 40 turns, 10 minutes) uses the app with a browser and
+  nothing else. A script replays each bug it reports twice in fresh browsers (`e2e/replay.spec.ts`) and drops those
+  that don't come back. Start it with `yarn e2e:explore`, or Actions → e2e-nightly → Run workflow with "explore"
+  ticked. It uses the Claude subscription (`CLAUDE_CODE_OAUTH_TOKEN`, or your logged-in CLI), never an API key.
+  Smoke and nightly checks never call Claude.
+
+## Nightly issues
+
+`scripts/agent/e2e-issues.sh` opens at most 3 `agent:triage` issues a night, worst first, with a screenshot. Nothing gets
+fixed until you add `agent:fix`. Dedupe is by the fingerprint `e2e-nightly:<key>`: open or closed as *not planned* →
+skipped; closed as completed → new issue that links it.
+
+- Screenshots are on the branch `e2e-screenshots`, never merged. To free the space, delete the branch: old issues lose
+  their images.
+- Everything found, skipped or over the limit is in the run summary; the report is a run artifact.
+- Kill switch: repo variable `AGENT_E2E_DISABLED` = `true`.
+
+## Test wallets
+
+`e2e/wallets.json`: public contracts (treasuries, vaults, pools) unrelated to mallow or its users, each with a link to
+the source of its address. **Never add a personal address.** They hold a position of every adapter but two, whose holders are
+personal accounts:
+
+- `metamask-money`: its pool is checked in Explore, not a position.
+- `aave-app`: only that its route answers. It has no pool in Explore (ADR 0009).
+
+To replace one that emptied, or cover a new adapter: open the position's token on the chain's explorer, "Holders" tab, and
+pick a holder with a public name tag, a contract if possible. Add it with its source, then record again.
+
+## Recorded data
+
+`e2e/fixtures/recorded.json` is what the adapters, `/api/balances` and the outside APIs really answered. Record it again
+with `yarn e2e:record` (10 s, live) when an adapter is added, its fields change or a
+wallet does, and commit it. The smoke job warns on the PR about an adapter that isn't recorded. The browser's
+clock is set to the recording date.

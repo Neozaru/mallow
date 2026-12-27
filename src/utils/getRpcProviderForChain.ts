@@ -1,15 +1,22 @@
-import mallowConfig from '@/mallow.config'
-import { getRpcUrl } from '@/lib/server/rpc'
+import { getServerClient } from '@/adapters/context/server'
 import { ethers } from 'ethers'
 import { memoize } from 'lodash'
 
-/** Server-side only (the RPC URL holds the API key). Used by src/lib/getAaveReserves.ts. */
-const getRpcProviderForChain = memoize(chainId => {
-  const chainConfig = mallowConfig.chains[chainId]
-  if (!chainConfig) {
-    throw new Error(`No config for chain ${chainId}`)
+/**
+ * ethers provider that sends its requests through the viem client of the chain, so it gets the same RPC URLs,
+ * timeouts and fallbacks. ethers' own provider waits 2 minutes for an RPC that doesn't answer, and tries to detect the
+ * network again and again. Server-side only (the RPC URL holds the API key). Used by src/lib/getAaveReserves.ts.
+ */
+class ViemProvider extends ethers.providers.StaticJsonRpcProvider {
+  constructor(private readonly chainId: number) {
+    super('', chainId)
   }
-  return new ethers.providers.JsonRpcProvider(getRpcUrl(chainId))
-})
+
+  send(method: string, params: unknown[]) {
+    return getServerClient(this.chainId).request({ method, params } as never)
+  }
+}
+
+const getRpcProviderForChain = memoize((chainId: number) => new ViemProvider(chainId))
 
 export default getRpcProviderForChain

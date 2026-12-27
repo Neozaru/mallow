@@ -32,6 +32,29 @@ jobs:
       # What it runs is the `check:all` script of package.json. Keep the job name: `protect-main` can require it.
       - run: yarn check:all
 
+  # Opens the app in a headless browser on recorded data (docs/agent/e2e.md): no secret, no RPC, no flaky source.
+  smoke:
+    name: smoke (browser)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: corepack enable
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: yarn
+      - run: yarn install --immutable
+      - run: yarn playwright install --with-deps chromium
+      - run: yarn build
+      - run: yarn test:e2e:smoke
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: smoke-report
+          path: e2e-results/
+          if-no-files-found: ignore
+
   adapters:
     name: adapters (live, non-blocking)
     runs-on: ubuntu-latest
@@ -54,16 +77,7 @@ jobs:
         run: yarn test:adapters
       - name: Report summary
         if: always()
-        run: |
-          [ -f adapter-report.json ] || { echo "No adapter-report.json" >> "$GITHUB_STEP_SUMMARY"; exit 0; }
-          scripts/agent/redact-report.sh adapter-report.json # public artifact: no RPC key
-          {
-            echo "### Adapter contract tests (non-blocking)"
-            echo
-            echo "| adapter | category | opportunities | failures |"
-            echo "|---|---|---|---|"
-            jq -r '.rows[] | "| \(.id) | \(.category) | \(.opportunities) | \(.failures | length) |"' adapter-report.json
-          } >> "$GITHUB_STEP_SUMMARY"
+        run: scripts/agent/adapter-summary.sh
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:

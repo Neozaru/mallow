@@ -14,7 +14,7 @@ export default defineConfig({
   },
   test: {
     environment: 'node',
-    include: ['src/**/*.test.ts'],
+    include: ['src/**/*.test.ts', 'e2e/**/*.live.test.ts'],
     testTimeout: 180_000,
     hookTimeout: 60_000,
     reporters: ['default', './src/adapters/testing/adapterReporter.ts'],

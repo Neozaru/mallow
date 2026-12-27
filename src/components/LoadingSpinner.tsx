@@ -3,7 +3,7 @@ import styles from './LoadingSpinner.module.css'
 
 const LoadingSpinner = () => {
   return (
-    <div className={styles.loadingWrapper}>
+    <div className={styles.loadingWrapper} data-testid='loading'>
       <img
         className={styles.loadingLogo}
         src='/mallowLogoWhiteTransparentBackground.svg'

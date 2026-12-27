@@ -10,8 +10,13 @@
     "lint": "next lint",
     "postinstall": "patch-package",
     "test:adapters": "vitest run src/adapters",
-    "test:unit": "vitest run --exclude 'src/adapters/**' --exclude src/lib/server/rpc.check.test.ts --exclude src/discovery/discovery.live.test.ts --reporter=default",
+    "test:unit": "vitest run --exclude 'src/adapters/**' --exclude src/lib/server/rpc.check.test.ts --exclude src/discovery/discovery.live.test.ts --exclude 'e2e/**' --reporter=default",
     "test:agent": "bash scripts/agent/test.sh",
+    "test:e2e:smoke": "playwright test -c e2e --project=smoke-desktop --project=smoke-mobile",
+    "test:e2e:nightly": "playwright test -c e2e --project=nightly-desktop --project=nightly-mobile",
+    "test:e2e:replay": "playwright test -c e2e --project=replay --reporter=line",
+    "e2e:explore": "bash scripts/agent/explore-local.sh",
+    "e2e:record": "vitest run e2e/record.live.test.ts --reporter=default",
     "check:all": "yarn lint && yarn tsc --noEmit -p . && yarn test:unit && yarn test:agent && yarn build",
     "check:rpc": "vitest run src/lib/server/rpc.check.test.ts",
     "discover:protocols": "vitest run src/discovery/discovery.live.test.ts --reporter=default"
@@ -47,6 +52,7 @@
     "wagmi": "^2.12.29"
   },
   "devDependencies": {
+    "@playwright/test": "1.66.1",
     "@tanstack/react-table": "^8.20.6",
     "@types/lodash": "^4.17.14",
     "@types/node": "^20",

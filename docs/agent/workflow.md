@@ -147,6 +147,13 @@ as `mallow-agent[bot]`. It never fixes anything and makes no Claude call, so it 
   Those runs use public RPCs.
 - Each run's summary has one row per adapter with what it did; the redacted report is a run artifact.
 
+## Nightly E2E tests
+
+`.github/workflows/e2e-nightly.yml` opens the app in a browser on live data at 04:07 Paris time and opens at most 3
+`agent:triage` issues, with screenshots. No Claude, unless you start it by hand with "explore" ticked. Kill switch:
+`AGENT_E2E_DISABLED`. Secrets: the App's, `ALCHEMY_API_KEY`, and `CLAUDE_CODE_OAUTH_TOKEN` for "explore". Everything
+else, local commands included: `docs/agent/e2e.md`.
+
 ## Weekly protocol discovery
 
 `.github/workflows/protocol-discovery.yml` runs once a week. The script prepares the data cheaply, Claude

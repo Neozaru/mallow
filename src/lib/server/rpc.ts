@@ -6,6 +6,7 @@
  * never injected in the HTML nor bundled for the browser.
  */
 import mallowConfig from '@/mallow.config'
+import { backupPublicRpcs } from './publicRpcs'
 
 /** Dedicated RPC URL of a chain (config override, else Alchemy), undefined if there is none. */
 export function getDedicatedRpcUrl(chainId: number): string | undefined {
@@ -20,16 +21,16 @@ export function getDedicatedRpcUrl(chainId: number): string | undefined {
   return undefined
 }
 
-/** RPC URL to use: the dedicated one, else the chain's default public RPC (from viem). */
-export function getRpcUrl(chainId: number): string {
+/** RPC URLs to try in order: the dedicated one alone, else public ones (viem's default first). */
+export function getRpcUrls(chainId: number): string[] {
   const url = getDedicatedRpcUrl(chainId)
   if (url) {
-    return url
+    return [url]
   }
   const chain = mallowConfig.enabledChains.find(c => c.id === chainId)
-  const publicUrl = chain?.rpcUrls.default.http[0]
-  if (!publicUrl) {
+  const urls = [...(chain?.rpcUrls.default.http.slice(0, 1) ?? []), ...(backupPublicRpcs[chainId] ?? [])]
+  if (urls.length === 0) {
     throw new Error(`No RPC URL for chain ${chainId}`)
   }
-  return publicUrl
+  return urls
 }

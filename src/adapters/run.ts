@@ -1,4 +1,4 @@
-import { toAdapterError } from './errors'
+import { AdapterError, toAdapterError } from './errors'
 import type { AdapterId, AdapterResult, BaseAdapterContext, Opportunity, ProtocolAdapter } from './types'
 
 /**
@@ -11,18 +11,25 @@ export async function runAdapter(
   base: BaseAdapterContext,
   getDep: (id: AdapterId) => Promise<Opportunity[]>
 ): Promise<AdapterResult> {
+  let transientDep: AdapterId | undefined
   const deps: Partial<Record<AdapterId, Opportunity[]>> = {}
   await Promise.all((adapter.dependsOn ?? []).map(async depId => {
     try {
       deps[depId] = await getDep(depId)
     } catch (error) {
       console.warn(`Adapter ${adapter.id}: dependency ${depId} failed, using fallback`, error)
+      if (toAdapterError(error).kind === 'transient') transientDep = depId
     }
   }))
   try {
     return await adapter.fetchOpportunities({ ...base, deps })
   } catch (error) {
-    throw toAdapterError(error, adapter.sources[0])
+    const adapterError = toAdapterError(error, adapter.sources[0])
+    // No fallback for a dependency that was only unreachable: not this adapter's fault.
+    if (transientDep && adapterError.kind === 'unexpected') {
+      throw new AdapterError('transient', `${adapterError.message} (${transientDep} unreachable)`, { source: adapterError.source, cause: error })
+    }
+    throw adapterError
   }
 }
 

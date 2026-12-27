@@ -44,3 +44,6 @@ adapter-report.json
 discovery-report.json
 discovery-shortlist.json
 discovery-answer.json
+
+# E2E tests
+/e2e-results/

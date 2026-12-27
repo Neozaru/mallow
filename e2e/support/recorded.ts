@@ -1,0 +1,95 @@
+import { readFileSync } from 'node:fs'
+import type { Page } from '@playwright/test'
+
+/** Real answers of the API routes, saved by `yarn e2e:record`. */
+export type Recorded = {
+  recordedAt: string;
+  /** GET /api/adapters/<id>, in its wire format. */
+  adapters: Record<string, { fetchedAt: number; opportunities: Record<string, unknown>[]; partialFailures: unknown[] }>;
+  /** `<chainId>:<token>:<account>` (lowercase) → raw balance. Zero balances are left out. */
+  balances: Record<string, string>;
+  /** `<vault>:<shares>` (lowercase) → raw assets, for /api/sexydai-assets. */
+  sexyDaiAssets: Record<string, string>;
+  /** POST /api/positions/<id>, for the adapters that have it. */
+  positions: Record<string, Record<string, unknown>[]>;
+  /** The parts of api.beefy.finance/vaults and /boosts that the page reads itself. */
+  beefy: { vaults: unknown[]; boosts: unknown[] };
+  /** USD per unit. */
+  rates: { EUR: number; JPY: number; BTC: number };
+  /** What the app must show: positions read directly on chain when recording. `amount` is in underlying tokens. */
+  expected: { account: string; adapter: string; chainId: number; token: string; amount: number }[];
+}
+
+export const recorded = JSON.parse(readFileSync(new URL('../fixtures/recorded.json', import.meta.url), 'utf8')) as Recorded
+
+const PIXEL = '<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"/>'
+
+/**
+ * Answers every request of the page from the recording: the test needs no network and always sees the same data.
+ * The clock is set to the time of the recording (Pendle maturities). Returns the API calls it had no answer for.
+ */
+export async function useRecordedData(page: Page): Promise<string[]> {
+  const unknown: string[] = []
+  await page.clock.install({ time: new Date(recorded.recordedAt) }) // keeps running, or debounced inputs never fire
+
+  await page.route(url => url.hostname !== 'localhost', route => {
+    const url = route.request().url()
+    if (url.includes('frankfurter')) {
+      const currency = new URL(url).searchParams.get('from') as 'EUR' | 'JPY'
+      return route.fulfill({ json: { rates: { USD: recorded.rates[currency] } } })
+    }
+    if (url.includes('blockchain.info/ticker')) {
+      return route.fulfill({ json: { USD: { last: recorded.rates.BTC } } })
+    }
+    const beefy = url.match(/api\.beefy\.finance\/(vaults|boosts|apy)/)?.[1]
+    if (beefy) {
+      return route.fulfill({ json: beefy === 'apy' ? {} : recorded.beefy[beefy as 'vaults' | 'boosts'] })
+    }
+    if (route.request().resourceType() === 'image') {
+      return route.fulfill({ contentType: 'image/svg+xml', body: PIXEL })
+    }
+    return route.abort() // wallet connection services
+  })
+
+  await page.route('**/api/**', async route => {
+    const request = route.request()
+    const { pathname } = new URL(request.url())
+    const adapter = pathname.match(/^\/api\/adapters\/([\w-]+)$/)?.[1]
+    if (adapter) {
+      const answer = recorded.adapters[adapter]
+      // A new adapter without a recording yet shows nothing here; it doesn't break the smoke test.
+      if (!answer) unknown.push(`adapter ${adapter} is not recorded (yarn e2e:record)`)
+      return route.fulfill({ json: answer ?? { fetchedAt: 0, opportunities: [], partialFailures: [] } })
+    }
+    const positions = pathname.match(/^\/api\/positions\/([\w-]+)$/)?.[1]
+    if (positions) {
+      const answer = recorded.positions[positions]
+      if (!answer) unknown.push(`positions ${positions} are not recorded (yarn e2e:record)`)
+      return route.fulfill({ json: { positions: answer ?? [], fetchedAt: Date.parse(recorded.recordedAt) } })
+    }
+    if (pathname === '/api/balances') {
+      const { accounts, tokens } = request.postDataJSON() as { accounts: string[]; tokens: { address: string; chainId: number }[] }
+      return route.fulfill({
+        json: {
+          fetchedAt: Date.parse(recorded.recordedAt),
+          balances: accounts.flatMap(accountAddress => tokens.map(({ address, chainId }) => ({
+            accountAddress,
+            tokenAddress: address,
+            chainId,
+            status: 'success',
+            balance: recorded.balances[`${chainId}:${address}:${accountAddress}`.toLowerCase()] ?? '0',
+          }))),
+        },
+      })
+    }
+    if (pathname === '/api/sexydai-assets') {
+      const { items } = request.postDataJSON() as { items: { address: string; shares: string }[] }
+      return route.fulfill({
+        json: { assets: items.map(i => ({ status: 'success', assets: recorded.sexyDaiAssets[`${i.address}:${i.shares}`.toLowerCase()] ?? '0' })) },
+      })
+    }
+    unknown.push(`${request.method()} ${pathname}`)
+    return route.fulfill({ status: 404, json: { error: 'not recorded' } })
+  })
+  return unknown
+}

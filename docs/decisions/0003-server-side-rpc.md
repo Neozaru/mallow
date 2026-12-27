@@ -23,7 +23,8 @@ They hold an Alchemy key, so every visitor received it.
   ESLint `no-restricted-imports` keeps reads out of the browser. The wagmi config keeps `http()` transports
   (public RPCs) only because wagmi requires one.
 - **One RPC env var**: `ALCHEMY_API_KEY`, read with `process.env` in `src/lib/server/rpc.ts`. Chains declare a
-  non-secret `alchemySubdomain` in `mallow.config.ts` (optional `rpcUrl` override). Key unset: viem's public RPC.
+  non-secret `alchemySubdomain` in `mallow.config.ts` (optional `rpcUrl` override). Key unset: public RPCs, tried in turn (viem's
+  default, then `src/lib/server/publicRpcs.ts`; 2026-12-25), with a short timeout.
   `npm run check:rpc` verifies `eth_chainId` on every chain.
 
 ## Consequences

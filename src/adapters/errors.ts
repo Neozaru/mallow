@@ -36,6 +36,17 @@ export function assertShape(condition: unknown, message: string, source?: string
 
 const TRANSIENT_CODES = ['TIMEOUT', 'SERVER_ERROR', 'NETWORK_ERROR', 'ECONNRESET', 'ETIMEDOUT', 'ECONNREFUSED', 'UND_ERR_CONNECT_TIMEOUT']
 
+const VIEM_NETWORK_ERRORS = ['HttpRequestError', 'TimeoutError', 'RpcRequestError', 'LimitExceededRpcError', 'InternalRpcError']
+
+/** The RPC didn't answer, whatever viem (`cause`) or ethers (`error`) wrapped around it. */
+function isRpcFailure(error: unknown, depth = 0): boolean {
+  const e = error as { name?: string; code?: unknown; message?: string; cause?: unknown; error?: unknown } | undefined
+  if (!e || typeof e !== 'object' || depth > 6) return false
+  // The node answered: the call itself failed.
+  if (e.code === 3 || e.name === 'ContractFunctionRevertedError' || e.name === 'ExecutionRevertedError' || /execution reverted/i.test(e.message ?? '')) return false
+  return VIEM_NETWORK_ERRORS.includes(e.name ?? '') || isRpcFailure(e.cause, depth + 1) || isRpcFailure(e.error, depth + 1)
+}
+
 /** Turn anything an adapter throws (viem, ethers, axios, fetch…) into an AdapterError. */
 export function toAdapterError(error: unknown, source?: string): AdapterError {
   if (error instanceof AdapterError) return error
@@ -54,7 +65,8 @@ export function toAdapterError(error: unknown, source?: string): AdapterError {
   if (e?.name === 'AbiDecodingZeroDataError' || e?.name === 'ContractFunctionRevertedError') {
     return new AdapterError('schema_changed', message, { source, cause: error })
   }
-  if (['HttpRequestError', 'TimeoutError', 'RpcRequestError', 'LimitExceededRpcError', 'InternalRpcError'].includes(e?.name || '')) {
+  // Before CALL_EXCEPTION below: ethers reports a call that got no answer as a failed call.
+  if (isRpcFailure(error)) {
     return new AdapterError('transient', message, { source, cause: error })
   }
   // ethers v5 / node

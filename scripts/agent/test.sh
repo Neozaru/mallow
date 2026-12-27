@@ -25,6 +25,8 @@ for a in "$@"; do [ "$prev" != --body-file ] || cat "$a" >> "$GH_LOG"; prev="$a"
 case "$1 $2" in
   "issue view") case "$*" in *title,body*) echo '{"title":"T","body":"B","author":{"login":"x"},"labels":[],"comments":[],"url":"u","state":"OPEN"}' ;; *) echo "Fix the thing" ;; esac ;;
   "pr create") echo "https://example.test/pull/9" ;;
+  "api --paginate") cat "$ISSUES" ;;
+  "api -X") echo "https://example.test/issues/1" ;;
   "api repos/o/r/pulls?state=open&per_page=100") echo "${OPEN_PRS:-[]}" ;;
 esac
 GH
@@ -136,7 +138,7 @@ check "merging main (with its workflow changes) is allowed" test "$rc" -eq 0
 
 echo "config and comment"
 cd "$DIR/../.." || exit 1
-for r in fix review prReview discovery; do check "config: $r" bash "$DIR/claude-config.sh" "$r"; done
+for r in fix review prReview discovery explore; do check "config: $r" bash "$DIR/claude-config.sh" "$r"; done
 check "config: unknown role refused" no bash "$DIR/claude-config.sh" nope
 echo '{"verdict":"looks_good","blocking":[],"nits":[],"ci":[]}' > "$T/review.json"; echo CLAUDE.md > "$T/sensitive"
 comment() { bash "$DIR/pr-review-comment.sh" --sha abcdefg1 --model m --run-url u --review "$T/review.json" --sensitive "$1"; }
@@ -152,6 +154,45 @@ check "context: it is cut, and closed by the marker" bash -c 'grep -q "diff cut 
 cd "$DIR/../.." || exit 1
 echo '{"u":"https://x.g.alchemy.com/v2/SECRETKEY"}' > "$T/report.json"; bash "$DIR/redact-report.sh" "$T/report.json"
 check "report: the RPC key is redacted" no grep -q SECRETKEY "$T/report.json"
+
+echo '{"rows":[{"id":"a","category":"pass","opportunities":2,"failures":[]},{"id":"b","category":"inconclusive","opportunities":0,"failures":["x"]}]}' > "$T/adapter-report.json"
+: > "$T/summary"; ( cd "$T" && bash "$DIR/adapter-summary.sh" ) > "$T/out"
+check "adapter summary: an unreachable source is announced as not tested" grep -q '1 of 2 adapters not tested\*\*: b' "$T/summary"
+check "adapter summary: and as a warning on the PR" grep -q '^::warning' "$T/out"
+
+echo "e2e issues"
+git init -q --bare "$T/shots.git"
+finding() { # <key> <source> <severity>
+  echo '{"key":"'"$1"'","title":"[bug] '"$1"' @x","severity":"'"$3"'","device":"desktop","evidence":"``` @x","verify":"v","source":"'"$2"'","screenshot":"s.png"}'
+}
+e2e_issues() { # findings on stdin, existing issues in $ISSUES
+  rm -rf "$T/e2e"; mkdir -p "$T/e2e/e2e-results"; cd "$T/e2e" || exit 1
+  echo png > e2e-results/s.png; cat > e2e-results/findings.jsonl; : > "$GH_LOG"; : > "$T/summary"
+  SCREENSHOTS_REMOTE="${1-$T/shots.git}" bash "$DIR/e2e-issues.sh" > /dev/null 2>&1; rc=$?
+}
+created() { grep -c '^gh api -X POST' "$GH_LOG"; }
+export ISSUES="$T/issues.jsonl"; : > "$ISSUES"
+{ finding e2e:explore:a explore low; finding e2e:check:b check medium; finding e2e:check:b check medium; finding e2e:check:c check high
+  finding e2e:explore:d explore high; } | e2e_issues
+check "at most 3 issues a night, one per key" test "$rc" -eq 0 -a "$(created)" -eq 3
+check "checks first: the least important one is left out" no said 'e2e-nightly:e2e:explore:a'
+check "over the limit: in the summary" grep -q 'e2e:explore:a.*over the limit' "$T/summary"
+check "screenshot linked by commit" said "raw.githubusercontent.com/o/r/$(git -C "$T/shots.git" rev-parse e2e-screenshots)/"
+check "no mention, no code fence from page text" no grep -qE '@x|^``` ' "$GH_LOG"
+printf '%s\n' '{"number":4,"state":"open","state_reason":null,"body":"### Fingerprint\r\n\r\ne2e-nightly:e2e:check:b"}' \
+  '{"number":5,"state":"closed","state_reason":"not_planned","body":"e2e-nightly:e2e:check:c"}' \
+  '{"number":6,"state":"closed","state_reason":"completed","body":"e2e-nightly:e2e:check:d"}' \
+  '{"number":7,"state":"open","state_reason":null,"body":"e2e-nightly:e2e:check:d-other"}' > "$ISSUES"
+{ finding e2e:check:b check high; finding e2e:check:c check high; finding e2e:check:d check high; } | e2e_issues
+check "open and rejected are skipped, a fixed one comes back" test "$(created)" -eq 1
+check "regression links the fixed issue" said 'same failure as #6'
+check "second night: screenshots added to the same branch" test "$(git -C "$T/shots.git" rev-list --count e2e-screenshots)" -eq 2
+: > "$ISSUES"; finding e2e:check:b check high | e2e_issues "$T/absent.git"
+check "screenshots refused: the issue is still opened" test "$rc" -eq 0 -a "$(created)" -eq 1
+check "screenshots refused: says so" said 'No screenshot.'
+e2e_issues < /dev/null
+check "nothing found: no call" test "$rc" -eq 0 -a ! -s "$GH_LOG"
+cd "$DIR/../.." || exit 1
 if command -v shellcheck > /dev/null; then check "shellcheck" shellcheck -S warning "$DIR"/*.sh; fi
 
 echo
