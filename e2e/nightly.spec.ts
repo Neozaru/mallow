@@ -1,7 +1,7 @@
-import { expect, test, type Page } from '@playwright/test'
+import { errors as playwrightErrors, expect, test, type Page } from '@playwright/test'
 import {
-  collectDownSources, collectErrors, expectNoBrokenText, expectNoHorizontalScroll, parseNumber, readRows, trackRequests,
-  useOwnVisitorIp, waitUntilLoaded, watchAddresses,
+  collectDownSources, collectErrors, collectFailedBalances, expectNoBrokenText, expectNoHorizontalScroll, getHangingSources,
+  parseNumber, readRows, trackRequests, useOwnVisitorIp, waitUntilLoaded, watchAddresses,
 } from './support/app'
 import { readHolding } from './support/chain'
 import { expectPosition, expectTotals, isShown } from './support/expected'
@@ -23,10 +23,16 @@ type Source = { opportunities: Opportunity[]; partialFailures: { chainId?: numbe
 /** Same origin as the page, so it also fills the server's cache for it. */
 async function fetchOpportunities(page: Page, adapters: string[]): Promise<Map<string, Source>> {
   const found = new Map<string, Source>()
-  for (const id of new Set(adapters)) {
-    const response = await page.request.get(`/api/adapters/${id}`, { timeout: TIMEOUT })
-    if (response.ok()) found.set(id, await response.json())
-  }
+  // In parallel: two sources that hang, one after the other, would use up the time of the test.
+  await Promise.all([...new Set(adapters)].map(async id => {
+    try {
+      const response = await page.request.get(`/api/adapters/${id}`, { timeout: TIMEOUT })
+      if (response.ok()) found.set(id, await response.json())
+    } catch (error) {
+      // No answer in time: the source is down, like with a 502.
+      if (!(error instanceof playwrightErrors.TimeoutError)) throw error
+    }
+  }))
   return found
 }
 
@@ -35,7 +41,8 @@ async function waitUntilLoadedOrSkip(page: Page) {
   try {
     await waitUntilLoaded(page, TIMEOUT)
   } catch (error) {
-    test.skip(downSources.length > 0, `source down: ${downSources.join(', ')}`)
+    const down = [...new Set([...downSources, ...getHangingSources(page)])]
+    test.skip(down.length > 0, `source down: ${down.join(', ')}`)
     throw error
   }
 }
@@ -67,11 +74,18 @@ for (const wallet of testWallets) {
       test.skip(true, `RPC unavailable: ${(error as Error).name}`)
     }
 
+    const failedBalances = collectFailedBalances(page)
     await watchAddresses(page, [wallet.address])
     await page.goto('/pro')
     await waitUntilLoadedOrSkip(page)
     const down = wallet.holds.map(h => h.adapter as string).filter(id => downSources.includes(id))
     test.skip(down.length > 0, `source down: ${down.join(', ')}`)
+    // A chain's RPC that fails gives a balance of 0, not an error. Only the tokens of this wallet count: another token
+    // that always fails would skip the check every night.
+    const failed = await failedBalances()
+    const unread = wallet.holds.filter(({ chainId, token }) =>
+      failed.some(f => f.chainId === chainId && f.tokenAddress.toLowerCase() === token.toLowerCase()))
+    test.skip(unread.length > 0, `balance not read: ${unread.map(h => `${h.adapter} on chain ${h.chainId}`).join(', ')}`)
     await expect(async () => {
       const rows = await readRows(page)
       // 1 %: treasuries move funds between the two reads, and stablecoins aren't exactly $1.
