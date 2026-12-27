@@ -12,7 +12,8 @@ RUN yarn install --immutable
 COPY src ./src
 COPY public ./public
 
-RUN yarn build
+# The build cache (hundreds of MB) is useless at runtime
+RUN yarn build && rm -rf .next/cache
 
 ### Runtime
 FROM mirror.gcr.io/library/node:22-alpine AS runtime

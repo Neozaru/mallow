@@ -1,0 +1,10 @@
+[Unit]
+Description=mallow PR previews, every 2 min
+
+[Timer]
+OnBootSec=1min
+# 30 calls/h to GitHub's public API, whose limit is 60/h per IP
+OnUnitInactiveSec=2min
+
+[Install]
+WantedBy=timers.target
