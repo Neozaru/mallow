@@ -54,11 +54,11 @@ Yarn 4 is the package manager, through Corepack (`corepack enable`; version pinn
 | `yarn dev` | Dev server |
 
 `yarn test:adapters` hits real endpoints, through the same server context as the API routes
-(`src/adapters/context/server.ts`), with `ALCHEMY_API_KEY` from `.env.local` (unset: the chain's public RPC).
+(`src/adapters/context/server.ts`), with `ALCHEMY_API_KEY` from `.env.local` (unset: public RPCs, tried in turn).
 `yarn check:rpc` calls `eth_chainId` on every chain through the Alchemy helper (needs the key).
 Exit code ≠ 0 if any adapter is broken.
 Report categories: `pass`, `endpoint_gone`, `schema_changed`, `wrong_data`, `inconclusive`
-(timeouts / rate limits; doesn't fail the run).
+(timeouts, rate limits, RPC unreachable; doesn't fail the run, and is listed as NOT TESTED).
 
 ## Protocol adapters
 

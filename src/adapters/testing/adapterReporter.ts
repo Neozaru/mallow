@@ -25,6 +25,8 @@ export default class AdapterReporter {
     const failing = report.rows.filter(r => FAILING_CATEGORIES.includes(r.category))
     const counts = report.rows.reduce<Record<string, number>>((acc, r) => ({ ...acc, [r.category]: (acc[r.category] ?? 0) + 1 }), {})
     lines.push('', `Summary: ${Object.entries(counts).map(([k, v]) => `${v} ${k}`).join(', ')}${failing.length ? `  →  broken: ${failing.map(r => r.id).join(', ')}` : ''}`)
+    const untested = report.rows.filter(r => r.category === 'inconclusive')
+    if (untested.length) lines.push(`NOT TESTED (source or RPC unreachable): ${untested.map(r => r.id).join(', ')}`)
     lines.push(`Full report: ${REPORT_PATH}`, '')
     console.log(lines.join('\n'))
   }

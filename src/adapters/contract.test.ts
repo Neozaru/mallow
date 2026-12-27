@@ -22,13 +22,26 @@ function run(id: AdapterId): Promise<AdapterResult> {
   return runs.get(id)!
 }
 
+/** Under Vitest's testTimeout: an adapter that hangs is reported as inconclusive, and the report still gets written. */
+const RUN_TIMEOUT_MS = 80_000
+
+function withTimeout<T>(promise: Promise<T>): Promise<T> {
+  let timer: NodeJS.Timeout
+  return Promise.race([
+    promise,
+    new Promise<never>((_, reject) => {
+      timer = setTimeout(() => reject(new AdapterError('transient', `no answer in ${RUN_TIMEOUT_MS / 1000} s`)), RUN_TIMEOUT_MS)
+    }),
+  ]).finally(() => clearTimeout(timer))
+}
+
 async function runWithRetry(id: AdapterId): Promise<AdapterResult> {
   try {
-    return await run(id)
+    return await withTimeout(run(id))
   } catch (error) {
     if (toAdapterError(error).kind !== 'transient') throw error
     runs.delete(id) // retry once on timeouts / rate limits
-    return run(id)
+    return withTimeout(run(id))
   }
 }
 
@@ -47,7 +60,10 @@ describe.each(adapters.map(a => [a.id, a] as const))('adapter %s', (id, adapter)
         : await checkDecimalsOnChain(result, ctx)
       row.failures.push(...statics.failures, ...decimals.failures)
       row.warnings.push(...statics.warnings, ...decimals.warnings)
-      row.category = row.failures.length ? 'wrong_data' : 'pass'
+      // Too few opportunities because a chain didn't answer says nothing about the adapter.
+      const unreachable = result.partialFailures.some(f => f.error.kind === 'transient')
+      const onlyMissing = row.failures.length === 1 && row.opportunities < (adapter.expect?.minOpportunities ?? 1)
+      row.category = !row.failures.length ? 'pass' : unreachable && onlyMissing ? 'inconclusive' : 'wrong_data'
     } catch (error) {
       const adapterError = error instanceof AdapterError ? error : toAdapterError(error)
       row.category = categoryFromErrorKind(adapterError.kind)

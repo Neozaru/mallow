@@ -152,6 +152,12 @@ check "context: it is cut, and closed by the marker" bash -c 'grep -q "diff cut 
 cd "$DIR/../.." || exit 1
 echo '{"u":"https://x.g.alchemy.com/v2/SECRETKEY"}' > "$T/report.json"; bash "$DIR/redact-report.sh" "$T/report.json"
 check "report: the RPC key is redacted" no grep -q SECRETKEY "$T/report.json"
+
+echo '{"rows":[{"id":"a","category":"pass","opportunities":2,"failures":[]},{"id":"b","category":"inconclusive","opportunities":0,"failures":["x"]}]}' > "$T/adapter-report.json"
+: > "$T/summary"; ( cd "$T" && bash "$DIR/adapter-summary.sh" ) > "$T/out"
+check "adapter summary: an unreachable source is announced as not tested" grep -q '1 of 2 adapters not tested\*\*: b' "$T/summary"
+check "adapter summary: and as a warning on the PR" grep -q '^::warning' "$T/out"
+
 if command -v shellcheck > /dev/null; then check "shellcheck" shellcheck -S warning "$DIR"/*.sh; fi
 
 echo

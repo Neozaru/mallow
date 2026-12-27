@@ -1,8 +1,8 @@
-import { createPublicClient, http, type PublicClient } from 'viem'
+import { createPublicClient, fallback, http, type PublicClient } from 'viem'
 import mallowConfig from '@/mallow.config'
 import { getSSRData } from '@/lib/getSSRData'
 import getPendleAssets from '@/lib/getPendleAssets'
-import { getDedicatedRpcUrl } from '@/lib/server/rpc'
+import { getDedicatedRpcUrl, getRpcUrls } from '@/lib/server/rpc'
 import { AdapterError, toAdapterError } from '../errors'
 import { fetchJson } from '../fetchJson'
 import type { BaseAdapterContext, FetchJsonInit } from '../types'
@@ -38,10 +38,12 @@ async function serverFetchJson<T>(url: string, init?: FetchJsonInit): Promise<T>
   }
 }
 
+const PUBLIC_RPC_TIMEOUT_MS = 8_000
+
 const chainsWithoutRpcEnv = new Set<number>()
 const clients = new Map<number, PublicClient>()
 
-/** Read-only viem client for a chain, on the server-only RPC URL (public RPC if there is none). */
+/** Read-only viem client for a chain, on the server-only RPC URL (public RPCs, tried in turn, if there is none). */
 export function getServerClient(chainId: number): PublicClient {
   const cached = clients.get(chainId)
   if (cached) return cached
@@ -49,13 +51,15 @@ export function getServerClient(chainId: number): PublicClient {
   if (!chain) {
     throw new AdapterError('unexpected', `Chain ${chainId} is not enabled in mallow.config`)
   }
-  const rpcUrl = getDedicatedRpcUrl(chainId)
-  if (!rpcUrl) {
-    chainsWithoutRpcEnv.add(chainId) // falls back to the chain's public RPC
-  }
+  const rpcUrls = getRpcUrls(chainId)
+  const isDedicated = getDedicatedRpcUrl(chainId) !== undefined
+  if (!isDedicated) chainsWithoutRpcEnv.add(chainId)
   const client = createPublicClient({
     chain,
-    transport: http(rpcUrl || undefined, { timeout: 30_000, retryCount: 1 }),
+    // Public RPCs are often slow or rate limited: give up on one quickly and try the next.
+    transport: isDedicated
+      ? http(rpcUrls[0], { timeout: 30_000, retryCount: 1 })
+      : fallback(rpcUrls.map(url => http(url, { timeout: PUBLIC_RPC_TIMEOUT_MS, retryCount: 0 })), { retryCount: 1 }),
     batch: { multicall: true },
   }) as PublicClient
   clients.set(chainId, client)

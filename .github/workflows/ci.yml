@@ -54,16 +54,7 @@ jobs:
         run: yarn test:adapters
       - name: Report summary
         if: always()
-        run: |
-          [ -f adapter-report.json ] || { echo "No adapter-report.json" >> "$GITHUB_STEP_SUMMARY"; exit 0; }
-          scripts/agent/redact-report.sh adapter-report.json # public artifact: no RPC key
-          {
-            echo "### Adapter contract tests (non-blocking)"
-            echo
-            echo "| adapter | category | opportunities | failures |"
-            echo "|---|---|---|---|"
-            jq -r '.rows[] | "| \(.id) | \(.category) | \(.opportunities) | \(.failures | length) |"' adapter-report.json
-          } >> "$GITHUB_STEP_SUMMARY"
+        run: scripts/agent/adapter-summary.sh
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
