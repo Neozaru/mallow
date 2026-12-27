@@ -54,6 +54,7 @@ const SOURCE_NAMES: Record<AdapterId, string> = {
   'fluid-lending': 'Fluid',
   'metamask-money': 'MetaMask Money',
   'aave-app': 'Aave App',
+  'spiko': 'Spiko',
 }
 
 export type AdapterOpportunities = {

@@ -186,6 +186,9 @@ const mallowConfig: MallowConfig = {
 
       'metamask.MUSD': 2,
 
+      // Money market fund of US T-bills (docs/protocols/spiko.md).
+      'spiko.USTBL': 1,
+
       // Beefy: H unless the vault is reviewed (`vaults`).
       'beefy.USDC': 3,
       'beefy.USDT': 3,

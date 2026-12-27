@@ -14,6 +14,7 @@ import { useSparkLendBalances } from './useSparkLendBalances'
 import { useFluidBalances } from './useFluidBalances'
 import { useMetaMaskMoneyBalances } from './useMetaMaskMoneyBalances'
 import { useAaveAppBalances } from './useAaveAppBalances'
+import { useSpikoBalances } from './useSpikoBalances'
 
 export function useOnChainBalances(accountAddresses: Address[]): LoadableData<YieldPositionOnChain[]> {
   const { data: spotBalances, isLoading: isLoadingSpot, refetch: refetchSpotBalances, failedSources: failedSpot } = useSpotBalances(accountAddresses)
@@ -29,11 +30,12 @@ export function useOnChainBalances(accountAddresses: Address[]): LoadableData<Yi
   const { data: fluidBalances, isLoading: isLoadingFluid, refetch: refetchFluidBalances, failedSources: failedFluid } = useFluidBalances(accountAddresses)
   const { data: metaMaskMoneyBalances, isLoading: isLoadingMetaMaskMoney, refetch: refetchMetaMaskMoneyBalances, failedSources: failedMetaMaskMoney } = useMetaMaskMoneyBalances(accountAddresses)
   const { data: aaveAppBalances, isLoading: isLoadingAaveApp, refetch: refetchAaveAppBalances, failedSources: failedAaveApp } = useAaveAppBalances(accountAddresses)
+  const { data: spikoBalances, isLoading: isLoadingSpiko, refetch: refetchSpikoBalances, failedSources: failedSpiko } = useSpikoBalances(accountAddresses)
 
   // With no address there is nothing on chain to miss.
   const failedSources = accountAddresses.length === 0 ? [] : uniq([
     failedSpot, failedAave, failedAaveStaking, failedMorpho, failedBeefy, failedSexyDai, failedSSR, failedPendle,
-    failedSparkSavings, failedSparkLend, failedFluid, failedMetaMaskMoney, failedAaveApp,
+    failedSparkSavings, failedSparkLend, failedFluid, failedMetaMaskMoney, failedAaveApp, failedSpiko,
   ].flatMap(names => names ?? []))
 
   const isLoading = useMemo(
@@ -52,6 +54,7 @@ export function useOnChainBalances(accountAddresses: Address[]): LoadableData<Yi
         isLoadingFluid,
         isLoadingMetaMaskMoney,
         isLoadingAaveApp,
+        isLoadingSpiko,
       ])
     },
     [
@@ -68,6 +71,7 @@ export function useOnChainBalances(accountAddresses: Address[]): LoadableData<Yi
       isLoadingFluid,
       isLoadingMetaMaskMoney,
       isLoadingAaveApp,
+      isLoadingSpiko,
     ]
   )
 
@@ -85,6 +89,7 @@ export function useOnChainBalances(accountAddresses: Address[]): LoadableData<Yi
     ...(fluidBalances || []),
     ...(metaMaskMoneyBalances || []),
     ...(aaveAppBalances || []),
+    ...(spikoBalances || []),
   ], [
     spotBalances,
     aaveBalances,
@@ -99,6 +104,7 @@ export function useOnChainBalances(accountAddresses: Address[]): LoadableData<Yi
     fluidBalances,
     metaMaskMoneyBalances,
     aaveAppBalances,
+    spikoBalances,
   ])
 
   const refetchAll = useCallback(() => {
@@ -115,6 +121,7 @@ export function useOnChainBalances(accountAddresses: Address[]): LoadableData<Yi
     refetchFluidBalances?.()
     refetchMetaMaskMoneyBalances?.()
     refetchAaveAppBalances?.()
+    refetchSpikoBalances?.()
   }, [
     refetchSpotBalances,
     refetchAaveBalances,
@@ -129,6 +136,7 @@ export function useOnChainBalances(accountAddresses: Address[]): LoadableData<Yi
     refetchFluidBalances,
     refetchMetaMaskMoneyBalances,
     refetchAaveAppBalances,
+    refetchSpikoBalances,
   ])
 
   const filteredBalances = useMemo<YieldPositionOnChain[]>(() => {
