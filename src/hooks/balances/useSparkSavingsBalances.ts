@@ -7,7 +7,7 @@ import useSparkSavingsOpportunities from '../useSparkSavingsOpportunities';
 const HELD_ELSEWHERE = ['spark-susds-8453']
 
 export function useSparkSavingsBalances(accountAddresses: Address[]): LoadableData<YieldPositionOnChain[]> {
-  const { data: opportunities, isLoading: isLoadingOpportunities } = useSparkSavingsOpportunities()
+  const { data: opportunities, isLoading: isLoadingOpportunities, failedSources } = useSparkSavingsOpportunities()
   const heldOpportunities = useMemo(
     () => opportunities.filter(({ id }) => !HELD_ELSEWHERE.includes(id)),
     [opportunities]
@@ -15,6 +15,7 @@ export function useSparkSavingsBalances(accountAddresses: Address[]): LoadableDa
   return useBalancesFromOpportunities({
     accountAddresses,
     opportunities: heldOpportunities,
+    opportunitiesFailedSources: failedSources,
     enabled: !isLoadingOpportunities
   })
 }

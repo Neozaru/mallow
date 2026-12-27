@@ -1,3 +1,4 @@
+import { isAxiosError } from 'axios';
 import { flatten, map } from 'lodash';
 import { toAdapterError, type AdapterErrorKind } from '@/adapters/errors'
 import { axiosGetCached } from './axiosGetCached'
@@ -57,6 +58,10 @@ const getPendleAssetsForChain = async ({ marketNames, chainId }) => {
 
 export type PendleChainFailure = { chainId: number; kind: AdapterErrorKind; message: string }
 
+// Pendle answers 400 "Unsupported chain id. Must be one of …" where it has no markets: not a failed source.
+const isUnsupportedChain = (error: unknown) => isAxiosError(error) && error.response?.status === 400
+  && String((error.response.data as { message?: unknown })?.message).startsWith('Unsupported chain id')
+
 type Props = {
   symbols: string[];
   chainIds: number[];
@@ -69,6 +74,7 @@ const getPendleAssets = async ({ symbols, chainIds }: Props) => {
       try {
         return await getPendleAssetsForChain({ marketNames, chainId })
       } catch (e) {
+        if (isUnsupportedChain(e)) return []
         console.warn(`Error while fetching Pendle opportunities for chain ${chainId}`, e)
         const { kind, message } = toAdapterError(e, `pendle chain ${chainId}`)
         failures.push({ chainId, kind, message })

@@ -53,7 +53,7 @@ const generateSignature = ({
   return signature
 }
 
-const fetchSpotBalances = async ({ apiKey, secretKey }) => {
+const fetchSpotBalances = async ({ apiKey, secretKey, onFailure }) => {
   try {
     const response = await sendBitstampApiRequest({
       endpoint: `${API_PATH}/account_balances`,
@@ -82,11 +82,12 @@ const fetchSpotBalances = async ({ apiKey, secretKey }) => {
     })
   } catch (error) {
     console.error('Error fetching spot BITSTAMP balances:', error)
+    onFailure?.()
     return []
   }
 }
 
-const fetchEarnBalances = async ({ apiKey, secretKey }) => {
+const fetchEarnBalances = async ({ apiKey, secretKey, onFailure }) => {
   try {
     const response = await sendBitstampApiRequest({
       endpoint: `${API_PATH}/earn/subscriptions`,
@@ -115,19 +116,20 @@ const fetchEarnBalances = async ({ apiKey, secretKey }) => {
   } catch (error) {
     console.error('Error fetching earn BITSTAMP balances:', error)
     console.error('Error fetching earn balances:', isAxiosError(error) && error.response?.data || error)
+    onFailure?.()
     return []
   }
 }
 
-export async function getBitstampBalance(): Promise<YieldPositionExchange[]> {
+export async function getBitstampBalance(onFailure?: () => void): Promise<YieldPositionExchange[]> {
   const apiKey = SettingsService.getSettings().apiKeys.bitstampApiKey
   const secretKey = SettingsService.getSettings().apiKeys.bitstampApiSecret
   if (!apiKey || !secretKey) {
     return []
   }
 
-  const spotBalances = await fetchSpotBalances({ apiKey, secretKey })
-  const earnBalances = await fetchEarnBalances({ apiKey, secretKey })
+  const spotBalances = await fetchSpotBalances({ apiKey, secretKey, onFailure })
+  const earnBalances = await fetchEarnBalances({ apiKey, secretKey, onFailure })
 
   return [
     ...spotBalances,

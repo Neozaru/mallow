@@ -9,8 +9,8 @@ import { sharesToBase } from '@/lib/lpUtils';
 
 const initialTokenConfig = []
 export function useBeefyBalances(accountAddresses: Address[]): LoadableData<YieldPositionOnChain[]> {
-  const { vaults, boosts } = useBeefyData()
-  const { data: opportunities } = useBeefyOpportunities()
+  const { vaults, boosts, isError: isBeefyApiError } = useBeefyData()
+  const { data: opportunities, isLoading: isLoadingOpportunities, failedSources } = useBeefyOpportunities()
 
   const beefyTokenConfigs = useMemo(() => {
     if (!opportunities) {
@@ -19,10 +19,14 @@ export function useBeefyBalances(accountAddresses: Address[]): LoadableData<Yiel
     return opportunities.map(({ chainId, poolTokenAddress }) => ({ chainId, address: poolTokenAddress }))
   }, [opportunities])
 
-  const { data: balancesOpportunities, refetch } = useTokenBalances(accountAddresses, beefyTokenConfigs)
+  const { data: balancesOpportunities, isLoading: isLoadingBalances, refetch, failedSources: balancesFailedSources } = useTokenBalances(accountAddresses, beefyTokenConfigs)
 
   return useMemo(() => {
-    if (!balancesOpportunities || !vaults || !boosts) {
+    // Without the vaults, shares can't be converted: no Beefy position can be shown.
+    if (isBeefyApiError) {
+      return { data: [], isLoading: false, refetch, failedSources: ['Beefy'] }
+    }
+    if (isLoadingOpportunities || isLoadingBalances || !balancesOpportunities || !vaults || !boosts) {
       return { balances: [], isLoading: true }
     }
 
@@ -47,6 +51,6 @@ export function useBeefyBalances(accountAddresses: Address[]): LoadableData<Yiel
         ...opportunity
       }
     })
-    return { data: balances, isLoading: false, refetch }
-  }, [vaults, boosts, opportunities, balancesOpportunities, refetch])
+    return { data: balances, isLoading: false, refetch, failedSources: [...failedSources, ...(balancesFailedSources || [])] }
+  }, [vaults, boosts, opportunities, balancesOpportunities, refetch, isBeefyApiError, isLoadingOpportunities, isLoadingBalances, failedSources, balancesFailedSources])
 }
