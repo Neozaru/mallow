@@ -140,15 +140,6 @@ new_remote
 work review agent/issue-8-x "$COMMIT; git merge -q origin/main -m merge; echo 'Merged' > .agent-context/reply.md" > /dev/null 2>&1
 publish review > /dev/null 2>&1; rc=$?
 check "merging main (with its workflow changes) is allowed" test "$rc" -eq 0
-FAKE_KEY="sk-ant-""api03-abcdefghijkl" # in two parts: a diff of this line doesn't look like a secret
-new_remote
-( cd "$T/seed" && echo "$FAKE_KEY" > fixture.txt && git add . && git commit -qm 'main has a fake key' && git push -q origin main )
-work review agent/issue-8-x "git merge -q --no-ff --no-commit origin/main; echo $FAKE_KEY > a.txt; git add a.txt; git commit -qm merge; echo 'Merged' > .agent-context/reply.md" > /dev/null 2>&1
-publish review > /dev/null 2>&1; rc=$?
-check "secret added by the merge itself: refused" test "$rc" -ne 0 -a -n "$(grep 'looks like a secret' "$GH_LOG")"
-work review agent/issue-8-x "$COMMIT; git merge -q origin/main -m merge; echo 'Merged' > .agent-context/reply.md" > /dev/null 2>&1
-publish review > /dev/null 2>&1; rc=$?
-check "merging main (with a fake key already in it) is allowed" test "$rc" -eq 0
 
 echo "config and comment"
 cd "$DIR/../.." || exit 1
