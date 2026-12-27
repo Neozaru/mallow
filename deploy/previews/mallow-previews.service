@@ -1,0 +1,11 @@
+[Unit]
+Description=mallow PR previews: sync containers with the open PRs
+After=docker.service network-online.target
+Requires=docker.service
+
+[Service]
+Type=oneshot
+# docker login credentials (read:packages), shared with Watchtower
+Environment=HOME=/root
+ExecStart=/usr/local/sbin/mallow-previews
+TimeoutStartSec=10min

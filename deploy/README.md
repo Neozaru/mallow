@@ -96,6 +96,29 @@ grep -rn ProxyPass /etc/apache2/sites-enabled/                    # mallow.money
 From then on, `prod` must stay in the profile list: use `sudo docker compose --profile prod up -d`
 (or `COMPOSE_PROFILES=prod` in `/opt/mallow/.env`).
 
+## 3. PR previews
+
+```
+push on a PR ─► pr-preview.yml ─► ghcr.io/neozaru/mallow-preview:pr-<n>-<sha>
+                                              │ mallow-previews.timer (2 min)
+                                              ▼
+                    https://preview.mallow.money/pr/<n> ─► preview-1..3.mallow.money (staging login)
+```
+
+One-time setup, after staging (section 1). Same command to update it after a change in `deploy/previews/`:
+
+```bash
+curl -fsSL https://github.com/Neozaru/mallow/archive/main.tar.gz | tar xz -C /tmp && sudo bash /tmp/mallow-main/deploy/previews/install.sh
+```
+
+- The 3 newest open PRs that change the app have a preview. It stops when the PR closes. List: https://preview.mallow.money
+- Previews run unreviewed code on public RPCs. **Don't enter exchange API keys, don't sign with a wallet that holds funds.**
+- Logs: `journalctl -u mallow-previews` (sync), `sudo docker logs mallow-preview-1` (app).
+- Off: `sudo systemctl disable --now mallow-previews.timer && sudo docker rm -f mallow-preview-{1,2,3}`; to remove the
+  site too, `sudo a2dissite mallow-previews && sudo systemctl reload apache2`.
+
+Why and security: `docs/decisions/0011-pr-previews.md`.
+
 ## Kill switch
 
 `sudo docker stop mallow-watchtower` freezes both environments on their current image.
