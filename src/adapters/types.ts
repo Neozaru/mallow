@@ -26,6 +26,7 @@ export type AdapterId =
   | 'metamask-money'
   | 'aave-app'
   | 'spiko'
+  | 'superstate'
 
 export type Opportunity = Omit<YieldOpportunityOnChain, 'risk' | 'rateToPrincipal' | 'poolTokenDecimals' | 'convertPrincipalToLP'> & {
   rateToPrincipal: number;

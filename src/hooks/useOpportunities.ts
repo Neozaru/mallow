@@ -11,6 +11,7 @@ import useSparkLendOpportunities from './useSparkLendOpportunities'
 import useFluidOpportunities from './useFluidOpportunities'
 import useMetaMaskMoneyOpportunities from './useMetaMaskMoneyOpportunities'
 import useSpikoOpportunities from './useSpikoOpportunities'
+import useSuperstateOpportunities from './useSuperstateOpportunities'
 
 export function useOpportunities() {
   const { data: aaveOpportunities, isLoading: isLoadingAave } = useAaveOpportunities()
@@ -24,6 +25,7 @@ export function useOpportunities() {
   const { data: fluidOpportunities, isLoading: isLoadingFluid } = useFluidOpportunities()
   const { data: metaMaskMoneyOpportunities, isLoading: isLoadingMetaMaskMoney } = useMetaMaskMoneyOpportunities()
   const { data: spikoOpportunities, isLoading: isLoadingSpiko } = useSpikoOpportunities()
+  const { data: superstateOpportunities, isLoading: isLoadingSuperstate } = useSuperstateOpportunities()
 
   const isLoading = useMemo(
     () => {
@@ -39,6 +41,7 @@ export function useOpportunities() {
         isLoadingFluid,
         isLoadingMetaMaskMoney,
         isLoadingSpiko,
+        isLoadingSuperstate,
       ])
     },
     [
@@ -53,6 +56,7 @@ export function useOpportunities() {
       isLoadingFluid,
       isLoadingMetaMaskMoney,
       isLoadingSpiko,
+      isLoadingSuperstate,
     ]
   )
 
@@ -68,6 +72,7 @@ export function useOpportunities() {
     ...(fluidOpportunities || []),
     ...(metaMaskMoneyOpportunities || []),
     ...(spikoOpportunities || []),
+    ...(superstateOpportunities || []),
   ], [
     aaveOpportunities, 
     aaveStakingOpportunities, 
@@ -80,6 +85,7 @@ export function useOpportunities() {
     fluidOpportunities,
     metaMaskMoneyOpportunities,
     spikoOpportunities,
+    superstateOpportunities,
   ])
   return { data: allOpportunities, isLoading }
 }

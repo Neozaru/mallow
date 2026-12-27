@@ -12,6 +12,7 @@ import { fluidLendingAdapter } from './fluid-lending'
 import { metamaskMoneyAdapter } from './metamask-money'
 import { aaveAppAdapter } from './aave-app'
 import { spikoAdapter } from './spiko'
+import { superstateAdapter } from './superstate'
 
 /** Every protocol adapter. Add new adapters here (and to AdapterId). */
 export const adapters: ProtocolAdapter[] = [
@@ -28,6 +29,7 @@ export const adapters: ProtocolAdapter[] = [
   metamaskMoneyAdapter,
   aaveAppAdapter,
   spikoAdapter,
+  superstateAdapter,
 ]
 
 export function getAdapter(id: AdapterId): ProtocolAdapter {

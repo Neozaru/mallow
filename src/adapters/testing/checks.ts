@@ -9,7 +9,7 @@ const VALID_DECIMALS = [5, 6, 8, 18] // 5: USTBL
 // Wrapper prefixes in display symbols: pt (Pendle PT), stka (Aave Umbrella), a (aToken).
 const SYMBOL_PREFIXES = ['pt', 'stka', 'a']
 // Fund shares shown under their own symbol: not stablecoins, so kept out of the list the adapters filter on.
-const FUND_SYMBOLS = ['USTBL']
+const FUND_SYMBOLS = ['USTBL', 'USTB']
 
 /** True if the symbol is a known stablecoin, possibly wrapped (ptaUSDC, stkaUSDT, DAI.e). */
 function isStablecoinOrWrapped(symbol: string): boolean {

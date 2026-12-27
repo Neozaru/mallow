@@ -20,7 +20,8 @@ const platformIcons = {
   spark: "https://coin-images.coingecko.com/coins/images/38637/large/Spark-Logomark-RGB.png",
   fluid: "https://coin-images.coingecko.com/coins/images/14688/large/Frame_1686566116_%281%29_%281%29.png",
   metamask: "https://raw.githubusercontent.com/MetaMask/metamask-extension/main/app/images/icon-128.png",
-  spiko: "https://coin-images.coingecko.com/coins/images/39666/large/USTB.png"
+  spiko: "https://coin-images.coingecko.com/coins/images/39666/large/USTB.png",
+  superstate: "https://github.com/superstateinc.png"
 }
 
 // TODO: Proper icons based on underlying asset
@@ -57,6 +58,7 @@ const tokenIcons = {
   stkGHO: tokenLogo('gho.png'),
   mUSD: "https://coin-images.coingecko.com/coins/images/68451/large/MetaMask-mUSD-Icon-200x200.png",
   USTBL: "https://coin-images.coingecko.com/coins/images/39666/large/USTB.png",
+  USTB: "https://coin-images.coingecko.com/coins/images/35012/large/Invesco_icon_lg.png",
 
 }
 
@@ -94,6 +96,7 @@ const platformNames = {
   fluid: "Fluid",
   metamask: "MetaMask",
   spiko: "Spiko",
+  superstate: "Superstate",
 }
 
 const PlatformWrapper = styled.div`
