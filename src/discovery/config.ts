@@ -40,6 +40,7 @@ export const coveredDefillamaProjects: Record<AdapterId, string[]> = {
   'fluid-lending': ['fluid-lending'],
   'metamask-money': [], // one vault of DefiLlama's `veda` project, which this doesn't cover as a whole
   'aave-app': [], // Aave App Stable Vault: positions only, no opportunity rows
+  'spiko': ['spiko'], // USTBL only: the euro funds are not covered (docs/protocols/spiko.md)
 }
 
 /**

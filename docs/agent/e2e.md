@@ -56,11 +56,11 @@ skipped; closed as completed → new issue that links it.
 ## Test wallets
 
 `e2e/wallets.json`: public contracts (treasuries, vaults, pools) unrelated to mallow or its users, each with a link to
-the source of its address. **Never add a personal address.** They hold a position of every adapter but two, whose holders are
-personal accounts:
+the source of its address. **Never add a personal address.** They hold a position of every adapter but three:
 
-- `metamask-money`: its pool is checked in Explore, not a position.
-- `aave-app`: only that its route answers. It has no pool in Explore (ADR 0009).
+- `metamask-money` (holders are personal accounts): its pool is checked in Explore, not a position.
+- `aave-app` (same): only that its route answers. It has no pool in Explore (ADR 0009).
+- `spiko` (no holder added yet): its pools are checked in Explore, not a position.
 
 To replace one that emptied, or cover a new adapter: open the position's token on the chain's explorer, "Holders" tab, and
 pick a holder with a public name tag, a contract if possible. Add it with its source, then record again.

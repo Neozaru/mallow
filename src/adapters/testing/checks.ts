@@ -5,9 +5,11 @@ import type { AdapterContext, AdapterResult, ProtocolAdapter } from '../types'
 export type CheckOutcome = { failures: string[]; warnings: string[] }
 
 const ADDRESS_RE = /^0x[0-9a-fA-F]{40}$/
-const VALID_DECIMALS = [6, 8, 18]
+const VALID_DECIMALS = [5, 6, 8, 18] // 5: USTBL
 // Wrapper prefixes in display symbols: pt (Pendle PT), stka (Aave Umbrella), a (aToken).
 const SYMBOL_PREFIXES = ['pt', 'stka', 'a']
+// Fund shares shown under their own symbol: not stablecoins, so kept out of the list the adapters filter on.
+const FUND_SYMBOLS = ['USTBL']
 
 /** True if the symbol is a known stablecoin, possibly wrapped (ptaUSDC, stkaUSDT, DAI.e). */
 function isStablecoinOrWrapped(symbol: string): boolean {
@@ -40,7 +42,7 @@ export function checkResult(adapter: ProtocolAdapter, result: AdapterResult, ctx
     if (o.platform !== adapter.protocol) fail(`platform ${o.platform} !== ${adapter.protocol}`)
     if (o.type !== 'onchain') fail(`type ${o.type}`)
     if (!ctx.chainIds.includes(o.chainId)) fail(`chainId ${o.chainId} not enabled`)
-    if (typeof o.symbol !== 'string' || !isStablecoinOrWrapped(o.symbol)) fail(`symbol ${o.symbol} is not a known stablecoin`)
+    if (typeof o.symbol !== 'string' || !(isStablecoinOrWrapped(o.symbol) || FUND_SYMBOLS.includes(o.symbol))) fail(`symbol ${o.symbol} is not a known stablecoin`)
     if (typeof o.poolName !== 'string' || !o.poolName) fail('poolName missing')
     if (!ADDRESS_RE.test(o.poolTokenAddress ?? '')) fail(`poolTokenAddress ${o.poolTokenAddress}`)
     if (!ADDRESS_RE.test(o.poolAddress ?? '')) fail(`poolAddress ${o.poolAddress}`)
