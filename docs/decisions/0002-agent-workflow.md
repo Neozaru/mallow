@@ -63,14 +63,14 @@ issue form, then scores each reporter (job) and the fixer separately.
   [`.github/workflows/protocol-discovery.yml`](../../.github/workflows/protocol-discovery.yml); how it runs:
   [`docs/agent/workflow.md`](../agent/workflow.md#weekly-protocol-discovery). Approving a candidate
   (`agent:fix`) ships the adapter and a mini record `docs/protocols/<id>.md` in one PR (no ADR per protocol).
-- **bug-hunt:** not built yet.
+- **bug-hunt:** built as the weekly `code-audit`, which must prove each bug with a test: ADR 0013.
 
 Both only **open issues** with `scripts/agent/open-issue.sh` (or the same API call) and the
 `agent:triage` label. They never push or open PRs.
 
 | Job | Runs | Opens |
 |---|---|---|
-| bug-hunt | Claude Code static review of a rotating slice of `src/` (read-only tools), against `CLAUDE.md` rules | `bug` / `security` issues with file:line evidence |
+| code-audit (weekly, ADR 0013) | Claude Code reads the changed app code and proves each bug with a failing test | `bug` issues with the test; `security` issues without details |
 | protocol-watch | `npm run test:adapters` live | `protocol broken` (from report categories) |
 | protocol-discovery (weekly) | DefiLlama yields shortlist, then a read-only Claude pick (risk first) | `protocol new` (0–3, or one proposal), `protocol removed` (gone from DefiLlama) |
 

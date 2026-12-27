@@ -1,6 +1,6 @@
 import { useCallback, useMemo } from 'react'
 import { Address } from 'viem'
-import { some } from 'lodash'
+import { some, uniq } from 'lodash'
 import { useAaveBalances } from './useAaveBalances'
 import { useBeefyBalances } from './useBeefyBalances'
 import { useSexyDaiBalances } from './useSexyDaiBalances'
@@ -16,19 +16,26 @@ import { useMetaMaskMoneyBalances } from './useMetaMaskMoneyBalances'
 import { useAaveAppBalances } from './useAaveAppBalances'
 
 export function useOnChainBalances(accountAddresses: Address[]): LoadableData<YieldPositionOnChain[]> {
-  const { data: spotBalances, isLoading: isLoadingSpot, refetch: refetchSpotBalances } = useSpotBalances(accountAddresses)
-  const { data: aaveBalances, isLoading: isLoadingAave, refetch: refetchAaveBalances } = useAaveBalances(accountAddresses)
-  const { data: aaveStakingBalances, isLoading: isLoadingAaveStaking, refetch: refetchAaveStakingBalances } = useAaveStakingBalances(accountAddresses)
-  const { data: morphoBalances, isLoading: isLoadingMorpho, refetch: refetchMorphoBalances } = useMorphoOnChainBalances(accountAddresses)
-  const { data: beefyBalances, isLoading: isLoadingBeefy, refetch: refetchBeefyBalances } = useBeefyBalances(accountAddresses)
-  const { data: sexyDaiBalances, isLoading: isLoadingSexyDai, refetch: refetchSexyDaiBalances } = useSexyDaiBalances(accountAddresses)
-  const { data: ssrBalances, isLoading: isLoadingSSR, refetch: refetchSSRBalances } = useSSRBalances(accountAddresses)
-  const { data: pendleBalances, isLoading: isLoadingPendle, refetch: refetchPendleBalances } = usePendleBalances(accountAddresses)
-  const { data: sparkSavingsBalances, isLoading: isLoadingSparkSavings, refetch: refetchSparkSavingsBalances } = useSparkSavingsBalances(accountAddresses)
-  const { data: sparkLendBalances, isLoading: isLoadingSparkLend, refetch: refetchSparkLendBalances } = useSparkLendBalances(accountAddresses)
-  const { data: fluidBalances, isLoading: isLoadingFluid, refetch: refetchFluidBalances } = useFluidBalances(accountAddresses)
-  const { data: metaMaskMoneyBalances, isLoading: isLoadingMetaMaskMoney, refetch: refetchMetaMaskMoneyBalances } = useMetaMaskMoneyBalances(accountAddresses)
-  const { data: aaveAppBalances, isLoading: isLoadingAaveApp, refetch: refetchAaveAppBalances } = useAaveAppBalances(accountAddresses)
+  const { data: spotBalances, isLoading: isLoadingSpot, refetch: refetchSpotBalances, failedSources: failedSpot } = useSpotBalances(accountAddresses)
+  const { data: aaveBalances, isLoading: isLoadingAave, refetch: refetchAaveBalances, failedSources: failedAave } = useAaveBalances(accountAddresses)
+  const { data: aaveStakingBalances, isLoading: isLoadingAaveStaking, refetch: refetchAaveStakingBalances, failedSources: failedAaveStaking } = useAaveStakingBalances(accountAddresses)
+  const { data: morphoBalances, isLoading: isLoadingMorpho, refetch: refetchMorphoBalances, failedSources: failedMorpho } = useMorphoOnChainBalances(accountAddresses)
+  const { data: beefyBalances, isLoading: isLoadingBeefy, refetch: refetchBeefyBalances, failedSources: failedBeefy } = useBeefyBalances(accountAddresses)
+  const { data: sexyDaiBalances, isLoading: isLoadingSexyDai, refetch: refetchSexyDaiBalances, failedSources: failedSexyDai } = useSexyDaiBalances(accountAddresses)
+  const { data: ssrBalances, isLoading: isLoadingSSR, refetch: refetchSSRBalances, failedSources: failedSSR } = useSSRBalances(accountAddresses)
+  const { data: pendleBalances, isLoading: isLoadingPendle, refetch: refetchPendleBalances, failedSources: failedPendle } = usePendleBalances(accountAddresses)
+  const { data: sparkSavingsBalances, isLoading: isLoadingSparkSavings, refetch: refetchSparkSavingsBalances, failedSources: failedSparkSavings } = useSparkSavingsBalances(accountAddresses)
+  const { data: sparkLendBalances, isLoading: isLoadingSparkLend, refetch: refetchSparkLendBalances, failedSources: failedSparkLend } = useSparkLendBalances(accountAddresses)
+  const { data: fluidBalances, isLoading: isLoadingFluid, refetch: refetchFluidBalances, failedSources: failedFluid } = useFluidBalances(accountAddresses)
+  const { data: metaMaskMoneyBalances, isLoading: isLoadingMetaMaskMoney, refetch: refetchMetaMaskMoneyBalances, failedSources: failedMetaMaskMoney } = useMetaMaskMoneyBalances(accountAddresses)
+  const { data: aaveAppBalances, isLoading: isLoadingAaveApp, refetch: refetchAaveAppBalances, failedSources: failedAaveApp } = useAaveAppBalances(accountAddresses)
+
+  // With no address there is nothing on chain to miss.
+  const failedSources = accountAddresses.length === 0 ? [] : uniq([
+    failedSpot, failedAave, failedAaveStaking, failedMorpho, failedBeefy, failedSexyDai, failedSSR, failedPendle,
+    failedSparkSavings, failedSparkLend, failedFluid, failedMetaMaskMoney, failedAaveApp,
+  ].flatMap(names => names ?? []))
+
   const isLoading = useMemo(
     () => {
       return some([
@@ -128,5 +135,5 @@ export function useOnChainBalances(accountAddresses: Address[]): LoadableData<Yi
     return allBalances.flat().filter(b => b.balance > 0)
   }, [allBalances])
 
-  return { data: filteredBalances, isLoading, refetch: refetchAll }
+  return { data: filteredBalances, isLoading, refetch: refetchAll, failedSources }
 }

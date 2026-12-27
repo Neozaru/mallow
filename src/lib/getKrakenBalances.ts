@@ -82,7 +82,7 @@ const krakenPostAllPages = async <T>(endpoint: string, params: Record<string, st
   return items
 }
 
-export async function getKrakenBalances(): Promise<YieldPositionExchange[]> {
+export async function getKrakenBalances(onFailure?: () => void): Promise<YieldPositionExchange[]> {
   const apiKey = SettingsService.getSettings().apiKeys.krakenApiKey
   const apiSecret = SettingsService.getSettings().apiKeys.krakenApiSecret
   if (!apiKey || !apiSecret) {
@@ -93,6 +93,7 @@ export async function getKrakenBalances(): Promise<YieldPositionExchange[]> {
     balances = await krakenPost<KrakenBalanceResult>('/0/private/Balance', {}, apiKey, apiSecret)
   } catch (error) {
     console.error('getKrakenBalances: error', error instanceof Error ? error.message : error)
+    onFailure?.()
     return []
   }
   try {

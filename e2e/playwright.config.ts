@@ -5,6 +5,7 @@ import { defineConfig, devices } from '@playwright/test'
  * - smoke-*:  recorded data (e2e/fixtures/recorded.json), no network. Every PR.
  * - nightly-*: live data, through the real API routes. Nightly.
  * - replay:   replays what the exploring agent reported, to keep only what reproduces. Nightly.
+ * - audit:    runs the test that proves a bug found by the code audit (scripts/agent/audit-prove.sh).
  *
  * E2E_BASE_URL: test a server that already runs. E2E_CHROMIUM: use this browser binary.
  */
@@ -34,6 +35,7 @@ export default defineConfig({
     { name: 'nightly-desktop', testMatch: 'nightly.spec.ts', timeout: 180_000, retries: 1, workers: 1, use: desktop },
     { name: 'nightly-mobile', testMatch: 'nightly.spec.ts', timeout: 180_000, retries: 1, workers: 1, use: mobile },
     { name: 'replay', testMatch: 'replay.spec.ts', timeout: 900_000, use: desktop },
+    { name: 'audit', testMatch: 'audit-proof.spec.ts', timeout: 45_000, use: desktop },
   ],
   webServer: process.env.E2E_BASE_URL ? undefined : {
     command: `yarn next start -p ${port}`,

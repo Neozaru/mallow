@@ -8,7 +8,7 @@ import { find } from 'lodash';
 import { apiRequest } from '@/lib/apiClient';
 
 export function useSexyDaiBalances(accountAddresses: Address[]): LoadableData<YieldPositionOnChain[]> {
-  const { data: sexyDaiOpportunities, isLoading: isLoadingSexyDaiOpportunities } = useSexyDaiOpportunities()
+  const { data: sexyDaiOpportunities, isLoading: isLoadingSexyDaiOpportunities, failedSources } = useSexyDaiOpportunities()
 
   const sexyDaiTokenConfig = useMemo(() => {
     if (isLoadingSexyDaiOpportunities) {
@@ -19,7 +19,7 @@ export function useSexyDaiBalances(accountAddresses: Address[]): LoadableData<Yi
     ) || []
   }, [sexyDaiOpportunities, isLoadingSexyDaiOpportunities])
 
-  const { data: sexyDaiShareBalances, isLoading: isLoadingBalances, refetch } = useTokenBalances(accountAddresses, sexyDaiTokenConfig)
+  const { data: sexyDaiShareBalances, isLoading: isLoadingBalances, refetch, failedSources: balancesFailedSources } = useTokenBalances(accountAddresses, sexyDaiTokenConfig)
 
   const assetConvertItems = useMemo(() => {
     if (isLoadingBalances) {
@@ -32,7 +32,7 @@ export function useSexyDaiBalances(accountAddresses: Address[]): LoadableData<Yi
   }, [sexyDaiShareBalances, isLoadingBalances])
 
   // convertToAssets is read by the server (POST /api/sexydai-assets, Gnosis): the browser has no RPC access.
-  const { data: assetBalanceResponse, isLoading: isLoadingReadContracts } = useQuery({
+  const { data: assetBalanceResponse, isLoading: isLoadingReadContracts, isError: isReadContractsError } = useQuery({
     queryKey: ['sexydai-assets', assetConvertItems],
     queryFn: () => apiRequest<{ assets: ({ status: 'success'; assets: string } | { status: 'failure' })[] }>(
       '/api/sexydai-assets',
@@ -43,13 +43,15 @@ export function useSexyDaiBalances(accountAddresses: Address[]): LoadableData<Yi
   const assetBalanceData = assetBalanceResponse?.assets
 
   return useMemo(() => {
-    if (isLoadingBalances || isLoadingReadContracts || !assetBalanceData || !sexyDaiShareBalances) {
+    // No `assetBalanceData` is not "loading": nothing to convert, or a source failed.
+    if (isLoadingSexyDaiOpportunities || isLoadingBalances || isLoadingReadContracts || !sexyDaiShareBalances) {
       return { isLoading: true, data: [] }
     }
+    const hasConversionFailure = isReadContractsError || !!assetBalanceData?.some(({ status }) => status !== 'success')
     const balances = sexyDaiShareBalances.flatMap((shareBalanceData, i) => {
       const { accountAddress, balance } = shareBalanceData
       const formattedBalance = formatUnits(balance, 18)
-      const assetBalance = assetBalanceData[i]
+      const assetBalance = assetBalanceData?.[i]
       if (assetBalance?.status !== 'success') {
         console.error('Sexy DAI error: Undefined result', { i, assetBalanceData })
         return []
@@ -67,6 +69,7 @@ export function useSexyDaiBalances(accountAddresses: Address[]): LoadableData<Yi
         formattedBalance,
       }]
     })
-    return { data: balances, isLoading: false, refetch }
-  }, [assetBalanceData, sexyDaiShareBalances, isLoadingReadContracts, isLoadingBalances, sexyDaiOpportunities, refetch])
+    const allFailedSources = [...failedSources, ...(balancesFailedSources || []), ...(hasConversionFailure ? ['sDAI'] : [])]
+    return { data: balances, isLoading: false, refetch, failedSources: allFailedSources }
+  }, [assetBalanceData, sexyDaiShareBalances, isLoadingReadContracts, isReadContractsError, isLoadingBalances, isLoadingSexyDaiOpportunities, sexyDaiOpportunities, refetch, failedSources, balancesFailedSources])
 }

@@ -9,36 +9,48 @@ import { useQueries } from '@tanstack/react-query'
 import { flatMap, identity, some } from 'lodash'
 import { useMemo } from 'react'
 
+type GetBalances = (onFailure: () => void) => Promise<YieldPositionExchange[]>
+
+/** The getters don't throw: they keep what they could read and call `onFailure`. */
+const withFailureFlag = (getBalances: GetBalances) => async () => {
+  let failed = false
+  const balances = await getBalances(() => { failed = true })
+  return { balances, failed }
+}
+
+// Same order as the queries below.
+const exchangeNames = ['Coinbase', 'Binance', 'Kraken', 'Bitstamp', 'OKX']
+
 const useExchangeBalances = (enabled: boolean): LoadableData<YieldPositionExchange[]> => {
   const results = useQueries({
     queries: [
       {
         queryKey: ['coinbase'],
-        queryFn: getCoinbaseBalance,
+        queryFn: withFailureFlag(getCoinbaseBalance),
         staleTime: Infinity,
         enabled: enabled && !!SettingsService.getSettings().apiKeys.coinbaseKeyName && !!SettingsService.getSettings().apiKeys.coinbaseApiSecret
       },
       {
         queryKey: ['binance'],
-        queryFn: getBinanceBalance,
+        queryFn: withFailureFlag(getBinanceBalance),
         staleTime: Infinity,
         enabled: enabled && !!SettingsService.getSettings().apiKeys.binanceApiKey && !!SettingsService.getSettings().apiKeys.binanceApiSecret
       },
       {
         queryKey: ['kraken'],
-        queryFn: getKrakenBalances,
+        queryFn: withFailureFlag(getKrakenBalances),
         staleTime: Infinity,
         enabled: enabled && !!SettingsService.getSettings().apiKeys.krakenApiKey && !!SettingsService.getSettings().apiKeys.krakenApiSecret
       },
       {
         queryKey: ['bitstamp'],
-        queryFn: getBitstampBalance,
+        queryFn: withFailureFlag(getBitstampBalance),
         staleTime: Infinity,
         enabled: enabled && !!SettingsService.getSettings().apiKeys.bitstampApiKey && !!SettingsService.getSettings().apiKeys.bitstampApiSecret
       },
       {
         queryKey: ['okx'],
-        queryFn: getOkxBalances,
+        queryFn: withFailureFlag(getOkxBalances),
         staleTime: Infinity,
         enabled: enabled && !!SettingsService.getSettings().apiKeys.okxApiKey && !!SettingsService.getSettings().apiKeys.okxApiSecret && !!SettingsService.getSettings().apiKeys.okxApiPassphrase
       }
@@ -51,12 +63,17 @@ const useExchangeBalances = (enabled: boolean): LoadableData<YieldPositionExchan
   }, [resultsStable])
 
   const data = useMemo(() => {
-    return isLoading || !enabled ? [] : flatMap(resultsStable, 'data').filter(identity)
+    return isLoading || !enabled ? [] : flatMap(resultsStable, 'data.balances').filter(identity) as YieldPositionExchange[]
   }, [resultsStable, isLoading, enabled])
+
+  const failedSources = useMemo(() => {
+    return !enabled ? [] : exchangeNames.filter((_, i) => resultsStable[i].isError || resultsStable[i].data?.failed)
+  }, [resultsStable, enabled])
 
   return {
     data,
-    isLoading
+    isLoading,
+    failedSources
   }
 }
 

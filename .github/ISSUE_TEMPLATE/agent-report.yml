@@ -67,7 +67,7 @@ body:
       label: Source
       options:
         - human
-        - bug-hunt (nightly)
+        - code-audit (weekly)
         - protocol-watch (nightly)
         - protocol-discovery (weekly)
         - e2e (nightly)

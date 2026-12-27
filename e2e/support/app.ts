@@ -47,7 +47,7 @@ const sourceName = (url: URL) => url.hostname === 'localhost' ? url.pathname.spl
 const isDownSource = (url: URL, status: number) =>
   (status === 502 && isSourceRoute(url)) || (url.hostname === 'api.beefy.finance' && status >= 400)
 
-/** Names of the sources that didn't answer this page. Filled while the page runs. */
+/** Names of the sources that answered this page with an error. Filled while the page runs. */
 export function collectDownSources(page: Page): string[] {
   const down: string[] = []
   const add = (url: URL) => {
@@ -65,16 +65,19 @@ export function collectDownSources(page: Page): string[] {
   return down
 }
 
-/** The entries /api/balances couldn't read (it answers 200, with a balance of 0). Call it before the first goto. */
-export function collectFailedBalances(page: Page): () => Promise<BalanceEntry[]> {
-  const reads: Promise<BalanceEntry[]>[] = []
-  page.on('response', response => {
+/**
+ * Balances the server could not read (RPC down): it answers 200 with a 0 balance, and the page hides the position.
+ * Filled while the page runs.
+ */
+export function collectFailedBalances(page: Page): BalanceEntry[] {
+  const failed: BalanceEntry[] = []
+  page.on('response', async response => {
     if (new URL(response.url()).pathname !== '/api/balances' || !response.ok()) return
-    reads.push(response.json().then(
-      (body: { balances: BalanceEntry[] }) => body.balances.filter(entry => entry.status === 'failure'),
-      () => [])) // the page was closed before the body arrived
+    // No body left to read when the page is already closed.
+    const body: { balances: BalanceEntry[] } = await response.json().catch(() => ({ balances: [] }))
+    failed.push(...body.balances.filter(entry => entry.status === 'failure'))
   })
-  return async () => (await Promise.all(reads)).flat()
+  return failed
 }
 
 /** Exceptions of the app and server errors of its own API, except a source that is down. */
@@ -91,17 +94,15 @@ export function collectErrors(page: Page): string[] {
 }
 
 const requestProblems = new WeakMap<Page, () => string[]>()
-const hangingSources = new WeakMap<Page, () => string[]>()
-/** A source that hasn't answered for this long hangs. Below the time a page gets to load. */
-const HANGING_MS = 60_000
+const pendingRequests = new WeakMap<Page, Set<Request>>()
 
 /** Remembers the calls that fail or never answer, to explain a page stuck on "Loading...". Call it before the first goto. */
 export function trackRequests(page: Page) {
-  const pending = new Map<Request, number>() // → when it started
+  const pending = new Set<Request>()
   const failed: string[] = []
   const name = (request: Request) => `${request.method()} ${request.url().split('?')[0].slice(0, 120)}`
   page.on('request', request => {
-    if (['fetch', 'xhr'].includes(request.resourceType())) pending.set(request, Date.now())
+    if (['fetch', 'xhr'].includes(request.resourceType())) pending.add(request)
   })
   page.on('requestfinished', request => pending.delete(request))
   page.on('requestfailed', request => {
@@ -110,17 +111,17 @@ export function trackRequests(page: Page) {
   page.on('response', response => {
     if (response.status() >= 400) failed.push(`${name(response.request())}: HTTP ${response.status()}`)
   })
-  requestProblems.set(page, () => [...new Set([...failed, ...[...pending.keys()].map(request => `${name(request)}: no answer`)])])
-  hangingSources.set(page, () => [...new Set([...pending]
-    .filter(([, since]) => Date.now() - since >= HANGING_MS)
-    .map(([request]) => new URL(request.url()))
-    .filter(url => isSourceRoute(url) || url.hostname === 'api.beefy.finance')
-    .map(sourceName))])
+  requestProblems.set(page, () => [...new Set([...failed, ...[...pending].map(request => `${name(request)}: no answer`)])])
+  pendingRequests.set(page, pending)
 }
 
 export const getRequestProblems = (page: Page) => requestProblems.get(page)?.() ?? []
-/** Sources that are down without saying so: the page still waits for them. Needs trackRequests. */
-export const getHangingSources = (page: Page) => hangingSources.get(page)?.() ?? []
+
+/** Names of the sources this page still waits for: after a load timeout, a source that hangs. Needs trackRequests. */
+export function getHangingSources(page: Page): string[] {
+  const urls = [...(pendingRequests.get(page) ?? [])].map(request => new URL(request.url()))
+  return [...new Set(urls.filter(url => isSourceRoute(url) || url.hostname === 'api.beefy.finance').map(sourceName))]
+}
 
 export async function waitUntilLoaded(page: Page, timeout: number) {
   // Client-only components: the spinner may not be there yet when the page has just loaded.

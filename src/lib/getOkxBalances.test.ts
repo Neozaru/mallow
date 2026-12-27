@@ -54,9 +54,11 @@ describe('getOkxBalances', () => {
       if (url.includes('lending-rate-summary')) return ok([{ ccy: 'USDT', estRate: '0.04' }])
       return Promise.reject(new Error('unexpected'))
     })
-    const rows = await getOkxBalances()
+    const onFailure = vi.fn()
+    const rows = await getOkxBalances(onFailure)
     expect(rows.map(r => r.poolName).sort()).toEqual(['Earn USDT', 'Spot USDC'])
     expect(rows.find(r => r.poolName === 'Earn USDT')?.apy).toBe(0.04)
+    expect(onFailure).toHaveBeenCalledOnce()
   })
 
   it('sends the OK-ACCESS headers on signed calls', async () => {

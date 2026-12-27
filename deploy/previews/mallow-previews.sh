@@ -25,23 +25,24 @@ log() { echo "$*"; }
 docker network inspect "$NET" > /dev/null 2>&1 || docker network create "$NET" \
   -o com.docker.network.bridge.name="$BRIDGE" -o com.docker.network.bridge.enable_icc=false > /dev/null
 
-# The chain is rebuilt on every run, so that a new version of the rules applies at once. iptables-restore replaces its
-# content in one transaction: there is no moment without rules.
-firewall() {
+chain_rules() { # iptables-restore input: the whole MALLOW-PREVIEW chain
+  echo '*filter'
+  echo ':MALLOW-PREVIEW - [0:0]' # creates the chain, or empties it
+  echo '-A MALLOW-PREVIEW -m conntrack --ctstate ESTABLISHED,RELATED -j RETURN'
   local range
-  {
-    echo '*filter'
-    echo ':MALLOW-PREVIEW - [0:0]' # declared: created, or emptied; with --noflush the other chains are untouched
-    echo '-A MALLOW-PREVIEW -m conntrack --ctstate ESTABLISHED,RELATED -j RETURN'
-    for range in 10.0.0.0/8 172.16.0.0/12 192.168.0.0/16 169.254.0.0/16 100.64.0.0/10; do
-      echo "-A MALLOW-PREVIEW -d $range -j DROP"
-    done
-    echo '-A MALLOW-PREVIEW -p tcp -m multiport --dports 80,443 -j RETURN'
-    echo '-A MALLOW-PREVIEW -d 1.1.1.1 -p udp --dport 53 -j RETURN'
-    echo '-A MALLOW-PREVIEW -d 1.1.1.1 -p tcp --dport 53 -j RETURN'
-    echo '-A MALLOW-PREVIEW -j DROP'
-    echo 'COMMIT'
-  } | iptables-restore -w --noflush
+  for range in 10.0.0.0/8 172.16.0.0/12 192.168.0.0/16 169.254.0.0/16 100.64.0.0/10; do
+    echo "-A MALLOW-PREVIEW -d $range -j DROP"
+  done
+  echo '-A MALLOW-PREVIEW -p tcp -m multiport --dports 80,443 -j RETURN'
+  echo '-A MALLOW-PREVIEW -d 1.1.1.1 -p udp --dport 53 -j RETURN'
+  echo '-A MALLOW-PREVIEW -d 1.1.1.1 -p tcp --dport 53 -j RETURN'
+  echo '-A MALLOW-PREVIEW -j DROP'
+  echo 'COMMIT'
+}
+firewall() {
+  # Rebuilt on every run, so that a new version of this script applies its rules. In one commit: the old rules stay
+  # until the new ones replace them. --noflush: the other chains are not touched.
+  chain_rules | iptables-restore -w --noflush
   iptables -C DOCKER-USER -i "$BRIDGE" -j MALLOW-PREVIEW 2> /dev/null \
     || iptables -I DOCKER-USER -i "$BRIDGE" -j MALLOW-PREVIEW
   iptables -C INPUT -i "$BRIDGE" -m conntrack --ctstate NEW -j DROP 2> /dev/null \

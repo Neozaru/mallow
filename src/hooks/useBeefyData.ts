@@ -22,6 +22,8 @@ type BeefyData = {
   boosts: BeefyBoost[];
   apys: BeefyApys;
   isLoading: boolean;
+  /** Vaults or boosts could not be read at all. */
+  isError: boolean;
 }
 
 async function fetchWithAxios(url) {
@@ -57,6 +59,8 @@ export function useBeefyData(): BeefyData {
     vaults: vaultsQuery.data,
     boosts: boostsQuery.data,
     apys: apysQuery.data,
-    isLoading
+    isLoading,
+    // A failed refetch keeps the previous data: only a source with no data at all is missing.
+    isError: (vaultsQuery.isError && !vaultsQuery.data) || (boostsQuery.isError && !boostsQuery.data)
   }
 }

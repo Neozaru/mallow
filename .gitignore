@@ -47,3 +47,7 @@ discovery-answer.json
 
 # E2E tests
 /e2e-results/
+
+# Code audit (scripts/agent/audit-*.sh)
+/audit/
+/audit-result/

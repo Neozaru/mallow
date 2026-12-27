@@ -3,10 +3,11 @@ import { usePendleOpportunities } from '../usePendleOpportunities';
 import { useBalancesFromOpportunities } from './useBalancesFromOpportunities';
 
 export function usePendleBalances(accountAddresses: Address[]): LoadableData<YieldPositionOnChain[]> {
-  const { data: pendleOpportunities, isLoading: isLoadingOpportunities } = usePendleOpportunities()
+  const { data: pendleOpportunities, isLoading: isLoadingOpportunities, failedSources } = usePendleOpportunities()
   return useBalancesFromOpportunities({
     accountAddresses,
     opportunities: pendleOpportunities,
-    enabled: !isLoadingOpportunities && accountAddresses.length > 0
+    opportunitiesFailedSources: failedSources,
+    enabled: !isLoadingOpportunities
   })
 }

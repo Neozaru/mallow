@@ -38,7 +38,7 @@ export type GetUserVaultPositionsResponse = {
 
 export function useMorphoOnChainBalances(accountAddresses: Address[]): LoadableData<YieldPositionOnChain[]> {
 
-  const { data: morphoOpportunities, isLoading: isLoadingOpportunities } = useMorphoOpportunities()
+  const { data: morphoOpportunities, isLoading: isLoadingOpportunities, failedSources } = useMorphoOpportunities()
 
   // TODO: Common logic, refactor
   const morphoTokenConfigs = useMemo(() => {    
@@ -48,7 +48,7 @@ export function useMorphoOnChainBalances(accountAddresses: Address[]): LoadableD
     })) || []
   }, [morphoOpportunities])
 
-  const { data: morphoPoolBalances, isLoading: isLoadingBalances, refetch } = useTokenBalances(accountAddresses, morphoTokenConfigs)
+  const { data: morphoPoolBalances, isLoading: isLoadingBalances, refetch, failedSources: balancesFailedSources } = useTokenBalances(accountAddresses, morphoTokenConfigs)
 
   return useMemo(() => {
     if (isLoadingOpportunities || isLoadingBalances || !morphoPoolBalances) {
@@ -79,6 +79,6 @@ export function useMorphoOnChainBalances(accountAddresses: Address[]): LoadableD
         formattedBalance,
       }
     })
-    return { data: balances, isLoading: false, refetch }
-  }, [isLoadingOpportunities, isLoadingBalances, morphoPoolBalances, morphoOpportunities, refetch])
+    return { data: balances, isLoading: false, refetch, failedSources: [...failedSources, ...(balancesFailedSources || [])] }
+  }, [isLoadingOpportunities, isLoadingBalances, morphoPoolBalances, morphoOpportunities, refetch, failedSources, balancesFailedSources])
 }

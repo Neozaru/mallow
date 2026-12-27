@@ -207,6 +207,37 @@ If the Claude step fails, no candidate issue is opened that week (the `gone` iss
 - Each run's summary lists the covered protocols, Claude's picks and the rest of the shortlist, and why every
   other candidate was left out. The report, shortlist and Claude's answer are run artifacts.
 
+## Weekly code audit
+
+`.github/workflows/code-audit.yml` looks for the bugs that no test covers yet: wrong amounts or APYs, missing positions,
+blocked pages, security problems. The other sources check known things (adapters answer, amounts match the chain); this
+one reads the code. It opens at most 2 `agent:triage` issues a run and never fixes anything.
+
+1. **Scope** (`audit-prepare.sh`, no Claude): the app code (`src/` without tests and ABIs, `next.config.ts`) changed since
+   the last successful audit. Nothing changed: the run stops there and uses no quota.
+2. **Claude** (Opus, prompt `scripts/agent/audit-prompt.md`) reads it, knowing the titles of the open and rejected
+   issues of all sources. It can only write under `audit/`, read git history and run the proof script: no web, no write
+   token, no RPC key.
+3. **Proof** (`audit-prove.sh`): each bug comes with a test, a vitest one or a Playwright one on recorded data. On a clean
+   copy of the code and twice in a row, its `bug:` tests must fail on an `expect()` and its `control:` tests must pass.
+   Anything else is dropped and listed in the run summary. The script can't tell whether the expected behaviour is the one
+   you want: that's what triage is for, and the issue says which rule it relies on.
+4. **Issues** (`audit-issues.sh`), from a second job with the App token. Each has the test, which the fix adds to the
+   repo: from then on CI or the smoke test covers that bug, without Claude.
+
+- **Schedule:** Wednesday 03:47 Paris time, all year. **Kill switch:** repo variable `AGENT_AUDIT_DISABLED` = `true`.
+- **Manual run:** Actions → code-audit → Run workflow. `full` reads all the app code, opens at most 4 issues and uses
+  much more quota. Start with one: the weekly runs then only read what changed after it.
+- **Dedupe:** fingerprint `code-audit:<effect>:<file>:<function>`. Open or closed as *not planned* → skipped; closed as
+  completed → new issue that links it.
+- **Security problems:** the repo, its logs and its artifacts are public. The issue only says that something was proven;
+  the details are thrown away. Ask Claude in a private session to find it again, and don't add `agent:fix`.
+- **Cost:** subscription only (`CLAUDE_CODE_OAUTH_TOKEN`), one run a week, at most 50 turns and 25 minutes (`full`: 90
+  and 45). Out of turns: what was proven is kept. Failed (no quota left, timeout): the run is red and the next one reads
+  the same code again. Limits: `audit` and `auditFull` in `scripts/agent/config.json`.
+- **Check a proof by hand:** `scripts/agent/audit-prove.sh audit/<name>` (needs `yarn install`; for a browser proof, also
+  a built and started app and `E2E_BASE_URL`).
+
 ## Opening an issue from the command line
 
 ```bash

@@ -1,28 +1,31 @@
 import { Address } from 'viem';
 import { useTokenBalances } from './useTokenBalances';
 import { useMemo } from 'react';
-import { formatBalanceWithSymbol } from '@/lib/formatBalanceWithSymbol';
+import { positionFromBalance } from '@/lib/positionFromBalance';
 
 type Props = {
   accountAddresses: Address[];
   opportunities: YieldOpportunityOnChain[];
+  /** `failedSources` of the adapter that gave `opportunities`. */
+  opportunitiesFailedSources: string[];
   enabled?: boolean;
 }
 
 export function useBalancesFromOpportunities({
   accountAddresses,
   opportunities,
+  opportunitiesFailedSources,
   enabled = true
 }: Props): LoadableData<YieldPositionOnChain[]> {
 
-  const tokenConfigs = useMemo(() => {    
+  const tokenConfigs = useMemo(() => {
     return opportunities?.map(({ poolTokenAddress, chainId }) => ({
       address: poolTokenAddress,
       chainId
     })) || []
   }, [opportunities])
-  
-  const { data: tokenBalances, isLoading: isLoadingBalances, refetch } = useTokenBalances(accountAddresses, tokenConfigs)
+
+  const { data: tokenBalances, isLoading: isLoadingBalances, refetch, failedSources: balancesFailedSources } = useTokenBalances(accountAddresses, tokenConfigs)
   return useMemo(() => {
     if (isLoadingBalances || !opportunities || !enabled || !tokenConfigs) {
       return { data: [], isLoading: true }
@@ -35,15 +38,9 @@ export function useBalancesFromOpportunities({
       if (!opportunity) {
         throw new Error(`useBalancesFromOpportunities: Unexpected opportunity mismatch ${JSON.stringify({ tokenAddress, chainId })}`)
       }
-      const formattedBalance = formatBalanceWithSymbol(balance, opportunity.symbol)
-      return {
-        ...opportunity,
-        accountAddress,
-        balance,
-        balanceUnderlying: opportunity.rateToPrincipal ? parseFloat(formattedBalance) * opportunity.rateToPrincipal : parseFloat(formattedBalance),
-        formattedBalance,
-      }
+      return positionFromBalance(opportunity, accountAddress, balance)
     }) || []
-    return { data: balances, isLoading: false, refetch }
-  }, [tokenBalances, opportunities, tokenConfigs, isLoadingBalances, enabled, refetch])
+    const failedSources = [...opportunitiesFailedSources, ...(balancesFailedSources || [])]
+    return { data: balances, isLoading: false, refetch, failedSources }
+  }, [tokenBalances, opportunities, tokenConfigs, isLoadingBalances, enabled, refetch, opportunitiesFailedSources, balancesFailedSources])
 }

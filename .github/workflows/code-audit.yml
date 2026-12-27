@@ -1,0 +1,143 @@
+# Weekly code audit: Claude looks for bugs that no test covers, in the app code that changed since the last audit, and
+# must prove each one with a failing test. Opens at most 2 `agent:triage` issues (4 on a full audit) as the mallow-agent
+# App. Never fixes anything: Neozaru triages and adds `agent:fix`.
+#   audit   Claude (read-only GITHUB_TOKEN) reads the code and writes tests. Then a script runs each test again on a
+#           clean copy of the code and keeps the bugs it proves. No app change since the last audit: stops before Claude.
+#   report  Fresh runner with the App token. Runs no agent code: it checks the findings and opens the issues.
+# The logic is in scripts/agent/audit-*, which mallow-agent can change; this file can't be. Logs and artifacts are
+# public: a security problem is never described in them (docs/decisions/0013-code-audit.md).
+# See docs/agent/workflow.md#weekly-code-audit.
+#
+# Schedule: Wednesday 03:47 Paris, all year. Kill switch: repo variable AGENT_AUDIT_DISABLED=true.
+# Manual run: Actions → code-audit → Run workflow. "full" reads all the app code, whatever changed.
+name: code-audit
+
+on:
+  schedule:
+    - cron: '47 3 * * 3'
+      timezone: 'Europe/Paris'
+  workflow_dispatch:
+    inputs:
+      scope:
+        description: "changed: code changed since the last audit. full: all the app code (uses more Claude quota)"
+        type: choice
+        options: [changed, full]
+        default: changed
+
+concurrency:
+  group: code-audit
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  NEXT_TELEMETRY_DISABLED: '1'
+  REPO: ${{ github.repository }}
+
+jobs:
+  audit:
+    if: vars.AGENT_AUDIT_DISABLED != 'true' && github.ref_name == github.event.repository.default_branch
+    runs-on: ubuntu-latest
+    timeout-minutes: 90 # ceiling; Claude's limit is in scripts/agent/config.json
+    permissions:
+      contents: read
+      issues: read
+      actions: read # commit of the last audit
+    outputs:
+      skip: ${{ steps.prepare.outputs.skip }}
+    env:
+      PORT: '3100'
+      E2E_BASE_URL: http://localhost:3100
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }} # the next audit starts from this commit
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Prepare (what to read, known issues, prompt)
+        id: prepare
+        env:
+          GH_TOKEN: ${{ github.token }}
+          OWNER: ${{ github.repository_owner }}
+          SCOPE: ${{ inputs.scope || 'changed' }}
+        run: scripts/agent/audit-prepare.sh
+
+      - run: corepack enable
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        if: steps.prepare.outputs.skip != 'true'
+        with:
+          node-version-file: .nvmrc
+          cache: yarn
+
+      # The browser tests run on the production build, with recorded data: no RPC key here.
+      - name: Install, build and start the app
+        if: steps.prepare.outputs.skip != 'true'
+        run: |
+          yarn install --immutable
+          yarn playwright install --with-deps chromium
+          yarn build
+          scripts/agent/e2e-serve.sh
+
+      - name: Claude Code (audit)
+        id: claude
+        if: steps.prepare.outputs.skip != 'true'
+        # What it proved before a failure still counts: the next steps decide.
+        continue-on-error: true
+        timeout-minutes: ${{ fromJSON(steps.prepare.outputs.timeout || '30') }}
+        uses: anthropics/claude-code-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23 # v1.0.298
+        # No App token, no RPC key. Subscription token only, on purpose: an API key would be billed per use.
+        # Never add show_full_output or display_report here: the logs are public.
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          github_token: ${{ github.token }}
+          prompt: ${{ steps.prepare.outputs.prompt }}
+          claude_args: ${{ steps.prepare.outputs.claude_args }}
+
+      - name: Prove each finding again
+        if: ${{ !cancelled() && steps.prepare.outputs.skip != 'true' }}
+        env:
+          CLAUDE_OUTCOME: ${{ steps.claude.outcome }}
+          EXECUTION_FILE: ${{ steps.claude.outputs.execution_file }}
+        run: scripts/agent/audit-collect.sh
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() && steps.prepare.outputs.skip != 'true' }}
+        with:
+          name: audit-result
+          path: audit-result/
+          if-no-files-found: error
+          overwrite: true # "Re-run jobs"
+
+  report:
+    needs: audit
+    if: ${{ !cancelled() && needs.audit.result == 'success' && needs.audit.outputs.skip != 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: audit-result
+          path: audit-result
+
+      - name: App token (mallow-agent)
+        id: app-token
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          app-id: ${{ secrets.MALLOW_AGENT_APP_ID }}
+          private-key: ${{ secrets.MALLOW_AGENT_PRIVATE_KEY }}
+          repositories: ${{ github.event.repository.name }}
+          permission-issues: write
+
+      - name: Open issues
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: scripts/agent/audit-issues.sh
