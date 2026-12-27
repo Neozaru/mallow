@@ -70,6 +70,7 @@ body:
         - bug-hunt (nightly)
         - protocol-watch (nightly)
         - protocol-discovery (weekly)
+        - e2e (nightly)
         - agent session
     validations:
       required: true

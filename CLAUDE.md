@@ -47,6 +47,9 @@ Yarn 4 is the package manager, through Corepack (`corepack enable`; version pinn
 | `yarn discover:protocols` | DefiLlama stablecoin protocols not covered by an adapter → shortlist for the weekly Claude pick (`discovery-shortlist.json`) |
 | `yarn test:unit` | Unit tests (no network): server cache, balances cache, rate limit |
 | `yarn test:agent` | Offline tests of the agent scripts (`scripts/agent/`) |
+| `yarn test:e2e:smoke` | Browser tests on recorded data, after `yarn build` (`--headed` to watch). Run it after a UI change: `docs/agent/e2e.md` |
+| `yarn test:e2e:nightly` | Browser tests on live data, after `yarn build` |
+| `yarn e2e:record` | Records the smoke tests' data again (needed when an adapter's fields change) |
 | `yarn check:all` | Everything CI blocks on: lint, types, unit and agent tests, build |
 | `yarn tsc --noEmit -p .` | Type check |
 | `yarn lint` | ESLint |

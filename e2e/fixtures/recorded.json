@@ -1,0 +1,3056 @@
+{
+ "recordedAt": "2026-12-25T00:20:39.436Z",
+ "adapters": {
+  "beefy": {
+   "fetchedAt": 1798158032859,
+   "opportunities": [
+    {
+     "id": "morpho-base-steakhouse-prime-eurc",
+     "symbol": "EURC",
+     "poolTokenAddress": "0x01F1A592B0b757B2931bbcCf28227cdC1e892dde",
+     "poolAddress": "0x01F1A592B0b757B2931bbcCf28227cdC1e892dde",
+     "poolTokenDecimals": 6,
+     "apy": 0.007652363741858117,
+     "platform": "beefy",
+     "poolName": "Morpho Base Steakhouse Prime Eurc",
+     "chainId": 8453,
+     "type": "onchain",
+     "rateToPrincipal": 1.0212295532809454,
+     "lpSharePrice": {
+      "$bigint": "1021229553280945495"
+     },
+     "metadata": {
+      "link": "https://app.beefy.com/vault/morpho-base-steakhouse-prime-eurc"
+     }
+    },
+    {
+     "id": "morpho-v2-ethereum-steakhouse-prime-usdt",
+     "symbol": "USDT",
+     "poolTokenAddress": "0x11bAa40e8821E4Df0b09C7087246C8E97d179938",
+     "poolAddress": "0x11bAa40e8821E4Df0b09C7087246C8E97d179938",
+     "poolTokenDecimals": 6,
+     "apy": 0.021437429506329396,
+     "platform": "beefy",
+     "poolName": "Morpho V2 Ethereum Steakhouse Prime Usdt",
+     "chainId": 1,
+     "type": "onchain",
+     "rateToPrincipal": 1.0000124701046311,
+     "lpSharePrice": {
+      "$bigint": "1000012470104631149"
+     },
+     "metadata": {
+      "link": "https://app.beefy.com/vault/morpho-v2-ethereum-steakhouse-prime-usdt"
+     }
+    },
+    {
+     "id": "morpho-arb-steakhouse-usdc",
+     "symbol": "USDC",
+     "poolTokenAddress": "0x13EaA79178f2b6C0A43cA265B66d70b9d60F827a",
+     "poolAddress": "0x13EaA79178f2b6C0A43cA265B66d70b9d60F827a",
+     "poolTokenDecimals": 6,
+     "apy": 0.03082296933395574,
+     "platform": "beefy",
+     "poolName": "Morpho Arb Steakhouse Usdc",
+     "chainId": 42161,
+     "type": "onchain",
+     "rateToPrincipal": 1.0298037444145882,
+     "lpSharePrice": {
+      "$bigint": "1029803744414588276"
+     },
+     "metadata": {
+      "link": "https://app.beefy.com/vault/morpho-arb-steakhouse-usdc"
+     }
+    },
+    {
+     "id": "morpho-v2-ethereum-armitage-pendle-ecosystem-usdc",
+     "symbol": "USDC",
+     "poolTokenAddress": "0x1A85938BC4719f9a6BCABDa377bDd42b584Be678",
+     "poolAddress": "0x1A85938BC4719f9a6BCABDa377bDd42b584Be678",
+     "poolTokenDecimals": 6,
+     "apy": 0.03753055923709254,
+     "platform": "beefy",
+     "poolName": "Morpho V2 Ethereum Armitage Pendle Ecosystem Usdc",
+     "chainId": 1,
+     "type": "onchain",
+     "rateToPrincipal": 1.0193589977955146,
+     "lpSharePrice": {
+      "$bigint": "1019358997795514755"
+     },
+     "metadata": {
+      "link": "https://app.beefy.com/vault/morpho-v2-ethereum-armitage-pendle-ecosystem-usdc"
+     }
+    },
+    {
+     "id": "morpho-arb-steakhouse-usdt",
+     "symbol": "USD₮0",
+     "poolTokenAddress": "0x1d23D806c8e78E862285464A91673486219acd9c",
+     "poolAddress": "0x1d23D806c8e78E862285464A91673486219acd9c",
+     "poolTokenDecimals": 6,
+     "apy": 0.014773316083060341,
+     "platform": "beefy",
+     "poolName": "Morpho Arb Steakhouse Usdt",
+     "chainId": 42161,
+     "type": "onchain",
+     "rateToPrincipal": 1.0246278445322672,
+     "lpSharePrice": {
+      "$bigint": "1024627844532267249"
+     },
+     "metadata": {
+      "link": "https://app.beefy.com/vault/morpho-arb-steakhouse-usdt"
+     }
+    },
+    {
+     "id": "morpho-eth-gauntlet-frontier-usdc",
+     "symbol": "USDC",
+     "poolTokenAddress": "0x35E7Bf11193C40B943df1fb33e20f947a6EB04E4",
+     "poolAddress": "0x35E7Bf11193C40B943df1fb33e20f947a6EB04E4",
+     "poolTokenDecimals": 6,
+     "apy": 0.04252718928564625,
+     "platform": "beefy",
+     "poolName": "Morpho Eth Gauntlet Frontier Usdc",
+     "chainId": 1,
+     "type": "onchain",
+     "rateToPrincipal": 1.0393667429007927,
+     "lpSharePrice": {
+      "$bigint": "1039366742900792747"
+     },
+     "metadata": {
+      "link": "https://app.beefy.com/vault/morpho-eth-gauntlet-frontier-usdc"
+     }
+    },
+    {
+     "id": "morpho-v2-base-clearstar-reactor-usdc",
+     "symbol": "USDC",
+     "poolTokenAddress": "0x3D4f7cC6C534c9b34914DFFceC52Bb8214455a74",
+     "poolAddress": "0x3D4f7cC6C534c9b34914DFFceC52Bb8214455a74",
+     "poolTokenDecimals": 6,
+     "apy": 0.061749988402376756,
+     "platform": "beefy",
+     "poolName": "Morpho V2 Base Clearstar Reactor Usdc",
+     "chainId": 8453,
+     "type": "onchain",
+     "rateToPrincipal": 1.0795010426376281,
+     "lpSharePrice": {
+      "$bigint": "1079501042637628055"
+     },
+     "metadata": {
+      "link": "https://app.beefy.com/vault/morpho-v2-base-clearstar-reactor-usdc"
+     }
+    },
+    {
+     "id": "morpho-arb-gauntlet-core-usdc",
+     "symbol": "USDC",
+     "poolTokenAddress": "0x3e101847e64987CE01E56918dcc8c437F4c6B24c",
+     "poolAddress": "0x3e101847e64987CE01E56918dcc8c437F4c6B24c",
+     "poolTokenDecimals": 6,
+     "apy": 0.030761101559049098,
+     "platform": "beefy",
+     "poolName": "Morpho Arb Gauntlet Core Usdc",
+     "chainId": 42161,
+     "type": "onchain",
+     "rateToPrincipal": 1.031048779221717,
+     "lpSharePrice": {
+      "$bigint": "1031048779221716963"
+     },
+     "metadata": {
+      "link": "https://app.beefy.com/vault/morpho-arb-gauntlet-core-usdc"
+     }
+    },
+    {
+     "id": "sky-usds-spk",
+     "symbol": "USDS",
+     "poolTokenAddress": "0x456e524364B20c7e5F47281eD49bfE8980D93FeE",
+     "poolAddress": "0x456e524364B20c7e5F47281eD49bfE8980D93FeE",
+     "poolTokenDecimals": 18,
+     "apy": 0.04820302454571901,
+     "platform": "beefy",
+     "poolName": "Sky Usds Spk",
+     "chainId": 1,
+     "type": "onchain",
+     "rateToPrincipal": 9.013718551096877,
+     "lpSharePrice": {
+      "$bigint": "9013718551096877708"
+     },
+     "metadata": {
+      "link": "https://app.beefy.com/vault/sky-usds-spk"
+     }
+    },
+    {
+     "id": "morpho-arb-steakhouse-v2-usdc",
+     "symbol": "USDC",
+     "poolTokenAddress": "0x48c22563d06826CA38ab32F7EcbcB94f03a287aa",
+     "poolAddress": "0x48c22563d06826CA38ab32F7EcbcB94f03a287aa",
+     "poolTokenDecimals": 6,
+     "apy": 0.030647231172930472,
+     "platform": "beefy",
+     "poolName": "Morpho Arb Steakhouse V2 Usdc",
+     "chainId": 42161,
+     "type": "onchain",
+     "rateToPrincipal": 1.200353936515133,
+     "lpSharePrice": {
+      "$bigint": "1200353936515132919"
+     },
+     "metadata": {
+      "link": "https://app.beefy.com/vault/morpho-arb-steakhouse-v2-usdc"
+     }
+    },
+    {
+     "id": "morpho-v2-ethereum-steakhouse-prime-usdc",
+     "symbol": "USDC",
+     "poolTokenAddress": "0x48C845d0818bAA17d22b2c0bE41915ec084599bD",
+     "poolAddress": "0x48C845d0818bAA17d22b2c0bE41915ec084599bD",
+     "poolTokenDecimals": 6,
+     "apy": 0.028583137316914742,
+     "platform": "beefy",
+     "poolName": "Morpho V2 Ethereum Steakhouse Prime Usdc",
+     "chainId": 1,
+     "type": "onchain",
+     "rateToPrincipal": 1.000003781047724,
+     "lpSharePrice": {
+      "$bigint": "1000003781047724024"
+     },
+     "metadata": {
+      "link": "https://app.beefy.com/vault/morpho-v2-ethereum-steakhouse-prime-usdc"
+     }
+    },
+    {
+     "id": "morpho-v2-ethereum-steakhouse-high-yield-usdc",
+     "symbol": "USDC",
+     "poolTokenAddress": "0x4fB81F52e8606F5Eaf5E840DCAbF8611286Cc46b",
+     "poolAddress": "0x4fB81F52e8606F5Eaf5E840DCAbF8611286Cc46b",
+     "poolTokenDecimals": 6,
+     "apy": 0.045165989414007644,
+     "platform": "beefy",
+     "poolName": "Morpho V2 Ethereum Steakhouse High Yield Usdc",
+     "chainId": 1,
+     "type": "onchain",
+     "rateToPrincipal": 1.0223138134571064,
+     "lpSharePrice": {
+      "$bigint": "1022313813457106412"
+     },
+     "metadata": {
+      "link": "https://app.beefy.com/vault/morpho-v2-ethereum-steakhouse-high-yield-usdc"
+     }
+    },
+    {
+     "id": "morpho-smokehouse-usdc",
+     "symbol": "USDC",
+     "poolTokenAddress": "0x562Ea6FfFD1293b9433E7b81A2682C31892ea013",
+     "poolAddress": "0x562Ea6FfFD1293b9433E7b81A2682C31892ea013",
+     "poolTokenDecimals": 6,
+     "apy": 0.04138551905648147,
+     "platform": "beefy",
+     "poolName": "Morpho Smokehouse Usdc",
+     "chainId": 1,
+     "type": "onchain",
+     "rateToPrincipal": 1.1188473583307772,
+     "lpSharePrice": {
+      "$bigint": "1118847358330777174"
+     },
+     "metadata": {
+      "link": "https://app.beefy.com/vault/morpho-smokehouse-usdc"
+     }
+    },
+    {
+     "id": "morpho-v2-ethereum-clearstar-3jane-ecosystem-vault-usdc",
+     "symbol": "USDC",
+     "poolTokenAddress": "0x5e293d57f13269Cf40729042356C30B083c1ac29",
+     "poolAddress": "0x5e293d57f13269Cf40729042356C30B083c1ac29",
+     "poolTokenDecimals": 6,
+     "apy": 0.0623634558570885,
+     "platform": "beefy",
+     "poolName": "Morpho V2 Ethereum Clearstar 3jane Ecosystem Vault Usdc",
+     "chainId": 1,
+     "type": "onchain",
+     "rateToPrincipal": 1.0334381273797812,
+     "lpSharePrice": {
+      "$bigint": "1033438127379781298"
+     },
+     "metadata": {
+      "link": "https://app.beefy.com/vault/morpho-v2-ethereum-clearstar-3jane-ecosystem-vault-usdc"
+     }
+    },
+    {
+     "id": "morpho-base-gauntlet-frontier-usdc",
+     "symbol": "USDC",
+     "poolTokenAddress": "0x83152eE78d8f20Bba134A5FF000D551355Ce3996",
+     "poolAddress": "0x83152eE78d8f20Bba134A5FF000D551355Ce3996",
+     "poolTokenDecimals": 6,
+     "apy": 0.04601416999453649,
+     "platform": "beefy",
+     "poolName": "Morpho Base Gauntlet Frontier Usdc",
+     "chainId": 8453,
+     "type": "onchain",
+     "rateToPrincipal": 1.1015222278749333,
+     "lpSharePrice": {
+      "$bigint": "1101522227874933197"
+     },
+     "metadata": {
+      "link": "https://app.beefy.com/vault/morpho-base-gauntlet-frontier-usdc"
+     }
+    },
+    {
+     "id": "morpho-arb-hyperithm-usdc",
+     "symbol": "USDC",
+     "poolTokenAddress": "0x99925188f1B92661A443376319370ACFF1D68B87",
+     "poolAddress": "0x99925188f1B92661A443376319370ACFF1D68B87",
+     "poolTokenDecimals": 6,
+     "apy": 0.030770768037338258,
+     "platform": "beefy",
+     "poolName": "Morpho Arb Hyperithm Usdc",
+     "chainId": 42161,
+     "type": "onchain",
+     "rateToPrincipal": 1.0311734418884237,
+     "lpSharePrice": {
+      "$bigint": "1031173441888423660"
+     },
+     "metadata": {
+      "link": "https://app.beefy.com/vault/morpho-arb-hyperithm-usdc"
+     }
+    },
+    {
+     "id": "morpho-eth-gauntlet-prime-usdc",
+     "symbol": "USDC",
+     "poolTokenAddress": "0x9a1F11F93939DBF1103A4321206b334181359A96",
+     "poolAddress": "0x9a1F11F93939DBF1103A4321206b334181359A96",
+     "poolTokenDecimals": 6,
+     "apy": 0.028594571054118882,
+     "platform": "beefy",
+     "poolName": "Morpho Eth Gauntlet Prime Usdc",
+     "chainId": 1,
+     "type": "onchain",
+     "rateToPrincipal": 1.031283739876195,
+     "lpSharePrice": {
+      "$bigint": "1031283739876194856"
+     },
+     "metadata": {
+      "link": "https://app.beefy.com/vault/morpho-eth-gauntlet-prime-usdc"
+     }
+    },
+    {
+     "id": "morpho-v2-ethereum-armitage-pendle-ecosystem-high-yield-usdc",
+     "symbol": "USDC",
+     "poolTokenAddress": "0xAA5e4EEdfEC704c0F4c63A35Cf34b4Ec62c737Cc",
+     "poolAddress": "0xAA5e4EEdfEC704c0F4c63A35Cf34b4Ec62c737Cc",
+     "poolTokenDecimals": 6,
+     "apy": 0.03320402629322733,
+     "platform": "beefy",
+     "poolName": "Morpho V2 Ethereum Armitage Pendle Ecosystem High Yield Usdc",
+     "chainId": 1,
+     "type": "onchain",
+     "rateToPrincipal": 1.0105399521989873,
+     "lpSharePrice": {
+      "$bigint": "1010539952198987330"
+     },
+     "metadata": {
+      "link": "https://app.beefy.com/vault/morpho-v2-ethereum-armitage-pendle-ecosystem-high-yield-usdc"
+     }
+    },
+    {
+     "id": "morpho-v2-ethereum-steakhouse-reservoir-usdc",
+     "symbol": "USDC",
+     "poolTokenAddress": "0xb8e63b5a00b59DcA4DC275a1f91a5f14D7C2058f",
+     "poolAddress": "0xb8e63b5a00b59DcA4DC275a1f91a5f14D7C2058f",
+     "poolTokenDecimals": 6,
+     "apy": 0.061523787528713576,
+     "platform": "beefy",
+     "poolName": "Morpho V2 Ethereum Steakhouse Reservoir Usdc",
+     "chainId": 1,
+     "type": "onchain",
+     "rateToPrincipal": 1.0177742059767345,
+     "lpSharePrice": {
+      "$bigint": "1017774205976734525"
+     },
+     "metadata": {
+      "link": "https://app.beefy.com/vault/morpho-v2-ethereum-steakhouse-reservoir-usdc"
+     }
+    },
+    {
+     "id": "morpho-steakhouse-usdc",
+     "symbol": "USDC",
+     "poolTokenAddress": "0xbBA4D1CEcc111BDC74bD2f95050Fb11aCB3b8A5E",
+     "poolAddress": "0xbBA4D1CEcc111BDC74bD2f95050Fb11aCB3b8A5E",
+     "poolTokenDecimals": 6,
+     "apy": 0.027359337383872664,
+     "platform": "beefy",
+     "poolName": "Morpho Steakhouse Usdc",
+     "chainId": 1,
+     "type": "onchain",
+     "rateToPrincipal": 1.0787861603420836,
+     "lpSharePrice": {
+      "$bigint": "1078786160342083633"
+     },
+     "metadata": {
+      "link": "https://app.beefy.com/vault/morpho-steakhouse-usdc"
+     }
+    },
+    {
+     "id": "morpho-arb-gauntlet-prime-usdc",
+     "symbol": "USDC",
+     "poolTokenAddress": "0xBced10660D87ecE552E1F3652927Bc7C87CccA75",
+     "poolAddress": "0xBced10660D87ecE552E1F3652927Bc7C87CccA75",
+     "poolTokenDecimals": 6,
+     "apy": 0.03083858526831254,
+     "platform": "beefy",
+     "poolName": "Morpho Arb Gauntlet Prime Usdc",
+     "chainId": 42161,
+     "type": "onchain",
+     "rateToPrincipal": 1.2532664993070521,
+     "lpSharePrice": {
+      "$bigint": "1253266499307052157"
+     },
+     "metadata": {
+      "link": "https://app.beefy.com/vault/morpho-arb-gauntlet-prime-usdc"
+     }
+    },
+    {
+     "id": "morpho-v2-base-re7-venice-ecosystem-usdc",
+     "symbol": "USDC",
+     "poolTokenAddress": "0xbFFF0B9Db6BeC840512496836F7Ee0f50B62187c",
+     "poolAddress": "0xbFFF0B9Db6BeC840512496836F7Ee0f50B62187c",
+     "poolTokenDecimals": 6,
+     "apy": 0.07146558851549197,
+     "platform": "beefy",
+     "poolName": "Morpho V2 Base Re7 Venice Ecosystem Usdc",
+     "chainId": 8453,
+     "type": "onchain",
+     "rateToPrincipal": 1.2046909516032382,
+     "lpSharePrice": {
+      "$bigint": "1204690951603238063"
+     },
+     "metadata": {
+      "link": "https://app.beefy.com/vault/morpho-v2-base-re7-venice-ecosystem-usdc"
+     }
+    },
+    {
+     "id": "morpho-base-gauntlet-prime-usdc",
+     "symbol": "USDC",
+     "poolTokenAddress": "0xCCB979379754d605FB4819A3e394D2e4087fC70e",
+     "poolAddress": "0xCCB979379754d605FB4819A3e394D2e4087fC70e",
+     "poolTokenDecimals": 6,
+     "apy": 0.03923003771917188,
+     "platform": "beefy",
+     "poolName": "Morpho Base Gauntlet Prime Usdc",
+     "chainId": 8453,
+     "type": "onchain",
+     "rateToPrincipal": 1.0365963560523301,
+     "lpSharePrice": {
+      "$bigint": "1036596356052330148"
+     },
+     "metadata": {
+      "link": "https://app.beefy.com/vault/morpho-base-gauntlet-prime-usdc"
+     }
+    },
+    {
+     "id": "morpho-base-steakhouse-high-yield-usdc",
+     "symbol": "USDC",
+     "poolTokenAddress": "0xF1C55b6E063ee90A33FFE62deBe618962bae021e",
+     "poolAddress": "0xF1C55b6E063ee90A33FFE62deBe618962bae021e",
+     "poolTokenDecimals": 6,
+     "apy": 0.04142902264784556,
+     "platform": "beefy",
+     "poolName": "Morpho Base Steakhouse High Yield Usdc",
+     "chainId": 8453,
+     "type": "onchain",
+     "rateToPrincipal": 1.0624029199409313,
+     "lpSharePrice": {
+      "$bigint": "1062402919940931332"
+     },
+     "metadata": {
+      "link": "https://app.beefy.com/vault/morpho-base-steakhouse-high-yield-usdc"
+     }
+    },
+    {
+     "id": "morpho-eth-kpk-usdc",
+     "symbol": "USDC",
+     "poolTokenAddress": "0xfa0346E0AFad914307738D8451dD7dD7C8F28cbd",
+     "poolAddress": "0xfa0346E0AFad914307738D8451dD7dD7C8F28cbd",
+     "poolTokenDecimals": 6,
+     "apy": 0.030742731509441002,
+     "platform": "beefy",
+     "poolName": "Morpho Eth Kpk Usdc",
+     "chainId": 1,
+     "type": "onchain",
+     "rateToPrincipal": 1,
+     "lpSharePrice": {
+      "$bigint": "1000000000000000000"
+     },
+     "metadata": {
+      "link": "https://app.beefy.com/vault/morpho-eth-kpk-usdc"
+     }
+    },
+    {
+     "id": "morpho-v2-ethereum-steakhouse-high-yield-usdt",
+     "symbol": "USDT",
+     "poolTokenAddress": "0xfa8C3e8aaD32b2819C371B205c5BA1AeB72F7F29",
+     "poolAddress": "0xfa8C3e8aaD32b2819C371B205c5BA1AeB72F7F29",
+     "poolTokenDecimals": 6,
+     "apy": 0.0206454627864149,
+     "platform": "beefy",
+     "poolName": "Morpho V2 Ethereum Steakhouse High Yield Usdt",
+     "chainId": 1,
+     "type": "onchain",
+     "rateToPrincipal": 1.0111229752169564,
+     "lpSharePrice": {
+      "$bigint": "1011122975216956399"
+     },
+     "metadata": {
+      "link": "https://app.beefy.com/vault/morpho-v2-ethereum-steakhouse-high-yield-usdt"
+     }
+    }
+   ],
+   "partialFailures": []
+  },
+  "sky-ssr": {
+   "fetchedAt": 1798158033038,
+   "opportunities": [
+    {
+     "id": "ssr-1",
+     "symbol": "USDS",
+     "poolName": "sUSDS",
+     "platform": "ssr",
+     "type": "onchain",
+     "chainId": 1,
+     "poolTokenAddress": "0xa3931d71877c0e7a3148cb7eb4463524fec27fbd",
+     "poolAddress": "0xa3931d71877c0e7a3148cb7eb4463524fec27fbd",
+     "poolTokenDecimals": 18,
+     "apy": 0.038,
+     "rateToPrincipal": 1.1209396900759843,
+     "metadata": {
+      "link": "https://app.sky.money/?widget=savings"
+     }
+    },
+    {
+     "id": "ssr-8453",
+     "symbol": "USDS",
+     "poolName": "sUSDS",
+     "platform": "ssr",
+     "type": "onchain",
+     "chainId": 8453,
+     "poolTokenAddress": "0x5875eee11cf8398102fdad704c9e96607675467a",
+     "poolAddress": "0x5875eee11cf8398102fdad704c9e96607675467a",
+     "poolTokenDecimals": 18,
+     "apy": 0.038,
+     "rateToPrincipal": 1.1209396900759843,
+     "metadata": {
+      "link": "https://app.sky.money/?widget=savings"
+     }
+    }
+   ],
+   "partialFailures": []
+  },
+  "sdai-gnosis": {
+   "fetchedAt": 1798158033747,
+   "opportunities": [
+    {
+     "id": "sexy-dai",
+     "symbol": "sDAI",
+     "platform": "dsr",
+     "poolName": "DAI Savings",
+     "poolAddress": "0xaf204776c7245bF4147c2612BF6e5972Ee483701",
+     "poolTokenAddress": "0xaf204776c7245bF4147c2612BF6e5972Ee483701",
+     "poolTokenDecimals": 18,
+     "chainId": 100,
+     "apy": 0.038,
+     "rateToPrincipal": 1.273341638121241,
+     "type": "onchain",
+     "metadata": {
+      "link": "https://agavefinance.eth.limo/sdai/"
+     }
+    }
+   ],
+   "partialFailures": []
+  },
+  "morpho": {
+   "fetchedAt": 1798158033348,
+   "opportunities": [
+    {
+     "id": "8453-0xf24608e0ccb972b0b0f4a6446a0bbf58c701a026",
+     "symbol": "EURC",
+     "platform": "morpho",
+     "poolName": "Moonwell Flagship EURC",
+     "poolTokenAddress": "0xf24608E0CCb972b0b0f4A6446a0BBf58c701a026",
+     "poolAddress": "0xf24608E0CCb972b0b0f4A6446a0BBf58c701a026",
+     "poolTokenDecimals": 18,
+     "chainId": 8453,
+     "apy": 0.007608608104100911,
+     "rateToPrincipal": 1.036722878768065,
+     "lpSharePrice": {
+      "$bigint": "1036723"
+     },
+     "type": "onchain",
+     "metadata": {
+      "link": "https://app.morpho.org/base/vault/0xf24608E0CCb972b0b0f4A6446a0BBf58c701a026"
+     }
+    },
+    {
+     "id": "8453-0xee8f4ec5672f09119b96ab6fb59c27e1b7e44b61",
+     "symbol": "USDC",
+     "platform": "morpho",
+     "poolName": "Gauntlet USDC Prime",
+     "poolTokenAddress": "0xeE8F4eC5672F09119b96Ab6fB59C27E1b7e44b61",
+     "poolAddress": "0xeE8F4eC5672F09119b96Ab6fB59C27E1b7e44b61",
+     "poolTokenDecimals": 18,
+     "chainId": 8453,
+     "apy": 0.04342148052625028,
+     "rateToPrincipal": 1.125618508484229,
+     "lpSharePrice": {
+      "$bigint": "1125619"
+     },
+     "type": "onchain",
+     "metadata": {
+      "link": "https://app.morpho.org/base/vault/0xeE8F4eC5672F09119b96Ab6fB59C27E1b7e44b61"
+     }
+    },
+    {
+     "id": "1-0xdd0f28e19c1780eb6396170735d45153d261490d",
+     "symbol": "USDC",
+     "platform": "morpho",
+     "poolName": "Gauntlet USDC Prime",
+     "poolTokenAddress": "0xdd0f28e19C1780eb6396170735D45153D261490d",
+     "poolAddress": "0xdd0f28e19C1780eb6396170735D45153D261490d",
+     "poolTokenDecimals": 18,
+     "chainId": 1,
+     "apy": 0.030267960474370526,
+     "rateToPrincipal": 1.142661206067159,
+     "lpSharePrice": {
+      "$bigint": "1142661"
+     },
+     "type": "onchain",
+     "metadata": {
+      "link": "https://app.morpho.org/ethereum/vault/0xdd0f28e19C1780eb6396170735D45153D261490d"
+     }
+    },
+    {
+     "id": "8453-0xc1256ae5ff1cf2719d4937adb3bbccab2e00a2ca",
+     "symbol": "USDC",
+     "platform": "morpho",
+     "poolName": "Moonwell Flagship USDC",
+     "poolTokenAddress": "0xc1256Ae5FF1cf2719D4937adb3bbCCab2E00A2Ca",
+     "poolAddress": "0xc1256Ae5FF1cf2719D4937adb3bbCCab2E00A2Ca",
+     "poolTokenDecimals": 18,
+     "chainId": 8453,
+     "apy": 0.035605701442248616,
+     "rateToPrincipal": 1.099681148156732,
+     "lpSharePrice": {
+      "$bigint": "1099681"
+     },
+     "type": "onchain",
+     "metadata": {
+      "link": "https://app.morpho.org/base/vault/0xc1256Ae5FF1cf2719D4937adb3bbCCab2E00A2Ca"
+     }
+    },
+    {
+     "id": "1-0xbeefff68cc520d68f82641eff84330c631e2490e",
+     "symbol": "DAI",
+     "platform": "morpho",
+     "poolName": "Smokehouse DAI",
+     "poolTokenAddress": "0xbeeFfF68CC520D68f82641EFF84330C631E2490E",
+     "poolAddress": "0xbeeFfF68CC520D68f82641EFF84330C631E2490E",
+     "poolTokenDecimals": 18,
+     "chainId": 1,
+     "apy": 0,
+     "rateToPrincipal": 1.1162212100941054,
+     "lpSharePrice": {
+      "$bigint": "1116221"
+     },
+     "type": "onchain",
+     "metadata": {
+      "link": "https://app.morpho.org/ethereum/vault/0xbeeFfF68CC520D68f82641EFF84330C631E2490E"
+     }
+    },
+    {
+     "id": "8453-0xbeefe94c8ad530842bfe7d8b397938ffc1cb83b2",
+     "symbol": "USDC",
+     "platform": "morpho",
+     "poolName": "Steakhouse Prime USDC",
+     "poolTokenAddress": "0xBEEFE94c8aD530842bfE7d8B397938fFc1cb83b2",
+     "poolAddress": "0xBEEFE94c8aD530842bfE7d8B397938fFc1cb83b2",
+     "poolTokenDecimals": 18,
+     "chainId": 8453,
+     "apy": 0.04120093689048554,
+     "rateToPrincipal": 1.069422080067362,
+     "lpSharePrice": {
+      "$bigint": "1069422"
+     },
+     "type": "onchain",
+     "metadata": {
+      "link": "https://app.morpho.org/base/vault/0xBEEFE94c8aD530842bfE7d8B397938fFc1cb83b2"
+     }
+    },
+    {
+     "id": "1-0xbeefb9f61cc44895d8aec381373555a64191a9c4",
+     "symbol": "USDC",
+     "platform": "morpho",
+     "poolName": "Vault Bridge USDC",
+     "poolTokenAddress": "0xBEefb9f61CC44895d8AEc381373555a64191A9c4",
+     "poolAddress": "0xBEefb9f61CC44895d8AEc381373555a64191A9c4",
+     "poolTokenDecimals": 18,
+     "chainId": 1,
+     "apy": 0.0298241978691296,
+     "rateToPrincipal": 1.060824971853836,
+     "lpSharePrice": {
+      "$bigint": "1060825"
+     },
+     "type": "onchain",
+     "metadata": {
+      "link": "https://app.morpho.org/ethereum/vault/0xBEefb9f61CC44895d8AEc381373555a64191A9c4"
+     }
+    },
+    {
+     "id": "1-0xbeef96b330ef1fe7ebe41ece0bd4a41a94bc03dc",
+     "symbol": "USDC",
+     "platform": "morpho",
+     "poolName": "Cronos USDC",
+     "poolTokenAddress": "0xbeEf96B330ef1Fe7Ebe41eCe0Bd4a41A94Bc03DC",
+     "poolAddress": "0xbeEf96B330ef1Fe7Ebe41eCe0Bd4a41A94Bc03DC",
+     "poolTokenDecimals": 18,
+     "chainId": 1,
+     "apy": 0.03237923009416033,
+     "rateToPrincipal": 1.055500363304016,
+     "lpSharePrice": {
+      "$bigint": "1055500"
+     },
+     "type": "onchain",
+     "metadata": {
+      "link": "https://app.morpho.org/ethereum/vault/0xbeEf96B330ef1Fe7Ebe41eCe0Bd4a41A94Bc03DC"
+     }
+    },
+    {
+     "id": "8453-0xbeef086b8807dc5e5a1740c5e3a7c4c366ea6ab5",
+     "symbol": "EURC",
+     "platform": "morpho",
+     "poolName": "Steakhouse EURC",
+     "poolTokenAddress": "0xBeEF086b8807Dc5E5A1740C5E3a7C4c366eA6ab5",
+     "poolAddress": "0xBeEF086b8807Dc5E5A1740C5E3a7C4c366eA6ab5",
+     "poolTokenDecimals": 18,
+     "chainId": 8453,
+     "apy": 0.008475377989222155,
+     "rateToPrincipal": 1.06220553906015,
+     "lpSharePrice": {
+      "$bigint": "1062206"
+     },
+     "type": "onchain",
+     "metadata": {
+      "link": "https://app.morpho.org/base/vault/0xBeEF086b8807Dc5E5A1740C5E3a7C4c366eA6ab5"
+     }
+    },
+    {
+     "id": "8453-0xbeef010f9cb27031ad51e3333f9af9c6b1228183",
+     "symbol": "USDC",
+     "platform": "morpho",
+     "poolName": "Steakhouse USDC",
+     "poolTokenAddress": "0xbeeF010f9cb27031ad51e3333f9aF9C6B1228183",
+     "poolAddress": "0xbeeF010f9cb27031ad51e3333f9aF9C6B1228183",
+     "poolTokenDecimals": 18,
+     "chainId": 8453,
+     "apy": 0.03239855452099061,
+     "rateToPrincipal": 1.111964633469455,
+     "lpSharePrice": {
+      "$bigint": "1111965"
+     },
+     "type": "onchain",
+     "metadata": {
+      "link": "https://app.morpho.org/base/vault/0xbeeF010f9cb27031ad51e3333f9aF9C6B1228183"
+     }
+    },
+    {
+     "id": "1-0x974c8fbf4fd795f66b85b73ebc988a51f1a040a9",
+     "symbol": "USDC",
+     "platform": "morpho",
+     "poolName": "Hakutora USDC",
+     "poolTokenAddress": "0x974c8FBf4fd795F66B85B73ebC988A51F1A040a9",
+     "poolAddress": "0x974c8FBf4fd795F66B85B73ebC988A51F1A040a9",
+     "poolTokenDecimals": 18,
+     "chainId": 1,
+     "apy": 0.02663000537067073,
+     "rateToPrincipal": 1.092123069968541,
+     "lpSharePrice": {
+      "$bigint": "1092123"
+     },
+     "type": "onchain",
+     "metadata": {
+      "link": "https://app.morpho.org/ethereum/vault/0x974c8FBf4fd795F66B85B73ebC988A51F1A040a9"
+     }
+    },
+    {
+     "id": "8453-0x7bfa7c4f149e7415b73bdedfe609237e29cbf34a",
+     "symbol": "USDC",
+     "platform": "morpho",
+     "poolName": "Spark USDC Vault",
+     "poolTokenAddress": "0x7BfA7C4f149E7415b73bdeDfe609237e29CBF34A",
+     "poolAddress": "0x7BfA7C4f149E7415b73bdeDfe609237e29CBF34A",
+     "poolTokenDecimals": 18,
+     "chainId": 8453,
+     "apy": 0.038989460305295154,
+     "rateToPrincipal": 1.091516795893928,
+     "lpSharePrice": {
+      "$bigint": "1091517"
+     },
+     "type": "onchain",
+     "metadata": {
+      "link": "https://app.morpho.org/base/vault/0x7BfA7C4f149E7415b73bdeDfe609237e29CBF34A"
+     }
+    },
+    {
+     "id": "1-0x68aea7b82df6ccdf76235d46445ed83f85f845a3",
+     "symbol": "USDC",
+     "platform": "morpho",
+     "poolName": "Yearn USDC",
+     "poolTokenAddress": "0x68Aea7b82Df6CcdF76235D46445Ed83f85F845A3",
+     "poolAddress": "0x68Aea7b82Df6CcdF76235D46445Ed83f85F845A3",
+     "poolTokenDecimals": 18,
+     "chainId": 1,
+     "apy": 0.03195401241523532,
+     "rateToPrincipal": 1.061294635569534,
+     "lpSharePrice": {
+      "$bigint": "1061295"
+     },
+     "type": "onchain",
+     "metadata": {
+      "link": "https://app.morpho.org/ethereum/vault/0x68Aea7b82Df6CcdF76235D46445Ed83f85F845A3"
+     }
+    },
+    {
+     "id": "1-0x56a76b428244a50513ec81e225a293d128fd581d",
+     "symbol": "USDC",
+     "platform": "morpho",
+     "poolName": "Spark Blue Chip USDC Vault",
+     "poolTokenAddress": "0x56A76b428244a50513ec81e225a293d128fd581D",
+     "poolAddress": "0x56A76b428244a50513ec81e225a293d128fd581D",
+     "poolTokenDecimals": 18,
+     "chainId": 1,
+     "apy": 0.031082963950847198,
+     "rateToPrincipal": 1.049128267952735,
+     "lpSharePrice": {
+      "$bigint": "1049128"
+     },
+     "type": "onchain",
+     "metadata": {
+      "link": "https://app.morpho.org/ethereum/vault/0x56A76b428244a50513ec81e225a293d128fd581D"
+     }
+    },
+    {
+     "id": "1-0x4ff4186188f8406917293a9e01a1ca16d3cf9e59",
+     "symbol": "USDC",
+     "platform": "morpho",
+     "poolName": "SwissBorg Morpho USDC",
+     "poolTokenAddress": "0x4Ff4186188f8406917293A9e01A1ca16d3cf9E59",
+     "poolAddress": "0x4Ff4186188f8406917293A9e01A1ca16d3cf9E59",
+     "poolTokenDecimals": 18,
+     "chainId": 1,
+     "apy": 0.028634858630956606,
+     "rateToPrincipal": 1.094632252817772,
+     "lpSharePrice": {
+      "$bigint": "1094632"
+     },
+     "type": "onchain",
+     "metadata": {
+      "link": "https://app.morpho.org/ethereum/vault/0x4Ff4186188f8406917293A9e01A1ca16d3cf9E59"
+     }
+    },
+    {
+     "id": "1-0x2ed10624315b74a78f11fabedaa1a228c198aefb",
+     "symbol": "EURC",
+     "platform": "morpho",
+     "poolName": "Gauntlet EURC Core",
+     "poolTokenAddress": "0x2ed10624315b74a78f11FAbedAa1A228c198aEfB",
+     "poolAddress": "0x2ed10624315b74a78f11FAbedAa1A228c198aEfB",
+     "poolTokenDecimals": 18,
+     "chainId": 1,
+     "apy": 0.011551752420709827,
+     "rateToPrincipal": 1.052322257525458,
+     "lpSharePrice": {
+      "$bigint": "1052322"
+     },
+     "type": "onchain",
+     "metadata": {
+      "link": "https://app.morpho.org/ethereum/vault/0x2ed10624315b74a78f11FAbedAa1A228c198aEfB"
+     }
+    },
+    {
+     "id": "1-0x2c25f6c25770ffec5959d34b94bf898865e5d6b1",
+     "symbol": "USDT",
+     "platform": "morpho",
+     "poolName": "Flagship USDT",
+     "poolTokenAddress": "0x2C25f6C25770fFEC5959D34B94Bf898865e5D6b1",
+     "poolAddress": "0x2C25f6C25770fFEC5959D34B94Bf898865e5D6b1",
+     "poolTokenDecimals": 18,
+     "chainId": 1,
+     "apy": 4.815659604417988e-8,
+     "rateToPrincipal": 1.0770966525328,
+     "lpSharePrice": {
+      "$bigint": "1077097"
+     },
+     "type": "onchain",
+     "metadata": {
+      "link": "https://app.morpho.org/ethereum/vault/0x2C25f6C25770fFEC5959D34B94Bf898865e5D6b1"
+     }
+    },
+    {
+     "id": "8453-0x1401d1271c47648ac70cbcdfa3776d4a87ce006b",
+     "symbol": "USDC",
+     "platform": "morpho",
+     "poolName": "Pangolins USDC",
+     "poolTokenAddress": "0x1401d1271C47648AC70cBcdfA3776D4A87CE006B",
+     "poolAddress": "0x1401d1271C47648AC70cBcdfA3776D4A87CE006B",
+     "poolTokenDecimals": 18,
+     "chainId": 8453,
+     "apy": 0.03899143109682801,
+     "rateToPrincipal": 1.04652024367012,
+     "lpSharePrice": {
+      "$bigint": "1046520"
+     },
+     "type": "onchain",
+     "metadata": {
+      "link": "https://app.morpho.org/base/vault/0x1401d1271C47648AC70cBcdfA3776D4A87CE006B"
+     }
+    }
+   ],
+   "partialFailures": []
+  },
+  "aave-v3": {
+   "fetchedAt": 1798158034647,
+   "opportunities": [
+    {
+     "id": "1-0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48-0x2f39d218133afab8f2b819b1066c7e434ad94e9e",
+     "symbol": "USDC",
+     "poolTokenAddress": "0x98C23E9d8f34FEFb1B7BD6a91B7FF122F4e16F5c",
+     "poolAddress": "0x98C23E9d8f34FEFb1B7BD6a91B7FF122F4e16F5c",
+     "poolTokenDecimals": 6,
+     "platform": "aave",
+     "poolName": "Aave USDC",
+     "chainId": 1,
+     "apy": 0.03569056688818106,
+     "rateToPrincipal": 1,
+     "type": "onchain",
+     "metadata": {
+      "link": "https://app.aave.com/reserve-overview/?underlyingAsset=0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48&marketName=proto_mainnet_v3"
+     }
+    },
+    {
+     "id": "1-0x6b175474e89094c44da98b954eedeac495271d0f-0x2f39d218133afab8f2b819b1066c7e434ad94e9e",
+     "symbol": "DAI",
+     "poolTokenAddress": "0x018008bfb33d285247A21d44E50697654f754e63",
+     "poolAddress": "0x018008bfb33d285247A21d44E50697654f754e63",
+     "poolTokenDecimals": 18,
+     "platform": "aave",
+     "poolName": "Aave DAI",
+     "chainId": 1,
+     "apy": 0.02229169827582389,
+     "rateToPrincipal": 1,
+     "type": "onchain",
+     "metadata": {
+      "link": "https://app.aave.com/reserve-overview/?underlyingAsset=0x6b175474e89094c44da98b954eedeac495271d0f&marketName=proto_mainnet_v3"
+     }
+    },
+    {
+     "id": "1-0xdac17f958d2ee523a2206206994597c13d831ec7-0x2f39d218133afab8f2b819b1066c7e434ad94e9e",
+     "symbol": "USDT",
+     "poolTokenAddress": "0x23878914EFE38d27C4D67Ab83ed1b93A74D4086a",
+     "poolAddress": "0x23878914EFE38d27C4D67Ab83ed1b93A74D4086a",
+     "poolTokenDecimals": 6,
+     "platform": "aave",
+     "poolName": "Aave USDT",
+     "chainId": 1,
+     "apy": 0.03090176176462478,
+     "rateToPrincipal": 1,
+     "type": "onchain",
+     "metadata": {
+      "link": "https://app.aave.com/reserve-overview/?underlyingAsset=0xdac17f958d2ee523a2206206994597c13d831ec7&marketName=proto_mainnet_v3"
+     }
+    },
+    {
+     "id": "1-0x40d16fc0246ad3160ccc09b8d0d3a2cd28ae6c2f-0x2f39d218133afab8f2b819b1066c7e434ad94e9e",
+     "symbol": "GHO",
+     "poolTokenAddress": "0x00907f9921424583e7ffBfEdf84F92B7B2Be4977",
+     "poolAddress": "0x00907f9921424583e7ffBfEdf84F92B7B2Be4977",
+     "poolTokenDecimals": 18,
+     "platform": "aave",
+     "poolName": "Aave GHO",
+     "chainId": 1,
+     "apy": 0,
+     "rateToPrincipal": 1,
+     "type": "onchain",
+     "metadata": {
+      "link": "https://app.aave.com/reserve-overview/?underlyingAsset=0x40d16fc0246ad3160ccc09b8d0d3a2cd28ae6c2f&marketName=proto_mainnet_v3"
+     }
+    },
+    {
+     "id": "1-0x83f20f44975d03b1b09e64809b757c47f942beea-0x2f39d218133afab8f2b819b1066c7e434ad94e9e",
+     "symbol": "sDAI",
+     "poolTokenAddress": "0x4C612E3B15b96Ff9A6faED838F8d07d479a8dD4c",
+     "poolAddress": "0x4C612E3B15b96Ff9A6faED838F8d07d479a8dD4c",
+     "poolTokenDecimals": 18,
+     "platform": "aave",
+     "poolName": "Aave sDAI",
+     "chainId": 1,
+     "apy": 0.038,
+     "rateToPrincipal": 1.273341638121241,
+     "type": "onchain",
+     "metadata": {
+      "link": "https://app.aave.com/reserve-overview/?underlyingAsset=0x83f20f44975d03b1b09e64809b757c47f942beea&marketName=proto_mainnet_v3"
+     }
+    },
+    {
+     "id": "1-0xdc035d45d973e3ec169d2276ddab16f1e407384f-0x2f39d218133afab8f2b819b1066c7e434ad94e9e",
+     "symbol": "USDS",
+     "poolTokenAddress": "0x32a6268f9Ba3642Dda7892aDd74f1D34469A4259",
+     "poolAddress": "0x32a6268f9Ba3642Dda7892aDd74f1D34469A4259",
+     "poolTokenDecimals": 18,
+     "platform": "aave",
+     "poolName": "Aave USDS",
+     "chainId": 1,
+     "apy": 0.04203351169418453,
+     "rateToPrincipal": 1,
+     "type": "onchain",
+     "metadata": {
+      "link": "https://app.aave.com/reserve-overview/?underlyingAsset=0xdc035d45d973e3ec169d2276ddab16f1e407384f&marketName=proto_mainnet_v3"
+     }
+    },
+    {
+     "id": "1-0x1abaea1f7c830bd89acc67ec4af516284b1bc33c-0x2f39d218133afab8f2b819b1066c7e434ad94e9e",
+     "symbol": "EURC",
+     "poolTokenAddress": "0xAA6e91C82942aeAE040303Bf96c15a6dBcB82CA0",
+     "poolAddress": "0xAA6e91C82942aeAE040303Bf96c15a6dBcB82CA0",
+     "poolTokenDecimals": 6,
+     "platform": "aave",
+     "poolName": "Aave EURC",
+     "chainId": 1,
+     "apy": 0.018180937869754832,
+     "rateToPrincipal": 1,
+     "type": "onchain",
+     "metadata": {
+      "link": "https://app.aave.com/reserve-overview/?underlyingAsset=0x1abaea1f7c830bd89acc67ec4af516284b1bc33c&marketName=proto_mainnet_v3"
+     }
+    },
+    {
+     "id": "100-0xddafbb505ad214d7b80b1f830fccc89b60fb7a83-0x36616cf17557639614c1cddb356b1b83fc0b2132",
+     "symbol": "USDC",
+     "poolTokenAddress": "0xc6B7AcA6DE8a6044E0e32d0c841a89244A10D284",
+     "poolAddress": "0xc6B7AcA6DE8a6044E0e32d0c841a89244A10D284",
+     "poolTokenDecimals": 6,
+     "platform": "aave",
+     "poolName": "Aave USDC",
+     "chainId": 100,
+     "apy": 0.0000017435987866853964,
+     "rateToPrincipal": 1,
+     "type": "onchain",
+     "metadata": {
+      "link": "https://app.aave.com/reserve-overview/?underlyingAsset=0xddafbb505ad214d7b80b1f830fccc89b60fb7a83&marketName=proto_gnosis_v3"
+     }
+    },
+    {
+     "id": "100-0xe91d153e0b41518a2ce8dd3d7944fa863463a97d-0x36616cf17557639614c1cddb356b1b83fc0b2132",
+     "symbol": "WXDAI",
+     "poolTokenAddress": "0xd0Dd6cEF72143E22cCED4867eb0d5F2328715533",
+     "poolAddress": "0xd0Dd6cEF72143E22cCED4867eb0d5F2328715533",
+     "poolTokenDecimals": 18,
+     "platform": "aave",
+     "poolName": "Aave WXDAI",
+     "chainId": 100,
+     "apy": 0.01471348246501436,
+     "rateToPrincipal": 1,
+     "type": "onchain",
+     "metadata": {
+      "link": "https://app.aave.com/reserve-overview/?underlyingAsset=0xe91d153e0b41518a2ce8dd3d7944fa863463a97d&marketName=proto_gnosis_v3"
+     }
+    },
+    {
+     "id": "100-0xcb444e90d8198415266c6a2724b7900fb12fc56e-0x36616cf17557639614c1cddb356b1b83fc0b2132",
+     "symbol": "EURe",
+     "poolTokenAddress": "0xEdBC7449a9b594CA4E053D9737EC5Dc4CbCcBfb2",
+     "poolAddress": "0xEdBC7449a9b594CA4E053D9737EC5Dc4CbCcBfb2",
+     "poolTokenDecimals": 18,
+     "platform": "aave",
+     "poolName": "Aave EURe",
+     "chainId": 100,
+     "apy": 0.018232273067423366,
+     "rateToPrincipal": 1,
+     "type": "onchain",
+     "metadata": {
+      "link": "https://app.aave.com/reserve-overview/?underlyingAsset=0xcb444e90d8198415266c6a2724b7900fb12fc56e&marketName=proto_gnosis_v3"
+     }
+    },
+    {
+     "id": "100-0xaf204776c7245bf4147c2612bf6e5972ee483701-0x36616cf17557639614c1cddb356b1b83fc0b2132",
+     "symbol": "sDAI",
+     "poolTokenAddress": "0x7a5c3860a77a8DC1b225BD46d0fb2ac1C6D191BC",
+     "poolAddress": "0x7a5c3860a77a8DC1b225BD46d0fb2ac1C6D191BC",
+     "poolTokenDecimals": 18,
+     "platform": "aave",
+     "poolName": "Aave sDAI",
+     "chainId": 100,
+     "apy": 0.038,
+     "rateToPrincipal": 1.273341638121241,
+     "type": "onchain",
+     "metadata": {
+      "link": "https://app.aave.com/reserve-overview/?underlyingAsset=0xaf204776c7245bf4147c2612bf6e5972ee483701&marketName=proto_gnosis_v3"
+     }
+    },
+    {
+     "id": "100-0x2a22f9c3b484c3629090feed35f17ff8f88f76f0-0x36616cf17557639614c1cddb356b1b83fc0b2132",
+     "symbol": "USDC.e",
+     "poolTokenAddress": "0xC0333cb85B59a788d8C7CAe5e1Fd6E229A3E5a65",
+     "poolAddress": "0xC0333cb85B59a788d8C7CAe5e1Fd6E229A3E5a65",
+     "poolTokenDecimals": 6,
+     "platform": "aave",
+     "poolName": "Aave USDC.e",
+     "chainId": 100,
+     "apy": 0.031638001338019306,
+     "rateToPrincipal": 1,
+     "type": "onchain",
+     "metadata": {
+      "link": "https://app.aave.com/reserve-overview/?underlyingAsset=0x2a22f9c3b484c3629090feed35f17ff8f88f76f0&marketName=proto_gnosis_v3"
+     }
+    },
+    {
+     "id": "100-0xfc421ad3c883bf9e7c4f42de845c4e4405799e73-0x36616cf17557639614c1cddb356b1b83fc0b2132",
+     "symbol": "GHO",
+     "poolTokenAddress": "0x3FdCeC11B4f15C79d483Aedc56F37D302837Cf4d",
+     "poolAddress": "0x3FdCeC11B4f15C79d483Aedc56F37D302837Cf4d",
+     "poolTokenDecimals": 18,
+     "platform": "aave",
+     "poolName": "Aave GHO",
+     "chainId": 100,
+     "apy": 0.023256115703617963,
+     "rateToPrincipal": 1,
+     "type": "onchain",
+     "metadata": {
+      "link": "https://app.aave.com/reserve-overview/?underlyingAsset=0xfc421ad3c883bf9e7c4f42de845c4e4405799e73&marketName=proto_gnosis_v3"
+     }
+    },
+    {
+     "id": "8453-0x833589fcd6edb6e08f4c7c32d4f71b54bda02913-0xe20fcbdbffc4dd138ce8b2e6fbb6cb49777ad64d",
+     "symbol": "USDC",
+     "poolTokenAddress": "0x4e65fE4DbA92790696d040ac24Aa414708F5c0AB",
+     "poolAddress": "0x4e65fE4DbA92790696d040ac24Aa414708F5c0AB",
+     "poolTokenDecimals": 6,
+     "platform": "aave",
+     "poolName": "Aave USDC",
+     "chainId": 8453,
+     "apy": 0.03561145437031099,
+     "rateToPrincipal": 1,
+     "type": "onchain",
+     "metadata": {
+      "link": "https://app.aave.com/reserve-overview/?underlyingAsset=0x833589fcd6edb6e08f4c7c32d4f71b54bda02913&marketName=proto_base_v3"
+     }
+    },
+    {
+     "id": "8453-0x6bb7a212910682dcfdbd5bcbb3e28fb4e8da10ee-0xe20fcbdbffc4dd138ce8b2e6fbb6cb49777ad64d",
+     "symbol": "GHO",
+     "poolTokenAddress": "0x067ae75628177FD257c2B1e500993e1a0baBcBd1",
+     "poolAddress": "0x067ae75628177FD257c2B1e500993e1a0baBcBd1",
+     "poolTokenDecimals": 18,
+     "platform": "aave",
+     "poolName": "Aave GHO",
+     "chainId": 8453,
+     "apy": 0.03577410971114281,
+     "rateToPrincipal": 1,
+     "type": "onchain",
+     "metadata": {
+      "link": "https://app.aave.com/reserve-overview/?underlyingAsset=0x6bb7a212910682dcfdbd5bcbb3e28fb4e8da10ee&marketName=proto_base_v3"
+     }
+    },
+    {
+     "id": "8453-0x60a3e35cc302bfa44cb288bc5a4f316fdb1adb42-0xe20fcbdbffc4dd138ce8b2e6fbb6cb49777ad64d",
+     "symbol": "EURC",
+     "poolTokenAddress": "0x90DA57E0A6C0d166Bf15764E03b83745Dc90025B",
+     "poolAddress": "0x90DA57E0A6C0d166Bf15764E03b83745Dc90025B",
+     "poolTokenDecimals": 6,
+     "platform": "aave",
+     "poolName": "Aave EURC",
+     "chainId": 8453,
+     "apy": 0.012154405034093596,
+     "rateToPrincipal": 1,
+     "type": "onchain",
+     "metadata": {
+      "link": "https://app.aave.com/reserve-overview/?underlyingAsset=0x60a3e35cc302bfa44cb288bc5a4f316fdb1adb42&marketName=proto_base_v3"
+     }
+    },
+    {
+     "id": "42161-0xda10009cbd5d07dd0cecc66161fc93d7c9000da1-0xa97684ead0e402dc232d5a977953df7ecbab3cdb",
+     "symbol": "DAI",
+     "poolTokenAddress": "0x82E64f49Ed5EC1bC6e43DAD4FC8Af9bb3A2312EE",
+     "poolAddress": "0x82E64f49Ed5EC1bC6e43DAD4FC8Af9bb3A2312EE",
+     "poolTokenDecimals": 18,
+     "platform": "aave",
+     "poolName": "Aave DAI",
+     "chainId": 42161,
+     "apy": 0.019429722935550675,
+     "rateToPrincipal": 1,
+     "type": "onchain",
+     "metadata": {
+      "link": "https://app.aave.com/reserve-overview/?underlyingAsset=0xda10009cbd5d07dd0cecc66161fc93d7c9000da1&marketName=proto_arbitrum_v3"
+     }
+    },
+    {
+     "id": "42161-0xff970a61a04b1ca14834a43f5de4533ebddb5cc8-0xa97684ead0e402dc232d5a977953df7ecbab3cdb",
+     "symbol": "USDC",
+     "poolTokenAddress": "0x625E7708f30cA75bfd92586e17077590C60eb4cD",
+     "poolAddress": "0x625E7708f30cA75bfd92586e17077590C60eb4cD",
+     "poolTokenDecimals": 6,
+     "platform": "aave",
+     "poolName": "Aave USDC",
+     "chainId": 42161,
+     "apy": 0.005130018502439215,
+     "rateToPrincipal": 1,
+     "type": "onchain",
+     "metadata": {
+      "link": "https://app.aave.com/reserve-overview/?underlyingAsset=0xff970a61a04b1ca14834a43f5de4533ebddb5cc8&marketName=proto_arbitrum_v3"
+     }
+    },
+    {
+     "id": "42161-0xfd086bc7cd5c481dcc9c85ebe478a1c0b69fcbb9-0xa97684ead0e402dc232d5a977953df7ecbab3cdb",
+     "symbol": "USD₮0",
+     "poolTokenAddress": "0x6ab707Aca953eDAeFBc4fD23bA73294241490620",
+     "poolAddress": "0x6ab707Aca953eDAeFBc4fD23bA73294241490620",
+     "poolTokenDecimals": 6,
+     "platform": "aave",
+     "poolName": "Aave USD₮0",
+     "chainId": 42161,
+     "apy": 0.026948349326764376,
+     "rateToPrincipal": 1,
+     "type": "onchain",
+     "metadata": {
+      "link": "https://app.aave.com/reserve-overview/?underlyingAsset=0xfd086bc7cd5c481dcc9c85ebe478a1c0b69fcbb9&marketName=proto_arbitrum_v3"
+     }
+    },
+    {
+     "id": "42161-0xaf88d065e77c8cc2239327c5edb3a432268e5831-0xa97684ead0e402dc232d5a977953df7ecbab3cdb",
+     "symbol": "USDC",
+     "poolTokenAddress": "0x724dc807b04555b71ed48a6896b6F41593b8C637",
+     "poolAddress": "0x724dc807b04555b71ed48a6896b6F41593b8C637",
+     "poolTokenDecimals": 6,
+     "platform": "aave",
+     "poolName": "Aave USDC",
+     "chainId": 42161,
+     "apy": 0.033674450926667765,
+     "rateToPrincipal": 1,
+     "type": "onchain",
+     "metadata": {
+      "link": "https://app.aave.com/reserve-overview/?underlyingAsset=0xaf88d065e77c8cc2239327c5edb3a432268e5831&marketName=proto_arbitrum_v3"
+     }
+    },
+    {
+     "id": "42161-0x7dff72693f6a4149b17e7c6314655f6a9f7c8b33-0xa97684ead0e402dc232d5a977953df7ecbab3cdb",
+     "symbol": "GHO",
+     "poolTokenAddress": "0xeBe517846d0F36eCEd99C735cbF6131e1fEB775D",
+     "poolAddress": "0xeBe517846d0F36eCEd99C735cbF6131e1fEB775D",
+     "poolTokenDecimals": 18,
+     "platform": "aave",
+     "poolName": "Aave GHO",
+     "chainId": 42161,
+     "apy": 0.03594651831548168,
+     "rateToPrincipal": 1,
+     "type": "onchain",
+     "metadata": {
+      "link": "https://app.aave.com/reserve-overview/?underlyingAsset=0x7dff72693f6a4149b17e7c6314655f6a9f7c8b33&marketName=proto_arbitrum_v3"
+     }
+    }
+   ],
+   "partialFailures": []
+  },
+  "aave-umbrella": {
+   "fetchedAt": 1798158034816,
+   "opportunities": [
+    {
+     "id": "aave-staked-usdc",
+     "symbol": "stkaUSDC",
+     "poolTokenAddress": "0x6bf183243FdD1e306ad2C4450BC7dcf6f0bf8Aa6",
+     "poolAddress": "0x6bf183243FdD1e306ad2C4450BC7dcf6f0bf8Aa6",
+     "poolTokenDecimals": 6,
+     "platform": "aave",
+     "poolName": "Aave Staked USDC",
+     "chainId": 1,
+     "apy": 0.06536763197501425,
+     "rateToPrincipal": 1.19809773,
+     "type": "onchain",
+     "metadata": {
+      "link": "https://app.aave.com/staking/?marketName=proto_mainnet_v3"
+     }
+    },
+    {
+     "id": "aave-staked-usdt",
+     "symbol": "stkaUSDT",
+     "poolTokenAddress": "0xA484Ab92fe32B143AEE7019fC1502b1dAA522D31",
+     "poolAddress": "0xA484Ab92fe32B143AEE7019fC1502b1dAA522D31",
+     "poolTokenDecimals": 6,
+     "platform": "aave",
+     "poolName": "Aave Staked USDT",
+     "chainId": 1,
+     "apy": 0.06048744576554021,
+     "rateToPrincipal": 1.18590281,
+     "type": "onchain",
+     "metadata": {
+      "link": "https://app.aave.com/staking/?marketName=proto_mainnet_v3"
+     }
+    },
+    {
+     "id": "aave-staked-gho",
+     "symbol": "stkaGHO",
+     "poolTokenAddress": "0x4f827A63755855cDf3e8f3bcD20265C833f15033",
+     "poolAddress": "0x4f827A63755855cDf3e8f3bcD20265C833f15033",
+     "poolTokenDecimals": 18,
+     "platform": "aave",
+     "poolName": "Aave Staked GHO",
+     "chainId": 1,
+     "apy": 0,
+     "rateToPrincipal": 1,
+     "type": "onchain",
+     "metadata": {
+      "link": "https://app.aave.com/staking/?marketName=proto_mainnet_v3"
+     }
+    }
+   ],
+   "partialFailures": []
+  },
+  "pendle-pt": {
+   "fetchedAt": 1798158036895,
+   "opportunities": [
+    {
+     "id": "pendle-8453-0x6144511e1bd935c258b7b9075f120474df1b1e5f",
+     "symbol": "ptaGHO",
+     "poolTokenAddress": "0xb1847b85da0595c6f72b0757ee292bd472dca45e",
+     "poolAddress": "0xb1847b85da0595c6f72b0757ee292bd472dca45e",
+     "poolTokenDecimals": 18,
+     "platform": "pendle",
+     "poolName": "aGHO",
+     "chainId": 8453,
+     "apy": 0,
+     "expiry": {
+      "$date": "2025-07-31T00:00:00.000Z"
+     },
+     "type": "onchain",
+     "rateToPrincipal": 1,
+     "metadata": {
+      "link": "https://app.pendle.finance/trade/markets/0x6144511e1bd935c258b7b9075f120474df1b1e5f?view=pt&chain=base"
+     }
+    },
+    {
+     "id": "pendle-42161-0xba4a858d664ddb052158168db04afa3cff5cfcc8",
+     "symbol": "ptaUSDC",
+     "poolTokenAddress": "0xb72b988caf33f3d8a6d816974fe8caa199e5e86c",
+     "poolAddress": "0xb72b988caf33f3d8a6d816974fe8caa199e5e86c",
+     "poolTokenDecimals": 6,
+     "platform": "pendle",
+     "poolName": "aUSDC",
+     "chainId": 42161,
+     "apy": 0,
+     "expiry": {
+      "$date": "2024-06-27T00:00:00.000Z"
+     },
+     "type": "onchain",
+     "rateToPrincipal": 1,
+     "metadata": {
+      "link": "https://app.pendle.finance/trade/markets/0xba4a858d664ddb052158168db04afa3cff5cfcc8?view=pt&chain=arbitrum"
+     }
+    },
+    {
+     "id": "pendle-42161-0x875f154f4ec93255beaea9367c3adf71cdcb4cc0",
+     "symbol": "ptaUSDC",
+     "poolTokenAddress": "0xbb47ad7f407cbd385c9269ebd0d1eb1cb634cdfa",
+     "poolAddress": "0xbb47ad7f407cbd385c9269ebd0d1eb1cb634cdfa",
+     "poolTokenDecimals": 6,
+     "platform": "pendle",
+     "poolName": "aUSDC",
+     "chainId": 42161,
+     "apy": 0,
+     "expiry": {
+      "$date": "2024-12-26T00:00:00.000Z"
+     },
+     "type": "onchain",
+     "rateToPrincipal": 1,
+     "metadata": {
+      "link": "https://app.pendle.finance/trade/markets/0x875f154f4ec93255beaea9367c3adf71cdcb4cc0?view=pt&chain=arbitrum"
+     }
+    },
+    {
+     "id": "pendle-42161-0x4505ec38982bb796b34d050ca8d765acff1abdee",
+     "symbol": "ptaUSDC",
+     "poolTokenAddress": "0x0fc042b32a9a6191834ea12ffa04f2044d0eb302",
+     "poolAddress": "0x0fc042b32a9a6191834ea12ffa04f2044d0eb302",
+     "poolTokenDecimals": 6,
+     "platform": "pendle",
+     "poolName": "aUSDC",
+     "chainId": 42161,
+     "apy": 0,
+     "expiry": {
+      "$date": "2025-06-26T00:00:00.000Z"
+     },
+     "type": "onchain",
+     "rateToPrincipal": 1,
+     "metadata": {
+      "link": "https://app.pendle.finance/trade/markets/0x4505ec38982bb796b34d050ca8d765acff1abdee?view=pt&chain=arbitrum"
+     }
+    },
+    {
+     "id": "pendle-1-0xd16cb4138a0f09885defdbc1fe4a65a8f2fb3950",
+     "symbol": "ptsDAI",
+     "poolTokenAddress": "0xac0650178e8be0c26b25673618c7be465a40aaf9",
+     "poolAddress": "0xac0650178e8be0c26b25673618c7be465a40aaf9",
+     "poolTokenDecimals": 18,
+     "platform": "pendle",
+     "poolName": "sDAI",
+     "chainId": 1,
+     "apy": 0,
+     "expiry": {
+      "$date": "2024-03-28T00:00:00.000Z"
+     },
+     "type": "onchain",
+     "rateToPrincipal": 1,
+     "metadata": {
+      "link": "https://app.pendle.finance/trade/markets/0xd16cb4138a0f09885defdbc1fe4a65a8f2fb3950?view=pt&chain=ethereum"
+     }
+    },
+    {
+     "id": "pendle-1-0xb8fbf5cc2826c1c9909f59dd11633b494f46fbfe",
+     "symbol": "ptaUSDT",
+     "poolTokenAddress": "0xe6fe6e1f6ef1de6a21cd752e805f953673a7c0f0",
+     "poolAddress": "0xe6fe6e1f6ef1de6a21cd752e805f953673a7c0f0",
+     "poolTokenDecimals": 6,
+     "platform": "pendle",
+     "poolName": "aUSDT",
+     "chainId": 1,
+     "apy": 0,
+     "expiry": {
+      "$date": "2024-09-26T00:00:00.000Z"
+     },
+     "type": "onchain",
+     "rateToPrincipal": 1,
+     "metadata": {
+      "link": "https://app.pendle.finance/trade/markets/0xb8fbf5cc2826c1c9909f59dd11633b494f46fbfe?view=pt&chain=ethereum"
+     }
+    },
+    {
+     "id": "pendle-1-0x93a82f3873e5b4ff81902663c43286d662f6721c",
+     "symbol": "ptsDAI",
+     "poolTokenAddress": "0x988b6914866e2ad9dc9b034387636d2641f79aa3",
+     "poolAddress": "0x988b6914866e2ad9dc9b034387636d2641f79aa3",
+     "poolTokenDecimals": 18,
+     "platform": "pendle",
+     "poolName": "sDAI",
+     "chainId": 1,
+     "apy": 0,
+     "expiry": {
+      "$date": "2024-09-26T00:00:00.000Z"
+     },
+     "type": "onchain",
+     "rateToPrincipal": 1,
+     "metadata": {
+      "link": "https://app.pendle.finance/trade/markets/0x93a82f3873e5b4ff81902663c43286d662f6721c?view=pt&chain=ethereum"
+     }
+    },
+    {
+     "id": "pendle-1-0x977ebf77581f94de969349549ab2108a681e8f4c",
+     "symbol": "ptUSDS",
+     "poolTokenAddress": "0x276dc1714bdb1beb869babc6e84c0b102e75bf32",
+     "poolAddress": "0x276dc1714bdb1beb869babc6e84c0b102e75bf32",
+     "poolTokenDecimals": 18,
+     "platform": "pendle",
+     "poolName": "USDS",
+     "chainId": 1,
+     "apy": 0,
+     "expiry": {
+      "$date": "2025-03-27T00:00:00.000Z"
+     },
+     "type": "onchain",
+     "rateToPrincipal": 1,
+     "metadata": {
+      "link": "https://app.pendle.finance/trade/markets/0x977ebf77581f94de969349549ab2108a681e8f4c?view=pt&chain=ethereum"
+     }
+    },
+    {
+     "id": "pendle-1-0x8539b41ca14148d1f7400d399723827a80579414",
+     "symbol": "ptaUSDC",
+     "poolTokenAddress": "0xea1180804bdba8ac04e2a4406b11fb7970c474f1",
+     "poolAddress": "0xea1180804bdba8ac04e2a4406b11fb7970c474f1",
+     "poolTokenDecimals": 6,
+     "platform": "pendle",
+     "poolName": "aUSDC",
+     "chainId": 1,
+     "apy": 0,
+     "expiry": {
+      "$date": "2025-06-26T00:00:00.000Z"
+     },
+     "type": "onchain",
+     "rateToPrincipal": 1,
+     "metadata": {
+      "link": "https://app.pendle.finance/trade/markets/0x8539b41ca14148d1f7400d399723827a80579414?view=pt&chain=ethereum"
+     }
+    },
+    {
+     "id": "pendle-1-0x12f6139a5dc6d80990d30a4d45bb86449ff804d8",
+     "symbol": "ptaUSDT",
+     "poolTokenAddress": "0xf358ffe722a0984e940351462fef4a77dde04c33",
+     "poolAddress": "0xf358ffe722a0984e940351462fef4a77dde04c33",
+     "poolTokenDecimals": 6,
+     "platform": "pendle",
+     "poolName": "aUSDT",
+     "chainId": 1,
+     "apy": 0,
+     "expiry": {
+      "$date": "2025-06-26T00:00:00.000Z"
+     },
+     "type": "onchain",
+     "rateToPrincipal": 1,
+     "metadata": {
+      "link": "https://app.pendle.finance/trade/markets/0x12f6139a5dc6d80990d30a4d45bb86449ff804d8?view=pt&chain=ethereum"
+     }
+    },
+    {
+     "id": "pendle-1-0xdace1121e10500e9e29d071f01593fd76b000f08",
+     "symbol": "ptUSDS",
+     "poolTokenAddress": "0xffec096c087c13cc268497b89a613cace4df9a48",
+     "poolAddress": "0xffec096c087c13cc268497b89a613cace4df9a48",
+     "poolTokenDecimals": 18,
+     "platform": "pendle",
+     "poolName": "USDS",
+     "chainId": 1,
+     "apy": 0,
+     "expiry": {
+      "$date": "2025-08-14T00:00:00.000Z"
+     },
+     "type": "onchain",
+     "rateToPrincipal": 1,
+     "metadata": {
+      "link": "https://app.pendle.finance/trade/markets/0xdace1121e10500e9e29d071f01593fd76b000f08?view=pt&chain=ethereum"
+     }
+    },
+    {
+     "id": "pendle-1-0x14cfb8b051f0b35045afa79c70f7e4b0b1f32442",
+     "symbol": "ptstkaUSDC",
+     "poolTokenAddress": "0x09c8b191ff8c8d693cd6b5b34c4e3fa11b01d499",
+     "poolAddress": "0x09c8b191ff8c8d693cd6b5b34c4e3fa11b01d499",
+     "poolTokenDecimals": 6,
+     "platform": "pendle",
+     "poolName": "stkaUSDC",
+     "chainId": 1,
+     "apy": 0,
+     "expiry": {
+      "$date": "2025-10-30T00:00:00.000Z"
+     },
+     "type": "onchain",
+     "rateToPrincipal": 1.19809773,
+     "metadata": {
+      "link": "https://app.pendle.finance/trade/markets/0x14cfb8b051f0b35045afa79c70f7e4b0b1f32442?view=pt&chain=ethereum"
+     }
+    },
+    {
+     "id": "pendle-1-0xbb28865ffde901c705fb2fddb351424883a6a441",
+     "symbol": "ptstkaUSDT",
+     "poolTokenAddress": "0x41bb4fd34b191f9945888eb33de792c42f7719cb",
+     "poolAddress": "0x41bb4fd34b191f9945888eb33de792c42f7719cb",
+     "poolTokenDecimals": 6,
+     "platform": "pendle",
+     "poolName": "stkaUSDT",
+     "chainId": 1,
+     "apy": 0,
+     "expiry": {
+      "$date": "2025-10-30T00:00:00.000Z"
+     },
+     "type": "onchain",
+     "rateToPrincipal": 1.18590281,
+     "metadata": {
+      "link": "https://app.pendle.finance/trade/markets/0xbb28865ffde901c705fb2fddb351424883a6a441?view=pt&chain=ethereum"
+     }
+    },
+    {
+     "id": "pendle-1-0x28cef9526f3af7a96a10823f79dd7bce1940791f",
+     "symbol": "ptstkGHO",
+     "poolTokenAddress": "0x43ca553398042069786fa20ffac05f44a62d0fe5",
+     "poolAddress": "0x43ca553398042069786fa20ffac05f44a62d0fe5",
+     "poolTokenDecimals": 18,
+     "platform": "pendle",
+     "poolName": "stkGHO",
+     "chainId": 1,
+     "apy": 0,
+     "expiry": {
+      "$date": "2025-10-30T00:00:00.000Z"
+     },
+     "type": "onchain",
+     "rateToPrincipal": 1,
+     "metadata": {
+      "link": "https://app.pendle.finance/trade/markets/0x28cef9526f3af7a96a10823f79dd7bce1940791f?view=pt&chain=ethereum"
+     }
+    },
+    {
+     "id": "pendle-1-0xff43e751f2f07bbf84da1fc1fa12ce116bf447e5",
+     "symbol": "ptUSDS",
+     "poolTokenAddress": "0xc347584b415715b1b66774b2899fef2fd3b56d6e",
+     "poolAddress": "0xc347584b415715b1b66774b2899fef2fd3b56d6e",
+     "poolTokenDecimals": 18,
+     "platform": "pendle",
+     "poolName": "USDS",
+     "chainId": 1,
+     "apy": 0,
+     "expiry": {
+      "$date": "2025-09-25T00:00:00.000Z"
+     },
+     "type": "onchain",
+     "rateToPrincipal": 1,
+     "metadata": {
+      "link": "https://app.pendle.finance/trade/markets/0xff43e751f2f07bbf84da1fc1fa12ce116bf447e5?view=pt&chain=ethereum"
+     }
+    },
+    {
+     "id": "pendle-1-0x40b7380796751d15005197fb488b0449bd691e46",
+     "symbol": "ptUSDS",
+     "poolTokenAddress": "0xa2a420230a5cb045db052e377d20b9c156805b95",
+     "poolAddress": "0xa2a420230a5cb045db052e377d20b9c156805b95",
+     "poolTokenDecimals": 18,
+     "platform": "pendle",
+     "poolName": "USDS",
+     "chainId": 1,
+     "apy": 0,
+     "expiry": {
+      "$date": "2025-12-18T00:00:00.000Z"
+     },
+     "type": "onchain",
+     "rateToPrincipal": 1,
+     "metadata": {
+      "link": "https://app.pendle.finance/trade/markets/0x40b7380796751d15005197fb488b0449bd691e46?view=pt&chain=ethereum"
+     }
+    }
+   ],
+   "partialFailures": []
+  },
+  "spark-savings": {
+   "fetchedAt": 1798158033037,
+   "opportunities": [
+    {
+     "id": "spark-usdc-1",
+     "chainId": 1,
+     "symbol": "USDC",
+     "poolName": "Savings USDC",
+     "apy": 0.037999998803906365,
+     "rateToPrincipal": 1.045367865374,
+     "poolTokenDecimals": 6,
+     "platform": "spark",
+     "type": "onchain",
+     "poolTokenAddress": "0x28B3a8fb53B741A8Fd78c0fb9A6B2393d896a43d",
+     "poolAddress": "0x28B3a8fb53B741A8Fd78c0fb9A6B2393d896a43d",
+     "metadata": {
+      "link": "https://app.spark.fi/savings/mainnet/spusdc"
+     }
+    },
+    {
+     "id": "spark-usdt-1",
+     "chainId": 1,
+     "symbol": "USDT",
+     "poolName": "Savings USDT",
+     "apy": 0.042500001796340836,
+     "rateToPrincipal": 1.041483923004,
+     "poolTokenDecimals": 6,
+     "platform": "spark",
+     "type": "onchain",
+     "poolTokenAddress": "0xe2e7a17dFf93280dec073C995595155283e3C372",
+     "poolAddress": "0xe2e7a17dFf93280dec073C995595155283e3C372",
+     "metadata": {
+      "link": "https://app.spark.fi/savings/mainnet/spusdt"
+     }
+    },
+    {
+     "id": "spark-susds-42161",
+     "chainId": 42161,
+     "symbol": "USDS",
+     "poolName": "sUSDS",
+     "apy": 0.037999998803906365,
+     "rateToPrincipal": 1.120939875669783,
+     "poolTokenDecimals": 18,
+     "platform": "spark",
+     "type": "onchain",
+     "poolTokenAddress": "0xdDb46999F8891663a8F2828d25298f70416d7610",
+     "poolAddress": "0xdDb46999F8891663a8F2828d25298f70416d7610",
+     "metadata": {
+      "link": "https://app.spark.fi/savings/arbitrum/susds"
+     }
+    },
+    {
+     "id": "spark-susds-8453",
+     "chainId": 8453,
+     "symbol": "USDS",
+     "poolName": "sUSDS",
+     "apy": 0.037999998803906365,
+     "rateToPrincipal": 1.120939876995453,
+     "poolTokenDecimals": 18,
+     "platform": "spark",
+     "type": "onchain",
+     "poolTokenAddress": "0x5875eEE11Cf8398102FdAd704C9E96607675467a",
+     "poolAddress": "0x5875eEE11Cf8398102FdAd704C9E96607675467a",
+     "metadata": {
+      "link": "https://app.spark.fi/savings/base/susds"
+     }
+    }
+   ],
+   "partialFailures": []
+  }
+ },
+ "balances": {
+  "8453:0x5875eee11cf8398102fdad704c9e96607675467a:0xba12222222228d8ba445958a75a0704d566bf2c8": "22647981902650982",
+  "8453:0x833589fcd6edb6e08f4c7c32d4f71b54bda02913:0xba12222222228d8ba445958a75a0704d566bf2c8": "52729515089",
+  "8453:0x820c137fa70c8691f0e44dc420a5e53c168921dc:0xba12222222228d8ba445958a75a0704d566bf2c8": "50806018829268591",
+  "8453:0x60a3e35cc302bfa44cb288bc5a4f316fdb1adb42:0xba12222222228d8ba445958a75a0704d566bf2c8": "2502510",
+  "42161:0x724dc807b04555b71ed48a6896b6f41593b8c637:0xba12222222228d8ba445958a75a0704d566bf2c8": "1",
+  "42161:0xaf88d065e77c8cc2239327c5edb3a432268e5831:0xba12222222228d8ba445958a75a0704d566bf2c8": "7263109478",
+  "42161:0xfd086bc7cd5c481dcc9c85ebe478a1c0b69fcbb9:0xba12222222228d8ba445958a75a0704d566bf2c8": "66870299400",
+  "42161:0xddb46999f8891663a8f2828d25298f70416d7610:0x2b05f8e1cacc6974fd79a673a341fe1f58d27266": "69988537950107655908686351",
+  "42161:0xaf88d065e77c8cc2239327c5edb3a432268e5831:0x2b05f8e1cacc6974fd79a673a341fe1f58d27266": "9996508644492",
+  "100:0xaf204776c7245bf4147c2612bf6e5972ee483701:0xba12222222228d8ba445958a75a0704d566bf2c8": "28964801999451605358189",
+  "100:0xddafbb505ad214d7b80b1f830fccc89b60fb7a83:0xba12222222228d8ba445958a75a0704d566bf2c8": "1641479507",
+  "100:0xe91d153e0b41518a2ce8dd3d7944fa863463a97d:0xba12222222228d8ba445958a75a0704d566bf2c8": "157601555705089347229993",
+  "100:0xcb444e90d8198415266c6a2724b7900fb12fc56e:0xba12222222228d8ba445958a75a0704d566bf2c8": "3319537205297177312988",
+  "1:0x98c23e9d8f34fefb1b7bd6a91b7ff122f4e16f5c:0x464c71f6c2f760dda6093dcb91c24c39e5d6e18c": "3001785923758",
+  "1:0x018008bfb33d285247a21d44e50697654f754e63:0x464c71f6c2f760dda6093dcb91c24c39e5d6e18c": "246512137428805137180321",
+  "1:0x23878914efe38d27c4d67ab83ed1b93a74d4086a:0x464c71f6c2f760dda6093dcb91c24c39e5d6e18c": "3693956166910",
+  "1:0x00907f9921424583e7ffbfedf84f92b7b2be4977:0x464c71f6c2f760dda6093dcb91c24c39e5d6e18c": "126459285510483835737073",
+  "1:0x4c612e3b15b96ff9a6faed838f8d07d479a8dd4c:0x464c71f6c2f760dda6093dcb91c24c39e5d6e18c": "8251997331833146394",
+  "1:0x32a6268f9ba3642dda7892add74f1d34469a4259:0x464c71f6c2f760dda6093dcb91c24c39e5d6e18c": "2443393415391615614069",
+  "1:0xaa6e91c82942aeae040303bf96c15a6dbcb82ca0:0x464c71f6c2f760dda6093dcb91c24c39e5d6e18c": "1577819776",
+  "1:0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48:0x464c71f6c2f760dda6093dcb91c24c39e5d6e18c": "95170158301",
+  "1:0xdac17f958d2ee523a2206206994597c13d831ec7:0x464c71f6c2f760dda6093dcb91c24c39e5d6e18c": "32570814534",
+  "1:0x6b175474e89094c44da98b954eedeac495271d0f:0x464c71f6c2f760dda6093dcb91c24c39e5d6e18c": "23788003563715366129266",
+  "1:0xdc035d45d973e3ec169d2276ddab16f1e407384f:0x464c71f6c2f760dda6093dcb91c24c39e5d6e18c": "1000000000000000000",
+  "1:0x1abaea1f7c830bd89acc67ec4af516284b1bc33c:0x464c71f6c2f760dda6093dcb91c24c39e5d6e18c": "1000000",
+  "1:0x562ea6fffd1293b9433e7b81a2682c31892ea013:0x000000000004444c5dc75cb358380d2e3de08a90": "194554",
+  "1:0x5e293d57f13269cf40729042356c30b083c1ac29:0x000000000004444c5dc75cb358380d2e3de08a90": "97105",
+  "1:0xbba4d1cecc111bdc74bd2f95050fb11acb3b8a5e:0x000000000004444c5dc75cb358380d2e3de08a90": "4",
+  "1:0xa3931d71877c0e7a3148cb7eb4463524fec27fbd:0x000000000004444c5dc75cb358380d2e3de08a90": "132921167640853284124124",
+  "1:0xdd0f28e19c1780eb6396170735d45153d261490d:0x000000000004444c5dc75cb358380d2e3de08a90": "129345732357924278810",
+  "1:0xbeefff68cc520d68f82641eff84330c631e2490e:0x000000000004444c5dc75cb358380d2e3de08a90": "198017586369994406",
+  "1:0xbeefb9f61cc44895d8aec381373555a64191a9c4:0x000000000004444c5dc75cb358380d2e3de08a90": "27414436350760361126",
+  "1:0xbeef96b330ef1fe7ebe41ece0bd4a41a94bc03dc:0x000000000004444c5dc75cb358380d2e3de08a90": "280556674814176926",
+  "1:0x974c8fbf4fd795f66b85b73ebc988a51f1a040a9:0x000000000004444c5dc75cb358380d2e3de08a90": "185326295937459859020",
+  "1:0x68aea7b82df6ccdf76235d46445ed83f85f845a3:0x000000000004444c5dc75cb358380d2e3de08a90": "33717768196744097731",
+  "1:0x56a76b428244a50513ec81e225a293d128fd581d:0x000000000004444c5dc75cb358380d2e3de08a90": "27977328215281379",
+  "1:0x2ed10624315b74a78f11fabedaa1a228c198aefb:0x000000000004444c5dc75cb358380d2e3de08a90": "9089013448491388779",
+  "1:0x98c23e9d8f34fefb1b7bd6a91b7ff122f4e16f5c:0x000000000004444c5dc75cb358380d2e3de08a90": "3169280852",
+  "1:0x018008bfb33d285247a21d44e50697654f754e63:0x000000000004444c5dc75cb358380d2e3de08a90": "468402730877501837844",
+  "1:0x23878914efe38d27c4d67ab83ed1b93a74d4086a:0x000000000004444c5dc75cb358380d2e3de08a90": "2102794414",
+  "1:0x4c612e3b15b96ff9a6faed838f8d07d479a8dd4c:0x000000000004444c5dc75cb358380d2e3de08a90": "86500670704941927296",
+  "1:0x32a6268f9ba3642dda7892add74f1d34469a4259:0x000000000004444c5dc75cb358380d2e3de08a90": "1600612911455271587",
+  "1:0xaa6e91c82942aeae040303bf96c15a6dbcb82ca0:0x000000000004444c5dc75cb358380d2e3de08a90": "246573948",
+  "1:0x6bf183243fdd1e306ad2c4450bc7dcf6f0bf8aa6:0x000000000004444c5dc75cb358380d2e3de08a90": "7353131515",
+  "1:0xa484ab92fe32b143aee7019fc1502b1daa522d31:0x000000000004444c5dc75cb358380d2e3de08a90": "1617736486",
+  "1:0x4f827a63755855cdf3e8f3bcd20265c833f15033:0x000000000004444c5dc75cb358380d2e3de08a90": "603462240036839260574",
+  "1:0xffec096c087c13cc268497b89a613cace4df9a48:0x000000000004444c5dc75cb358380d2e3de08a90": "47848063583645619173",
+  "1:0x28b3a8fb53b741a8fd78c0fb9a6b2393d896a43d:0x000000000004444c5dc75cb358380d2e3de08a90": "10690814",
+  "1:0xe2e7a17dff93280dec073c995595155283e3c372:0x000000000004444c5dc75cb358380d2e3de08a90": "21576352",
+  "1:0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48:0x000000000004444c5dc75cb358380d2e3de08a90": "33421797715929",
+  "1:0xdac17f958d2ee523a2206206994597c13d831ec7:0x000000000004444c5dc75cb358380d2e3de08a90": "30382121923505",
+  "1:0x6b175474e89094c44da98b954eedeac495271d0f:0x000000000004444c5dc75cb358380d2e3de08a90": "441859083573521409276708",
+  "1:0xdc035d45d973e3ec169d2276ddab16f1e407384f:0x000000000004444c5dc75cb358380d2e3de08a90": "97475931651987652817984373",
+  "1:0x39b8b6385416f4ca36a20319f70d28621895279d:0x000000000004444c5dc75cb358380d2e3de08a90": "104303956530822220353804",
+  "1:0x1abaea1f7c830bd89acc67ec4af516284b1bc33c:0x000000000004444c5dc75cb358380d2e3de08a90": "1339234621277",
+  "1:0xe7c3d8c9a439fede00d2600032d5db0be71c3c29:0x000000000004444c5dc75cb358380d2e3de08a90": "37231781155015708577106092",
+  "1:0xa3931d71877c0e7a3148cb7eb4463524fec27fbd:0xba12222222228d8ba445958a75a0704d566bf2c8": "9639291720912",
+  "1:0x23878914efe38d27c4d67ab83ed1b93a74d4086a:0xba12222222228d8ba445958a75a0704d566bf2c8": "3170487",
+  "1:0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48:0xba12222222228d8ba445958a75a0704d566bf2c8": "246542665909",
+  "1:0xdac17f958d2ee523a2206206994597c13d831ec7:0xba12222222228d8ba445958a75a0704d566bf2c8": "72739313449",
+  "1:0x6b175474e89094c44da98b954eedeac495271d0f:0xba12222222228d8ba445958a75a0704d566bf2c8": "72573310100979248243235",
+  "1:0x1abaea1f7c830bd89acc67ec4af516284b1bc33c:0xba12222222228d8ba445958a75a0704d566bf2c8": "1",
+  "1:0xbeefb9f61cc44895d8aec381373555a64191a9c4:0x53e82abbb12638f09d9e624578ccb666217a765e": "9118937104948680647319125",
+  "1:0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48:0x53e82abbb12638f09d9e624578ccb666217a765e": "1024928",
+  "1:0x11baa40e8821e4df0b09c7087246c8e97d179938:0xe8a8b458bcd1ececc6b6b58f80929b29ccecff40": "4382167",
+  "1:0x1a85938bc4719f9a6bcabda377bdd42b584be678:0xe8a8b458bcd1ececc6b6b58f80929b29ccecff40": "528595",
+  "1:0x35e7bf11193c40b943df1fb33e20f947a6eb04e4:0xe8a8b458bcd1ececc6b6b58f80929b29ccecff40": "2456822",
+  "1:0x48c845d0818baa17d22b2c0be41915ec084599bd:0xe8a8b458bcd1ececc6b6b58f80929b29ccecff40": "7817034",
+  "1:0x4fb81f52e8606f5eaf5e840dcabf8611286cc46b:0xe8a8b458bcd1ececc6b6b58f80929b29ccecff40": "20799910",
+  "1:0x562ea6fffd1293b9433e7b81a2682c31892ea013:0xe8a8b458bcd1ececc6b6b58f80929b29ccecff40": "2202202349",
+  "1:0x5e293d57f13269cf40729042356c30b083c1ac29:0xe8a8b458bcd1ececc6b6b58f80929b29ccecff40": "366855764",
+  "1:0x9a1f11f93939dbf1103a4321206b334181359a96:0xe8a8b458bcd1ececc6b6b58f80929b29ccecff40": "200990020",
+  "1:0xaa5e4eedfec704c0f4c63a35cf34b4ec62c737cc:0xe8a8b458bcd1ececc6b6b58f80929b29ccecff40": "498289",
+  "1:0xb8e63b5a00b59dca4dc275a1f91a5f14d7c2058f:0xe8a8b458bcd1ececc6b6b58f80929b29ccecff40": "506621386",
+  "1:0xbba4d1cecc111bdc74bd2f95050fb11acb3b8a5e:0xe8a8b458bcd1ececc6b6b58f80929b29ccecff40": "1099442052",
+  "1:0xfa8c3e8aad32b2819c371b205c5ba1aeb72f7f29:0xe8a8b458bcd1ececc6b6b58f80929b29ccecff40": "15643478",
+  "1:0x98c23e9d8f34fefb1b7bd6a91b7ff122f4e16f5c:0xe8a8b458bcd1ececc6b6b58f80929b29ccecff40": "52376",
+  "1:0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48:0xe8a8b458bcd1ececc6b6b58f80929b29ccecff40": "251102655099",
+  "1:0xdac17f958d2ee523a2206206994597c13d831ec7:0xe8a8b458bcd1ececc6b6b58f80929b29ccecff40": "635712275852",
+  "1:0x6b175474e89094c44da98b954eedeac495271d0f:0xe8a8b458bcd1ececc6b6b58f80929b29ccecff40": "326706805055204578932680",
+  "1:0xdc035d45d973e3ec169d2276ddab16f1e407384f:0xe8a8b458bcd1ececc6b6b58f80929b29ccecff40": "219725000000000000000",
+  "1:0x39b8b6385416f4ca36a20319f70d28621895279d:0xe8a8b458bcd1ececc6b6b58f80929b29ccecff40": "50000000000000000",
+  "1:0x1abaea1f7c830bd89acc67ec4af516284b1bc33c:0xe8a8b458bcd1ececc6b6b58f80929b29ccecff40": "99721246",
+  "1:0xffec096c087c13cc268497b89a613cace4df9a48:0xdace1121e10500e9e29d071f01593fd76b000f08": "23956249947647099152682"
+ },
+ "sexyDaiAssets": {
+  "0xaf204776c7245bf4147c2612bf6e5972ee483701:28964801999451605358189": "36882088701473957481456"
+ },
+ "beefy": {
+  "vaults": [
+   {
+    "id": "morpho-base-steakhouse-prime-eurc",
+    "name": "EURC (Steakhouse, Prime V2)",
+    "token": "EURC",
+    "tokenAddress": "0x60a3E35Cc302bFA44Cb288Bc5a4F316Fdb1adb42",
+    "tokenDecimals": 6,
+    "earnContractAddress": "0x01F1A592B0b757B2931bbcCf28227cdC1e892dde",
+    "earnedToken": "mooMorphoBaseSteakhousePrimeEURC",
+    "earnedTokenAddress": "0x01F1A592B0b757B2931bbcCf28227cdC1e892dde",
+    "oracle": "tokens",
+    "oracleId": "EURC",
+    "status": "active",
+    "createdAt": 1769021077,
+    "platformId": "morpho",
+    "curatorId": "steakhouse",
+    "assets": [
+     "EURC"
+    ],
+    "migrationIds": [
+     "morpho"
+    ],
+    "risks": {
+     "complex": false,
+     "curated": true,
+     "notAudited": false,
+     "notBattleTested": false,
+     "notCorrelated": false,
+     "notTimelocked": false,
+     "notVerified": false,
+     "synthAsset": false
+    },
+    "strategyTypeId": "single",
+    "underlyingPlatformUrl": "https://app.morpho.org/base/vault/0xbeef009F28cCf367444a9F79096862920e025DC1/steakhouse-prime-eurc",
+    "network": "base",
+    "zaps": [
+     {
+      "strategyId": "single"
+     }
+    ],
+    "isGovVault": false,
+    "type": "standard",
+    "chain": "base",
+    "strategy": "0x97F0609d2d1fAdeD374FDACDf5fDf912fF0f656a",
+    "pricePerFullShare": "1021229553280945495",
+    "lastHarvest": 1798139437
+   },
+   {
+    "id": "morpho-v2-ethereum-steakhouse-prime-usdt",
+    "name": "USDT (Steakhouse, Prime V2)",
+    "type": "standard",
+    "token": "USDT",
+    "tokenAddress": "0xdAC17F958D2ee523a2206206994597C13D831ec7",
+    "tokenDecimals": 6,
+    "earnContractAddress": "0x11bAa40e8821E4Df0b09C7087246C8E97d179938",
+    "earnedToken": "mooMorphoV2EthereumSteakhousePrimeUSDT",
+    "earnedTokenAddress": "0x11bAa40e8821E4Df0b09C7087246C8E97d179938",
+    "oracle": "tokens",
+    "oracleId": "USDT",
+    "status": "active",
+    "createdAt": 1779272441,
+    "platformId": "morpho",
+    "curatorId": "steakhouse",
+    "assets": [
+     "USDT"
+    ],
+    "migrationIds": [
+     "morpho"
+    ],
+    "risks": {
+     "complex": false,
+     "curated": true,
+     "notAudited": false,
+     "notBattleTested": false,
+     "notCorrelated": false,
+     "notTimelocked": false,
+     "notVerified": false,
+     "synthAsset": false
+    },
+    "strategyTypeId": "single",
+    "underlyingPlatformUrl": "https://app.morpho.org/ethereum/vault/0xbeef003C68896c7D2c3c60d363e8d71a49Ab2bf9/steakhouse-prime-usdt",
+    "network": "ethereum",
+    "zaps": [
+     {
+      "strategyId": "single"
+     }
+    ],
+    "isGovVault": false,
+    "chain": "ethereum",
+    "strategy": "0x09715A866FC223891591662541D305FbeCEA95B6",
+    "pricePerFullShare": "1000012470104631149",
+    "lastHarvest": 1779275987
+   },
+   {
+    "id": "morpho-arb-steakhouse-usdc",
+    "name": "USDC (Steakhouse, High Yield)",
+    "token": "USDC",
+    "tokenAddress": "0xaf88d065e77c8cC2239327C5EDb3A432268e5831",
+    "tokenDecimals": 6,
+    "earnContractAddress": "0x13EaA79178f2b6C0A43cA265B66d70b9d60F827a",
+    "earnedToken": "mooMorphoArbSteakhouseUSDC",
+    "earnedTokenAddress": "0x13EaA79178f2b6C0A43cA265B66d70b9d60F827a",
+    "oracle": "tokens",
+    "oracleId": "USDC",
+    "status": "active",
+    "createdAt": 1768828284,
+    "platformId": "morpho",
+    "curatorId": "steakhouse",
+    "assets": [
+     "USDC"
+    ],
+    "migrationIds": [
+     "morpho"
+    ],
+    "risks": {
+     "complex": false,
+     "curated": true,
+     "notAudited": false,
+     "notBattleTested": false,
+     "notCorrelated": false,
+     "notTimelocked": false,
+     "notVerified": false,
+     "synthAsset": false
+    },
+    "strategyTypeId": "single",
+    "underlyingPlatformUrl": "https://app.morpho.org/arbitrum/vault/0x5c0C306Aaa9F877de636f4d5822cA9F2E81563BA/steakhouse-high-yield-usdc",
+    "network": "arbitrum",
+    "zaps": [
+     {
+      "strategyId": "single"
+     }
+    ],
+    "isGovVault": false,
+    "type": "standard",
+    "chain": "arbitrum",
+    "strategy": "0x2eA13561b0C041d51E47d7e98C2C28584eaC95AE",
+    "pricePerFullShare": "1029803744414588276",
+    "lastHarvest": 1798146620
+   },
+   {
+    "id": "morpho-v2-ethereum-armitage-pendle-ecosystem-usdc",
+    "name": "USDC (Armitage, Pendle Ecosystem V2)",
+    "type": "standard",
+    "token": "USDC",
+    "tokenAddress": "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48",
+    "tokenDecimals": 6,
+    "earnContractAddress": "0x1A85938BC4719f9a6BCABDa377bDd42b584Be678",
+    "earnedToken": "mooMorphoV2EthereumArmitagePendleEcosystemUSDC",
+    "earnedTokenAddress": "0x1A85938BC4719f9a6BCABDa377bDd42b584Be678",
+    "oracle": "tokens",
+    "oracleId": "USDC",
+    "status": "active",
+    "createdAt": 1786968138,
+    "platformId": "morpho",
+    "curatorId": "armitage",
+    "assets": [
+     "USDC"
+    ],
+    "migrationIds": [
+     "morpho"
+    ],
+    "risks": {
+     "complex": false,
+     "curated": true,
+     "notAudited": false,
+     "notBattleTested": false,
+     "notCorrelated": false,
+     "notTimelocked": false,
+     "notVerified": false,
+     "synthAsset": false
+    },
+    "strategyTypeId": "single",
+    "underlyingPlatformUrl": "https://app.morpho.org/ethereum/vault/0x55C1B6e461a6334B567bAF0FEb5D728715446f05/armitage-pendle-ecosystem-usdc",
+    "network": "ethereum",
+    "zaps": [
+     {
+      "strategyId": "single"
+     }
+    ],
+    "isGovVault": false,
+    "chain": "ethereum",
+    "strategy": "0xBc35b29E6100ea08f49A39cB0E4592d8425Aa74E",
+    "pricePerFullShare": "1019358997795514755",
+    "lastHarvest": 1797150275
+   },
+   {
+    "id": "morpho-arb-steakhouse-usdt",
+    "name": "USD₮0 (Steakhouse, High Yield V2)",
+    "token": "USD₮0",
+    "tokenAddress": "0xFd086bC7CD5C481DCC9C85ebE478A1C0b69FCbb9",
+    "tokenDecimals": 6,
+    "earnContractAddress": "0x1d23D806c8e78E862285464A91673486219acd9c",
+    "earnedToken": "mooMorphoArbSteakhouseUSDT",
+    "earnedTokenAddress": "0x1d23D806c8e78E862285464A91673486219acd9c",
+    "oracle": "tokens",
+    "oracleId": "USDT",
+    "status": "active",
+    "createdAt": 1768828284,
+    "platformId": "morpho",
+    "curatorId": "steakhouse",
+    "assets": [
+     "USDT"
+    ],
+    "migrationIds": [
+     "morpho"
+    ],
+    "risks": {
+     "complex": false,
+     "curated": true,
+     "notAudited": false,
+     "notBattleTested": false,
+     "notCorrelated": false,
+     "notTimelocked": false,
+     "notVerified": false,
+     "synthAsset": false
+    },
+    "strategyTypeId": "single",
+    "underlyingPlatformUrl": "https://app.morpho.org/arbitrum/vault/0xbeeff77CE5C059445714E6A3490E273fE7F2492F/steakhouse-high-yield",
+    "network": "arbitrum",
+    "zaps": [
+     {
+      "strategyId": "single"
+     }
+    ],
+    "isGovVault": false,
+    "type": "standard",
+    "chain": "arbitrum",
+    "strategy": "0x037BFC8f616eDF700C0F26371c794759Ab223ad3",
+    "pricePerFullShare": "1024627844532267249",
+    "lastHarvest": 1798087230
+   },
+   {
+    "id": "morpho-eth-gauntlet-frontier-usdc",
+    "name": "USDC (Gauntlet, Frontier V2)",
+    "type": "standard",
+    "token": "USDC",
+    "tokenAddress": "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48",
+    "tokenDecimals": 6,
+    "earnContractAddress": "0x35E7Bf11193C40B943df1fb33e20f947a6EB04E4",
+    "earnedToken": "mooMorphoEthGauntletFrontierUSDC",
+    "earnedTokenAddress": "0x35E7Bf11193C40B943df1fb33e20f947a6EB04E4",
+    "oracle": "tokens",
+    "oracleId": "USDC",
+    "status": "active",
+    "createdAt": 1769085405,
+    "platformId": "morpho",
+    "curatorId": "gauntlet",
+    "assets": [
+     "USDC"
+    ],
+    "migrationIds": [
+     "morpho"
+    ],
+    "risks": {
+     "complex": false,
+     "curated": true,
+     "notAudited": false,
+     "notBattleTested": false,
+     "notCorrelated": false,
+     "notTimelocked": false,
+     "notVerified": false,
+     "synthAsset": false
+    },
+    "strategyTypeId": "single",
+    "network": "ethereum",
+    "zaps": [
+     {
+      "strategyId": "single"
+     }
+    ],
+    "isGovVault": false,
+    "chain": "ethereum",
+    "strategy": "0xa41fCb36B7AF061E9b377E6D66E621a7c5078073",
+    "pricePerFullShare": "1039366742900792747",
+    "lastHarvest": 1797985091
+   },
+   {
+    "id": "morpho-v2-base-clearstar-reactor-usdc",
+    "name": "USDC (Clearstar, Reactor V2)",
+    "type": "standard",
+    "token": "USDC",
+    "tokenAddress": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+    "tokenDecimals": 6,
+    "earnContractAddress": "0x3D4f7cC6C534c9b34914DFFceC52Bb8214455a74",
+    "earnedToken": "mooMorphoV2BaseClearstarReactorUSDC",
+    "earnedTokenAddress": "0x3D4f7cC6C534c9b34914DFFceC52Bb8214455a74",
+    "oracle": "tokens",
+    "oracleId": "USDC",
+    "status": "active",
+    "createdAt": 1778575765,
+    "platformId": "morpho",
+    "curatorId": "clearstar",
+    "assets": [
+     "USDC"
+    ],
+    "migrationIds": [
+     "morpho"
+    ],
+    "risks": {
+     "complex": false,
+     "curated": true,
+     "notAudited": false,
+     "notBattleTested": false,
+     "notCorrelated": false,
+     "notTimelocked": false,
+     "notVerified": false,
+     "synthAsset": false
+    },
+    "strategyTypeId": "single",
+    "underlyingPlatformUrl": "https://app.morpho.org/base/vault/0x116e1A65717A534B73EcB7d4F6543c65DBCd0E46/clearstar-reactor-usdc",
+    "network": "base",
+    "zaps": [
+     {
+      "strategyId": "single"
+     }
+    ],
+    "isGovVault": false,
+    "chain": "base",
+    "strategy": "0x8839494227ff33fCb3a4f2338C7826Fbc396634a",
+    "pricePerFullShare": "1079501042637628055",
+    "lastHarvest": 1798135916
+   },
+   {
+    "id": "morpho-arb-gauntlet-core-usdc",
+    "name": "USDC (Gauntlet, Core)",
+    "token": "USDC",
+    "tokenAddress": "0xaf88d065e77c8cC2239327C5EDb3A432268e5831",
+    "tokenDecimals": 6,
+    "earnContractAddress": "0x3e101847e64987CE01E56918dcc8c437F4c6B24c",
+    "earnedToken": "mooMorphoArbGauntletCoreUSDC",
+    "earnedTokenAddress": "0x3e101847e64987CE01E56918dcc8c437F4c6B24c",
+    "oracle": "tokens",
+    "oracleId": "USDC",
+    "status": "active",
+    "createdAt": 1768828284,
+    "platformId": "morpho",
+    "curatorId": "gauntlet",
+    "assets": [
+     "USDC"
+    ],
+    "migrationIds": [
+     "morpho"
+    ],
+    "risks": {
+     "complex": false,
+     "curated": true,
+     "notAudited": false,
+     "notBattleTested": false,
+     "notCorrelated": false,
+     "notTimelocked": false,
+     "notVerified": false,
+     "synthAsset": false
+    },
+    "strategyTypeId": "single",
+    "underlyingPlatformUrl": "https://app.morpho.org/arbitrum/vault/0x7e97fa6893871A2751B5fE961978DCCb2c201E65/gauntlet-usdc-core",
+    "network": "arbitrum",
+    "zaps": [
+     {
+      "strategyId": "single"
+     }
+    ],
+    "isGovVault": false,
+    "type": "standard",
+    "chain": "arbitrum",
+    "strategy": "0xFE2ceb2472Ef0b39C662a033e2a572cBb009AF6B",
+    "pricePerFullShare": "1031048779221716963",
+    "lastHarvest": 1798155718
+   },
+   {
+    "id": "sky-usds-spk",
+    "name": "USDS",
+    "type": "standard",
+    "token": "USDS",
+    "tokenAddress": "0xdC035D45d973E3EC169d2276DDab16f1e407384F",
+    "tokenDecimals": 18,
+    "tokenProviderId": "sky",
+    "earnContractAddress": "0x456e524364B20c7e5F47281eD49bfE8980D93FeE",
+    "earnedToken": "MooSkyUSDS_SPK",
+    "earnedTokenAddress": "0x456e524364B20c7e5F47281eD49bfE8980D93FeE",
+    "oracle": "tokens",
+    "oracleId": "USDS",
+    "status": "active",
+    "createdAt": 1768387341,
+    "platformId": "sky",
+    "assets": [
+     "USDS"
+    ],
+    "migrationIds": [],
+    "risks": {
+     "complex": false,
+     "curated": false,
+     "notAudited": false,
+     "notBattleTested": false,
+     "notCorrelated": false,
+     "notTimelocked": false,
+     "notVerified": false,
+     "synthAsset": false
+    },
+    "strategyTypeId": "single-lp",
+    "network": "ethereum",
+    "zaps": [
+     {
+      "strategyId": "single"
+     }
+    ],
+    "isGovVault": false,
+    "chain": "ethereum",
+    "strategy": "0x78815CB6DCeaea93Af7d9dd2A9C19F54AA463b77",
+    "pricePerFullShare": "9013718551096877708",
+    "lastHarvest": 1779488807
+   },
+   {
+    "id": "morpho-arb-steakhouse-v2-usdc",
+    "name": "USDC (Steakhouse, High Yield V2)",
+    "token": "USDC",
+    "tokenAddress": "0xaf88d065e77c8cC2239327C5EDb3A432268e5831",
+    "tokenDecimals": 6,
+    "earnContractAddress": "0x48c22563d06826CA38ab32F7EcbcB94f03a287aa",
+    "earnedToken": "mooMorphoArbSteakhouseV2USDC",
+    "earnedTokenAddress": "0x48c22563d06826CA38ab32F7EcbcB94f03a287aa",
+    "oracle": "tokens",
+    "oracleId": "USDC",
+    "status": "active",
+    "createdAt": 1768828284,
+    "platformId": "morpho",
+    "curatorId": "steakhouse",
+    "assets": [
+     "USDC"
+    ],
+    "migrationIds": [
+     "morpho"
+    ],
+    "risks": {
+     "complex": false,
+     "curated": true,
+     "notAudited": false,
+     "notBattleTested": false,
+     "notCorrelated": false,
+     "notTimelocked": false,
+     "notVerified": false,
+     "synthAsset": false
+    },
+    "strategyTypeId": "single",
+    "underlyingPlatformUrl": "https://app.morpho.org/arbitrum/vault/0xbeeff1D5dE8F79ff37a151681100B039661da518/steakhouse-high-yield",
+    "network": "arbitrum",
+    "zaps": [
+     {
+      "strategyId": "single"
+     }
+    ],
+    "isGovVault": false,
+    "type": "standard",
+    "chain": "arbitrum",
+    "strategy": "0xEB1C6D141d31028D5fD7Eaa469E94319Fa87baa3",
+    "pricePerFullShare": "1200353936515132919",
+    "lastHarvest": 1798125027
+   },
+   {
+    "id": "morpho-v2-ethereum-steakhouse-prime-usdc",
+    "name": "USDC (Steakhouse, Prime V2)",
+    "type": "standard",
+    "token": "USDC",
+    "tokenAddress": "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48",
+    "tokenDecimals": 6,
+    "earnContractAddress": "0x48C845d0818bAA17d22b2c0bE41915ec084599bD",
+    "earnedToken": "mooMorphoV2EthereumSteakhousePrimeUSDC",
+    "earnedTokenAddress": "0x48C845d0818bAA17d22b2c0bE41915ec084599bD",
+    "oracle": "tokens",
+    "oracleId": "USDC",
+    "status": "active",
+    "createdAt": 1779271435,
+    "platformId": "morpho",
+    "curatorId": "steakhouse",
+    "assets": [
+     "USDC"
+    ],
+    "migrationIds": [
+     "morpho"
+    ],
+    "risks": {
+     "complex": false,
+     "curated": true,
+     "notAudited": false,
+     "notBattleTested": false,
+     "notCorrelated": false,
+     "notTimelocked": false,
+     "notVerified": false,
+     "synthAsset": false
+    },
+    "strategyTypeId": "single",
+    "underlyingPlatformUrl": "https://app.morpho.org/ethereum/vault/0xbeef088055857739C12CD3765F20b7679Def0f51/steakhouse-prime-usdc",
+    "network": "ethereum",
+    "zaps": [
+     {
+      "strategyId": "single"
+     }
+    ],
+    "isGovVault": false,
+    "chain": "ethereum",
+    "strategy": "0xf4FE844839c1Cbc17Dc9EC52e12a8448B354c6ff",
+    "pricePerFullShare": "1000003781047724024",
+    "lastHarvest": 1779275975
+   },
+   {
+    "id": "morpho-v2-ethereum-steakhouse-high-yield-usdc",
+    "name": "USDC (Steakhouse, High Yield V2)",
+    "type": "standard",
+    "token": "USDC",
+    "tokenAddress": "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48",
+    "tokenDecimals": 6,
+    "earnContractAddress": "0x4fB81F52e8606F5Eaf5E840DCAbF8611286Cc46b",
+    "earnedToken": "mooMorphoV2EthereumSteakhouseHighYieldInstantUSDC",
+    "earnedTokenAddress": "0x4fB81F52e8606F5Eaf5E840DCAbF8611286Cc46b",
+    "oracle": "tokens",
+    "oracleId": "USDC",
+    "status": "active",
+    "createdAt": 1778076450,
+    "platformId": "morpho",
+    "curatorId": "steakhouse",
+    "assets": [
+     "USDC"
+    ],
+    "migrationIds": [
+     "morpho"
+    ],
+    "risks": {
+     "complex": false,
+     "curated": true,
+     "notAudited": false,
+     "notBattleTested": false,
+     "notCorrelated": false,
+     "notTimelocked": false,
+     "notVerified": false,
+     "synthAsset": false
+    },
+    "strategyTypeId": "single",
+    "underlyingPlatformUrl": "https://app.morpho.org/ethereum/vault/0xbeeff2C5bF38f90e3482a8b19F12E5a6D2FCa757/steakhouse-high-yield-usdc",
+    "network": "ethereum",
+    "zaps": [
+     {
+      "strategyId": "single"
+     }
+    ],
+    "isGovVault": false,
+    "chain": "ethereum",
+    "strategy": "0x7cdB12711eE0B1551D27C71e0dD00515571BB051",
+    "pricePerFullShare": "1022313813457106412",
+    "lastHarvest": 1798081079
+   },
+   {
+    "id": "morpho-smokehouse-usdc",
+    "name": "USDC (Steakhouse, Smokehouse)",
+    "token": "USDC",
+    "tokenAddress": "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48",
+    "tokenDecimals": 6,
+    "earnContractAddress": "0x562Ea6FfFD1293b9433E7b81A2682C31892ea013",
+    "earnedToken": "mooMorpho-Smokehouse-USDC",
+    "earnedTokenAddress": "0x562Ea6FfFD1293b9433E7b81A2682C31892ea013",
+    "oracle": "tokens",
+    "oracleId": "USDC",
+    "status": "active",
+    "createdAt": 1738747657,
+    "platformId": "morpho",
+    "curatorId": "steakhouse",
+    "assets": [
+     "USDC"
+    ],
+    "migrationIds": [
+     "morpho"
+    ],
+    "risks": {
+     "updatedAt": 1765557014,
+     "complex": false,
+     "curated": true,
+     "notAudited": false,
+     "notBattleTested": false,
+     "notCorrelated": false,
+     "notTimelocked": false,
+     "notVerified": false,
+     "synthAsset": false
+    },
+    "strategyTypeId": "single",
+    "underlyingPlatformUrl": "https://app.morpho.org/ethereum/vault/0xBEeFFF209270748ddd194831b3fa287a5386f5bC/smokehouse-usdc",
+    "network": "ethereum",
+    "zaps": [
+     {
+      "strategyId": "single"
+     }
+    ],
+    "isGovVault": false,
+    "type": "standard",
+    "chain": "ethereum",
+    "strategy": "0xEA1C8999C20f76aFAFCe34ED6265890EFF8b3B36",
+    "pricePerFullShare": "1118847358330777174",
+    "lastHarvest": 1798152311
+   },
+   {
+    "id": "morpho-v2-ethereum-clearstar-3jane-ecosystem-vault-usdc",
+    "name": "USDC (Clearstar, 3Jane Ecosystem Vault V2)",
+    "type": "standard",
+    "token": "USDC",
+    "tokenAddress": "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48",
+    "tokenDecimals": 6,
+    "earnContractAddress": "0x5e293d57f13269Cf40729042356C30B083c1ac29",
+    "earnedToken": "mooMorphoV2EthereumClearstar3JaneEcosystemVaultUSDC",
+    "earnedTokenAddress": "0x5e293d57f13269Cf40729042356C30B083c1ac29",
+    "oracle": "tokens",
+    "oracleId": "USDC",
+    "status": "active",
+    "createdAt": 1782372149,
+    "platformId": "morpho",
+    "curatorId": "clearstar",
+    "assets": [
+     "USDC"
+    ],
+    "migrationIds": [
+     "morpho"
+    ],
+    "risks": {
+     "complex": false,
+     "curated": true,
+     "notAudited": false,
+     "notBattleTested": false,
+     "notCorrelated": false,
+     "notTimelocked": false,
+     "notVerified": false,
+     "synthAsset": false
+    },
+    "strategyTypeId": "single",
+    "underlyingPlatformUrl": "https://app.morpho.org/ethereum/vault/0xe05faDf242331808f504661BEA65972594869826/clearstar-3jane-ecosystem-vault-usdc",
+    "pointStructureIds": [
+     "3jane"
+    ],
+    "network": "ethereum",
+    "zaps": [
+     {
+      "strategyId": "single"
+     }
+    ],
+    "isGovVault": false,
+    "chain": "ethereum",
+    "strategy": "0xb50d373a65fCfC39C7E2D6Ab78D71Ac1b9f7b58d",
+    "pricePerFullShare": "1033438127379781298",
+    "lastHarvest": 1798138487
+   },
+   {
+    "id": "morpho-base-gauntlet-frontier-usdc",
+    "name": "USDC (Gauntlet, Frontier V2)",
+    "token": "USDC",
+    "tokenAddress": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+    "tokenDecimals": 6,
+    "earnContractAddress": "0x83152eE78d8f20Bba134A5FF000D551355Ce3996",
+    "earnedToken": "mooMorphoBaseGauntletFrontierUSDC",
+    "earnedTokenAddress": "0x83152eE78d8f20Bba134A5FF000D551355Ce3996",
+    "oracle": "tokens",
+    "oracleId": "USDC",
+    "status": "active",
+    "createdAt": 1769021077,
+    "platformId": "morpho",
+    "curatorId": "gauntlet",
+    "assets": [
+     "USDC"
+    ],
+    "migrationIds": [
+     "morpho"
+    ],
+    "risks": {
+     "complex": false,
+     "curated": true,
+     "notAudited": false,
+     "notBattleTested": false,
+     "notCorrelated": false,
+     "notTimelocked": false,
+     "notVerified": false,
+     "synthAsset": false
+    },
+    "strategyTypeId": "single",
+    "underlyingPlatformUrl": "https://app.morpho.org/base/vault/0x1deEfABEe758AAbdC29a542B24ca3b75aFD56765/gauntlet-usdc-frontier",
+    "network": "base",
+    "zaps": [
+     {
+      "strategyId": "single"
+     }
+    ],
+    "isGovVault": false,
+    "type": "standard",
+    "chain": "base",
+    "strategy": "0x1FdD1C2533B0bABab328eb4bCB3c94b19a3a5cEB",
+    "pricePerFullShare": "1101522227874933197",
+    "lastHarvest": 1798090649
+   },
+   {
+    "id": "morpho-arb-hyperithm-usdc",
+    "name": "USDC (Hyperithm, Apex)",
+    "token": "USDC",
+    "tokenAddress": "0xaf88d065e77c8cC2239327C5EDb3A432268e5831",
+    "tokenDecimals": 6,
+    "earnContractAddress": "0x99925188f1B92661A443376319370ACFF1D68B87",
+    "earnedToken": "mooMorphoArbHyperithmUSDC",
+    "earnedTokenAddress": "0x99925188f1B92661A443376319370ACFF1D68B87",
+    "oracle": "tokens",
+    "oracleId": "USDC",
+    "status": "active",
+    "createdAt": 1768828284,
+    "platformId": "morpho",
+    "curatorId": "hyperithm",
+    "assets": [
+     "USDC"
+    ],
+    "migrationIds": [
+     "morpho"
+    ],
+    "risks": {
+     "complex": false,
+     "curated": true,
+     "notAudited": false,
+     "notBattleTested": false,
+     "notCorrelated": false,
+     "notTimelocked": false,
+     "notVerified": false,
+     "synthAsset": false
+    },
+    "strategyTypeId": "single",
+    "underlyingPlatformUrl": "https://app.morpho.org/arbitrum/vault/0x4B6F1C9E5d470b97181786b26da0d0945A7cf027/hyperithm-usdc",
+    "network": "arbitrum",
+    "zaps": [
+     {
+      "strategyId": "single"
+     }
+    ],
+    "isGovVault": false,
+    "type": "standard",
+    "chain": "arbitrum",
+    "strategy": "0x5Dae568d7291aAbC597Ed5E000cB8b745EC8b273",
+    "pricePerFullShare": "1031173441888423660",
+    "lastHarvest": 1798135883
+   },
+   {
+    "id": "morpho-eth-gauntlet-prime-usdc",
+    "name": "USDC (Gauntlet, Prime V2)",
+    "type": "standard",
+    "token": "USDC",
+    "tokenAddress": "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48",
+    "tokenDecimals": 6,
+    "earnContractAddress": "0x9a1F11F93939DBF1103A4321206b334181359A96",
+    "earnedToken": "mooMorphoEthGauntletPrimeUSDC",
+    "earnedTokenAddress": "0x9a1F11F93939DBF1103A4321206b334181359A96",
+    "oracle": "tokens",
+    "oracleId": "USDC",
+    "status": "active",
+    "createdAt": 1769085405,
+    "platformId": "morpho",
+    "curatorId": "gauntlet",
+    "assets": [
+     "USDC"
+    ],
+    "migrationIds": [
+     "morpho"
+    ],
+    "risks": {
+     "complex": false,
+     "curated": true,
+     "notAudited": false,
+     "notBattleTested": false,
+     "notCorrelated": false,
+     "notTimelocked": false,
+     "notVerified": false,
+     "synthAsset": false
+    },
+    "strategyTypeId": "single",
+    "network": "ethereum",
+    "zaps": [
+     {
+      "strategyId": "single"
+     }
+    ],
+    "isGovVault": false,
+    "chain": "ethereum",
+    "strategy": "0x9B3C720622065582CADC194eF22DF948DfCB95A3",
+    "pricePerFullShare": "1031283739876194856",
+    "lastHarvest": 1797993683
+   },
+   {
+    "id": "morpho-v2-ethereum-armitage-pendle-ecosystem-high-yield-usdc",
+    "name": "USDC (Armitage, Pendle Ecosystem High Yield V2)",
+    "type": "standard",
+    "token": "USDC",
+    "tokenAddress": "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48",
+    "tokenDecimals": 6,
+    "earnContractAddress": "0xAA5e4EEdfEC704c0F4c63A35Cf34b4Ec62c737Cc",
+    "earnedToken": "mooMorphoV2EthereumArmitagePendleEcosystemHighYieldUSDC",
+    "earnedTokenAddress": "0xAA5e4EEdfEC704c0F4c63A35Cf34b4Ec62c737Cc",
+    "oracle": "tokens",
+    "oracleId": "USDC",
+    "status": "active",
+    "createdAt": 1792056810,
+    "platformId": "morpho",
+    "curatorId": "armitage",
+    "assets": [
+     "USDC"
+    ],
+    "migrationIds": [
+     "morpho"
+    ],
+    "risks": {
+     "complex": false,
+     "curated": true,
+     "notAudited": false,
+     "notBattleTested": false,
+     "notCorrelated": false,
+     "notTimelocked": false,
+     "notVerified": false,
+     "synthAsset": false
+    },
+    "strategyTypeId": "single",
+    "underlyingPlatformUrl": "https://app.morpho.org/ethereum/vault/0xcf609F8327E68b42AF54F9D529b9f65d68038435/armitage-pendle-ecosystem-high-yield-usdc",
+    "network": "ethereum",
+    "zaps": [
+     {
+      "strategyId": "single"
+     }
+    ],
+    "isGovVault": false,
+    "chain": "ethereum",
+    "strategy": "0x3FB835e01Aa4e6c6Db5FE1E6cfae28a159c0c1e3",
+    "pricePerFullShare": "1010539952198987330",
+    "lastHarvest": 1798078283
+   },
+   {
+    "id": "morpho-v2-ethereum-steakhouse-reservoir-usdc",
+    "name": "USDC (Steakhouse, Reservoir V2)",
+    "type": "standard",
+    "token": "USDC",
+    "tokenAddress": "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48",
+    "tokenDecimals": 6,
+    "earnContractAddress": "0xb8e63b5a00b59DcA4DC275a1f91a5f14D7C2058f",
+    "earnedToken": "mooMorphoV2EthereumSteakhouseReservoirUSDC",
+    "earnedTokenAddress": "0xb8e63b5a00b59DcA4DC275a1f91a5f14D7C2058f",
+    "oracle": "tokens",
+    "oracleId": "USDC",
+    "status": "active",
+    "createdAt": 1780328838,
+    "platformId": "morpho",
+    "curatorId": "steakhouse",
+    "assets": [
+     "USDC"
+    ],
+    "migrationIds": [
+     "morpho"
+    ],
+    "risks": {
+     "complex": false,
+     "curated": true,
+     "notAudited": false,
+     "notBattleTested": false,
+     "notCorrelated": false,
+     "notTimelocked": false,
+     "notVerified": false,
+     "synthAsset": false
+    },
+    "strategyTypeId": "single",
+    "underlyingPlatformUrl": "https://app.morpho.org/ethereum/vault/0xBEeFF047C03714965a54b671A37C18beF6b96210/steakhouse-reservoir-usdc",
+    "network": "ethereum",
+    "zaps": [
+     {
+      "strategyId": "single"
+     }
+    ],
+    "isGovVault": false,
+    "chain": "ethereum",
+    "strategy": "0x84aEb7149892f766f71E37868da39E424cD0829E",
+    "pricePerFullShare": "1017774205976734525",
+    "lastHarvest": 1797780947
+   },
+   {
+    "id": "morpho-steakhouse-usdc",
+    "name": "USDC (Steakhouse, Steakhouse)",
+    "token": "USDC",
+    "tokenAddress": "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48",
+    "tokenDecimals": 6,
+    "earnContractAddress": "0xbBA4D1CEcc111BDC74bD2f95050Fb11aCB3b8A5E",
+    "earnedToken": "mooMorpho-Steakhouse-USDC",
+    "earnedTokenAddress": "0xbBA4D1CEcc111BDC74bD2f95050Fb11aCB3b8A5E",
+    "oracle": "tokens",
+    "oracleId": "USDC",
+    "status": "active",
+    "createdAt": 1738747621,
+    "platformId": "morpho",
+    "curatorId": "steakhouse",
+    "assets": [
+     "USDC"
+    ],
+    "migrationIds": [
+     "morpho"
+    ],
+    "risks": {
+     "updatedAt": 1765557014,
+     "complex": false,
+     "curated": true,
+     "notAudited": false,
+     "notBattleTested": false,
+     "notCorrelated": false,
+     "notTimelocked": false,
+     "notVerified": false,
+     "synthAsset": false
+    },
+    "strategyTypeId": "single",
+    "underlyingPlatformUrl": "https://app.morpho.org/ethereum/vault/0xBEEF01735c132Ada46AA9aA4c54623cAA92A64CB/steakhouse-usdc",
+    "network": "ethereum",
+    "zaps": [
+     {
+      "strategyId": "single"
+     }
+    ],
+    "isGovVault": false,
+    "type": "standard",
+    "chain": "ethereum",
+    "strategy": "0xdCEe3AE4f82Bd085fF147B87a754517d8CAafF3b",
+    "pricePerFullShare": "1078786160342083633",
+    "lastHarvest": 1797724343
+   },
+   {
+    "id": "morpho-arb-gauntlet-prime-usdc",
+    "name": "USDC (Gauntlet, Prime)",
+    "token": "USDC",
+    "tokenAddress": "0xaf88d065e77c8cC2239327C5EDb3A432268e5831",
+    "tokenDecimals": 6,
+    "earnContractAddress": "0xBced10660D87ecE552E1F3652927Bc7C87CccA75",
+    "earnedToken": "mooMorphoArbGauntletPrimeUSDC",
+    "earnedTokenAddress": "0xBced10660D87ecE552E1F3652927Bc7C87CccA75",
+    "oracle": "tokens",
+    "oracleId": "USDC",
+    "status": "active",
+    "createdAt": 1768828284,
+    "platformId": "morpho",
+    "curatorId": "gauntlet",
+    "assets": [
+     "USDC"
+    ],
+    "migrationIds": [
+     "morpho"
+    ],
+    "risks": {
+     "complex": false,
+     "curated": true,
+     "notAudited": false,
+     "notBattleTested": false,
+     "notCorrelated": false,
+     "notTimelocked": false,
+     "notVerified": false,
+     "synthAsset": false
+    },
+    "strategyTypeId": "single",
+    "underlyingPlatformUrl": "https://app.morpho.org/arbitrum/vault/0x7c574174DA4b2be3f705c6244B4BfA0815a8B3Ed/gauntlet-usdc-prime",
+    "network": "arbitrum",
+    "zaps": [
+     {
+      "strategyId": "single"
+     }
+    ],
+    "isGovVault": false,
+    "type": "standard",
+    "chain": "arbitrum",
+    "strategy": "0x64415603590988CE1b3DDF2f205c759BCFB76c10",
+    "pricePerFullShare": "1253266499307052157",
+    "lastHarvest": 1798143111
+   },
+   {
+    "id": "morpho-v2-base-re7-venice-ecosystem-usdc",
+    "name": "USDC (Re7, Venice Ecosystem V2)",
+    "type": "standard",
+    "token": "USDC",
+    "tokenAddress": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+    "tokenDecimals": 6,
+    "earnContractAddress": "0xbFFF0B9Db6BeC840512496836F7Ee0f50B62187c",
+    "earnedToken": "mooMorphoV2BaseRe7VeniceEcosystemUSDC",
+    "earnedTokenAddress": "0xbFFF0B9Db6BeC840512496836F7Ee0f50B62187c",
+    "oracle": "tokens",
+    "oracleId": "USDC",
+    "status": "active",
+    "createdAt": 1796137886,
+    "platformId": "morpho",
+    "curatorId": "re7-labs",
+    "assets": [
+     "USDC"
+    ],
+    "migrationIds": [
+     "morpho"
+    ],
+    "risks": {
+     "complex": false,
+     "curated": true,
+     "notAudited": false,
+     "notBattleTested": false,
+     "notCorrelated": false,
+     "notTimelocked": false,
+     "notVerified": false,
+     "synthAsset": false
+    },
+    "strategyTypeId": "single",
+    "underlyingPlatformUrl": "https://app.morpho.org/base/vault/0xcC4e96a59599A121014CB3351eaAc44020ACeD29/re7-venice-ecosystem-usdc",
+    "network": "base",
+    "zaps": [
+     {
+      "strategyId": "single"
+     }
+    ],
+    "isGovVault": false,
+    "chain": "base",
+    "strategy": "0x9d6719c1115bD81f0B292d9C677f74240A5AFF08",
+    "pricePerFullShare": "1204690951603238063",
+    "lastHarvest": 1798144985
+   },
+   {
+    "id": "morpho-base-gauntlet-prime-usdc",
+    "name": "USDC (Gauntlet, Prime V2)",
+    "token": "USDC",
+    "tokenAddress": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+    "tokenDecimals": 6,
+    "earnContractAddress": "0xCCB979379754d605FB4819A3e394D2e4087fC70e",
+    "earnedToken": "mooMorphoBaseGauntletPrimeUSDC",
+    "earnedTokenAddress": "0xCCB979379754d605FB4819A3e394D2e4087fC70e",
+    "oracle": "tokens",
+    "oracleId": "USDC",
+    "status": "active",
+    "createdAt": 1769021077,
+    "platformId": "morpho",
+    "curatorId": "gauntlet",
+    "assets": [
+     "USDC"
+    ],
+    "migrationIds": [
+     "morpho"
+    ],
+    "risks": {
+     "complex": false,
+     "curated": true,
+     "notAudited": false,
+     "notBattleTested": false,
+     "notCorrelated": false,
+     "notTimelocked": false,
+     "notVerified": false,
+     "synthAsset": false
+    },
+    "strategyTypeId": "single",
+    "underlyingPlatformUrl": "https://app.morpho.org/base/vault/0x050cE30b927Da55177A4914EC73480238BAD56f0/gauntlet-usdc-prime",
+    "network": "base",
+    "zaps": [
+     {
+      "strategyId": "single"
+     }
+    ],
+    "isGovVault": false,
+    "type": "standard",
+    "chain": "base",
+    "strategy": "0xAbcD8A94Db286949B3D725bd3bC4601BC71cb369",
+    "pricePerFullShare": "1036596356052330148",
+    "lastHarvest": 1798125060
+   },
+   {
+    "id": "morpho-base-steakhouse-high-yield-usdc",
+    "name": "USDC (Steakhouse, High Yield V2)",
+    "token": "USDC",
+    "tokenAddress": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+    "tokenDecimals": 6,
+    "earnContractAddress": "0xF1C55b6E063ee90A33FFE62deBe618962bae021e",
+    "earnedToken": "mooMorphoBaseSteakhouseHighYieldUSDC",
+    "earnedTokenAddress": "0xF1C55b6E063ee90A33FFE62deBe618962bae021e",
+    "oracle": "tokens",
+    "oracleId": "USDC",
+    "status": "active",
+    "createdAt": 1769021077,
+    "platformId": "morpho",
+    "curatorId": "steakhouse",
+    "assets": [
+     "USDC"
+    ],
+    "migrationIds": [
+     "morpho"
+    ],
+    "risks": {
+     "complex": false,
+     "curated": true,
+     "notAudited": false,
+     "notBattleTested": false,
+     "notCorrelated": false,
+     "notTimelocked": false,
+     "notVerified": false,
+     "synthAsset": false
+    },
+    "strategyTypeId": "single",
+    "underlyingPlatformUrl": "https://app.morpho.org/base/vault/0xbeeff7aE5E00Aae3Db302e4B0d8C883810a58100/steakhouse-high-yield-instant",
+    "network": "base",
+    "zaps": [
+     {
+      "strategyId": "single"
+     }
+    ],
+    "isGovVault": false,
+    "type": "standard",
+    "chain": "base",
+    "strategy": "0xD90ec9e27c47FDF0f766c0D6fC4f0f47376dAA47",
+    "pricePerFullShare": "1062402919940931332",
+    "lastHarvest": 1798127628
+   },
+   {
+    "id": "morpho-eth-kpk-usdc",
+    "name": "USDC (KPK, Prime V2)",
+    "type": "standard",
+    "token": "USDC",
+    "tokenAddress": "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48",
+    "tokenDecimals": 6,
+    "earnedToken": "mooMorphoV2EthUSDC",
+    "earnedTokenAddress": "0xfa0346E0AFad914307738D8451dD7dD7C8F28cbd",
+    "earnContractAddress": "0xfa0346E0AFad914307738D8451dD7dD7C8F28cbd",
+    "oracle": "tokens",
+    "oracleId": "USDC",
+    "createdAt": 1777960086,
+    "status": "active",
+    "platformId": "morpho",
+    "curatorId": "kpk",
+    "assets": [
+     "USDC"
+    ],
+    "migrationIds": [
+     "morpho"
+    ],
+    "risks": {
+     "complex": false,
+     "curated": true,
+     "notAudited": false,
+     "notBattleTested": false,
+     "notCorrelated": false,
+     "notTimelocked": false,
+     "notVerified": false,
+     "synthAsset": false
+    },
+    "strategyTypeId": "single",
+    "addLiquidityUrl": "https://app.morpho.org/ethereum/vault/0x4Ef53d2cAa51C447fdFEEedee8F07FD1962C9ee6/kpk-usdc-prime-v2#overview",
+    "network": "ethereum",
+    "zaps": [
+     {
+      "strategyId": "single"
+     }
+    ],
+    "isGovVault": false,
+    "chain": "ethereum",
+    "strategy": "0x261cEBE110761e3bD9E1e000bCfB22C5d3F360de",
+    "pricePerFullShare": "1000000000000000000",
+    "lastHarvest": 1777503503
+   },
+   {
+    "id": "morpho-v2-ethereum-steakhouse-high-yield-usdt",
+    "name": "USDT (Steakhouse, High Yield V2)",
+    "type": "standard",
+    "token": "USDT",
+    "tokenAddress": "0xdAC17F958D2ee523a2206206994597C13D831ec7",
+    "tokenDecimals": 6,
+    "earnContractAddress": "0xfa8C3e8aaD32b2819C371B205c5BA1AeB72F7F29",
+    "earnedToken": "mooMorphoV2EthereumSteakhouseHighYieldUSDT",
+    "earnedTokenAddress": "0xfa8C3e8aaD32b2819C371B205c5BA1AeB72F7F29",
+    "oracle": "tokens",
+    "oracleId": "USDT",
+    "status": "active",
+    "createdAt": 1778076450,
+    "platformId": "morpho",
+    "curatorId": "steakhouse",
+    "assets": [
+     "USDT"
+    ],
+    "migrationIds": [
+     "morpho"
+    ],
+    "risks": {
+     "complex": false,
+     "curated": true,
+     "notAudited": false,
+     "notBattleTested": false,
+     "notCorrelated": false,
+     "notTimelocked": false,
+     "notVerified": false,
+     "synthAsset": false
+    },
+    "strategyTypeId": "single",
+    "underlyingPlatformUrl": "https://app.morpho.org/ethereum/vault/0xbeeff07d991C04CD640DE9F15C08ba59c4FEDEb7/steakhouse-high-yield-usdt",
+    "network": "ethereum",
+    "zaps": [
+     {
+      "strategyId": "single"
+     }
+    ],
+    "isGovVault": false,
+    "chain": "ethereum",
+    "strategy": "0x5971bd74E5E1f55F0C661FcE1AF0a037A664614f",
+    "pricePerFullShare": "1011122975216956399",
+    "lastHarvest": 1795503311
+   }
+  ],
+  "boosts": []
+ },
+ "rates": {
+  "EUR": 1.0695,
+  "JPY": 0.0061746,
+  "BTC": 49266.29
+ },
+ "expected": [
+  {
+   "account": "0x464C71f6c2F760DdA6093dCB91C24c39e5d6e18c",
+   "adapter": "aave-v3",
+   "chainId": 1,
+   "token": "0x98C23E9d8f34FEFb1B7BD6a91B7FF122F4e16F5c",
+   "amount": 3001785.923758
+  },
+  {
+   "account": "0x464C71f6c2F760DdA6093dCB91C24c39e5d6e18c",
+   "adapter": "aave-v3",
+   "chainId": 1,
+   "token": "0x018008bfb33d285247A21d44E50697654f754e63",
+   "amount": 246512.13742880514
+  },
+  {
+   "account": "0x000000000004444c5dc75cB358380D2e3dE08A90",
+   "adapter": "sky-ssr",
+   "chainId": 1,
+   "token": "0xa3931d71877c0e7a3148cb7eb4463524fec27fbd",
+   "amount": 148996.63783405893
+  },
+  {
+   "account": "0x000000000004444c5dc75cB358380D2e3dE08A90",
+   "adapter": "aave-umbrella",
+   "chainId": 1,
+   "token": "0x6bf183243FdD1e306ad2C4450BC7dcf6f0bf8Aa6",
+   "amount": 7353.131515
+  },
+  {
+   "account": "0xBA12222222228d8Ba445958a75a0704d566BF2C8",
+   "adapter": "sdai-gnosis",
+   "chainId": 100,
+   "token": "0xaf204776c7245bF4147c2612BF6e5972Ee483701",
+   "amount": 36882.08870147396
+  },
+  {
+   "account": "0x53E82ABbb12638F09d9e624578ccB666217a765e",
+   "adapter": "morpho",
+   "chainId": 1,
+   "token": "0xBEefb9f61CC44895d8AEc381373555a64191A9c4",
+   "amount": 9673597.824248
+  },
+  {
+   "account": "0xE8A8B458BcD1Ececc6b6b58F80929b29cCecFF40",
+   "adapter": "beefy",
+   "chainId": 1,
+   "token": "0x562Ea6FfFD1293b9433E7b81A2682C31892ea013",
+   "amount": 2463.929463
+  },
+  {
+   "account": "0xE8A8B458BcD1Ececc6b6b58F80929b29cCecFF40",
+   "adapter": "beefy",
+   "chainId": 1,
+   "token": "0xbBA4D1CEcc111BDC74bD2f95050Fb11aCB3b8A5E",
+   "amount": 1186.062869
+  },
+  {
+   "account": "0xdace1121e10500e9e29d071f01593fd76b000f08",
+   "adapter": "pendle-pt",
+   "chainId": 1,
+   "token": "0xffec096c087c13cc268497b89a613cace4df9a48",
+   "amount": 23956.2499476471
+  },
+  {
+   "account": "0x2B05F8e1cACC6974fD79A673a341Fe1f58d27266",
+   "adapter": "spark-savings",
+   "chainId": 42161,
+   "token": "0xdDb46999F8891663a8F2828d25298f70416d7610",
+   "amount": 78452943.39923042
+  }
+ ]
+}

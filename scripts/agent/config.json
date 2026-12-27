@@ -44,5 +44,20 @@
     "schema": "discovery-schema.json",
     "allowedTools": ["Read", "Glob", "Grep"],
     "disallowedTools": ["Bash", "Edit", "Write", "NotebookEdit", "WebFetch", "WebSearch"]
+  },
+  "explore": {
+    "model": "claude-haiku-5-5",
+    "maxTurns": 40,
+    "timeoutMinutes": 10,
+    "permissionMode": "dontAsk",
+    "schema": "explore-schema.json",
+    "mcpConfig": "explore-mcp.json",
+    "allowedTools": [
+      "mcp__playwright__browser_navigate", "mcp__playwright__browser_navigate_back", "mcp__playwright__browser_snapshot",
+      "mcp__playwright__browser_click", "mcp__playwright__browser_type", "mcp__playwright__browser_press_key",
+      "mcp__playwright__browser_hover", "mcp__playwright__browser_resize", "mcp__playwright__browser_wait_for",
+      "mcp__playwright__browser_take_screenshot", "mcp__playwright__browser_console_messages"
+    ],
+    "disallowedTools": ["Bash", "Read", "Glob", "Grep", "Edit", "Write", "NotebookEdit", "WebFetch", "WebSearch"]
   }
 }

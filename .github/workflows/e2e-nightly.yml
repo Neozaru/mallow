@@ -1,0 +1,131 @@
+# Nightly E2E run on live data: opens the app in a headless browser and opens at most 3 `agent:triage` issues, with
+# screenshots, as the mallow-agent App. Never fixes anything itself: Neozaru triages and adds `agent:fix`.
+#   1. Scripted checks (`yarn test:e2e:nightly`): amounts against the chain, totals, APYs, broken pages. No Claude.
+#   2. Only on a manual run with "explore" ticked: Claude Code explores the app with a browser and nothing else (no
+#      shell, no files, read-only GITHUB_TOKEN), then a script replays each bug it reports twice and drops the rest.
+#   3. Then, with the App token: the issues. Screenshots go to the branch `e2e-screenshots`.
+# The logic is in e2e/ and scripts/agent/, which mallow-agent can change; this file can't be.
+# Everything but the issues also runs locally: see docs/agent/e2e.md.
+#
+# Schedule: 04:07 Paris, all year. Kill switch: repo variable AGENT_E2E_DISABLED=true.
+# Manual run: Actions → e2e-nightly → Run workflow.
+name: e2e-nightly
+
+on:
+  schedule:
+    - cron: '7 4 * * *'
+      timezone: 'Europe/Paris'
+  workflow_dispatch:
+    inputs:
+      explore:
+        description: Also let Claude explore the app (uses some of the Claude subscription quota)
+        type: boolean
+        default: false
+
+concurrency:
+  group: e2e-nightly
+  cancel-in-progress: false
+
+# GITHUB_TOKEN is read-only. Claude only ever gets this token; the App token (write) is created after Claude
+# has finished, for the issues and their screenshots.
+permissions:
+  contents: read
+  issues: read
+
+jobs:
+  e2e:
+    if: vars.AGENT_E2E_DISABLED != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60 # ceiling; Claude's limit is in scripts/agent/config.json
+    env:
+      NEXT_TELEMETRY_DISABLED: '1'
+      REPO: ${{ github.repository }}
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+      PORT: '3100'
+      BASE_URL: http://localhost:3100
+      E2E_BASE_URL: http://localhost:3100
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
+
+      - run: corepack enable
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: yarn
+
+      - run: yarn install --immutable
+      - run: yarn playwright install --with-deps chromium
+      - run: yarn build
+
+      - name: Start the app
+        env:
+          ALCHEMY_API_KEY: ${{ secrets.ALCHEMY_API_KEY }} # unset: public RPCs (more skipped checks)
+        run: scripts/agent/e2e-serve.sh
+
+      - name: Scripted checks (live)
+        # Exits non-zero when a check fails: that's the expected input of the last step.
+        continue-on-error: true
+        timeout-minutes: 25
+        env:
+          ALCHEMY_API_KEY: ${{ secrets.ALCHEMY_API_KEY }}
+        run: yarn test:e2e:nightly
+
+      - name: Prompt
+        id: prompt
+        if: ${{ !cancelled() && inputs.explore }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: scripts/agent/explore-prepare.sh
+
+      - name: Claude Code (explore)
+        id: claude
+        if: ${{ !cancelled() && steps.prompt.outcome == 'success' }}
+        # A failed exploration doesn't stop the issues of the scripted checks.
+        continue-on-error: true
+        timeout-minutes: ${{ fromJSON(steps.prompt.outputs.timeout || '10') }}
+        uses: anthropics/claude-code-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23 # v1.0.298
+        # No GH_TOKEN, no App token, no RPC key: Claude drives a browser and answers.
+        # Subscription token only, on purpose: an API key would be billed per use.
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          github_token: ${{ github.token }}
+          prompt: ${{ steps.prompt.outputs.prompt }}
+          claude_args: ${{ steps.prompt.outputs.claude_args }}
+
+      - name: Replay what Claude found
+        if: ${{ !cancelled() && steps.claude.outcome == 'success' }}
+        continue-on-error: true
+        env:
+          ANSWER: ${{ steps.claude.outputs.structured_output }}
+        run: |
+          printf '%s' "$ANSWER" > e2e-results/exploration.json
+          yarn test:e2e:replay | tee -a "$GITHUB_STEP_SUMMARY"
+
+      # Write token only from here on, limited to issues and to pushing the screenshots.
+      - name: App token (mallow-agent)
+        id: app-token
+        if: ${{ !cancelled() }}
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          app-id: ${{ secrets.MALLOW_AGENT_APP_ID }}
+          private-key: ${{ secrets.MALLOW_AGENT_PRIVATE_KEY }}
+          repositories: ${{ github.event.repository.name }}
+          permission-issues: write
+          permission-contents: write
+
+      - name: Open issues
+        if: ${{ !cancelled() && steps.app-token.outcome == 'success' }}
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+        run: scripts/agent/e2e-issues.sh
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: e2e-results
+          path: e2e-results/
+          if-no-files-found: ignore

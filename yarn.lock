@@ -1760,6 +1760,17 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@playwright/test@npm:1.66.1":
+  version: 1.66.1
+  resolution: "@playwright/test@npm:1.66.1"
+  dependencies:
+    playwright: "npm:1.66.1"
+  bin:
+    playwright: cli.js
+  checksum: 10c0/4b1f0bb01762a97bd96c1d83e425a90537dd116ce0322439d1ba005525733cee1a05ab54f8a68f76b00a264ec5177e46b276028a6a002f7e2c31154afd61cb95
+  languageName: node
+  linkType: hard
+
 "@rainbow-me/rainbowkit@npm:^2.2.8":
   version: 2.2.11
   resolution: "@rainbow-me/rainbowkit@npm:2.2.11"
@@ -7993,6 +8004,7 @@ __metadata:
     "@aave/contract-helpers": "npm:^1.37.0"
     "@aave/math-utils": "npm:^1.36.0"
     "@bgd-labs/aave-address-book": "npm:^4.31.0"
+    "@playwright/test": "npm:1.66.1"
     "@rainbow-me/rainbowkit": "npm:^2.2.8"
     "@tanstack/react-query": "npm:^5.59.20"
     "@tanstack/react-table": "npm:^8.20.6"
@@ -8904,6 +8916,26 @@ __metadata:
   version: 4.0.7
   resolution: "pirates@npm:4.0.7"
   checksum: 10c0/a51f108dd811beb779d58a76864bbd49e239fa40c7984cd11596c75a121a8cc789f1c8971d8bb15f0dbf9d48b76c05bb62fcbce840f89b688c0fa64b37e8478a
+  languageName: node
+  linkType: hard
+
+"playwright-core@npm:1.66.1":
+  version: 1.66.1
+  resolution: "playwright-core@npm:1.66.1"
+  bin:
+    playwright-core: cli.js
+  checksum: 10c0/756f1267b1f2d280dce04b21779852c4f39654f42da74270fa3123145a732c44077574f204f7bbc979e54fac8a75ebbf884372b5e1885f07fc2f763b66d55d9b
+  languageName: node
+  linkType: hard
+
+"playwright@npm:1.66.1":
+  version: 1.66.1
+  resolution: "playwright@npm:1.66.1"
+  dependencies:
+    playwright-core: "npm:1.66.1"
+  bin:
+    playwright: cli.js
+  checksum: 10c0/e1083bd9909303333a81b134ed51b11d0f8c8784cc3a5625103b0f7c0eb182bdd67802367c8270680de857e63dc52b809016d4a998f480c1ca8f1334bf112456
   languageName: node
   linkType: hard
 

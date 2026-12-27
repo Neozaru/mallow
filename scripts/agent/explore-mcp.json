@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "playwright": {
+      "command": "node_modules/.bin/playwright",
+      "args": [
+        "mcp", "--headless", "--isolated", "--browser", "chromium",
+        "--storage-state", "e2e-results/storage-state.json",
+        "--output-dir", "e2e-results/exploration"
+      ]
+    }
+  }
+}

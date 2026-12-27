@@ -1,0 +1,62 @@
+[
+  {
+    "address": "0x464C71f6c2F760DdA6093dCB91C24c39e5d6e18c",
+    "label": "Aave Collector",
+    "source": "COLLECTOR in @bgd-labs/aave-address-book (AaveV3Ethereum)",
+    "holds": [
+      { "adapter": "aave-v3", "chainId": 1, "token": "0x98C23E9d8f34FEFb1B7BD6a91B7FF122F4e16F5c", "read": "balance" },
+      { "adapter": "aave-v3", "chainId": 1, "token": "0x018008bfb33d285247A21d44E50697654f754e63", "read": "balance" }
+    ]
+  },
+  {
+    "address": "0x000000000004444c5dc75cB358380D2e3dE08A90",
+    "label": "Uniswap v4 PoolManager",
+    "source": "https://developers.uniswap.org/docs/protocols/v4/deployments",
+    "holds": [
+      { "adapter": "sky-ssr", "chainId": 1, "token": "0xa3931d71877c0e7a3148cb7eb4463524fec27fbd", "read": "erc4626" },
+      { "adapter": "aave-umbrella", "chainId": 1, "token": "0x6bf183243FdD1e306ad2C4450BC7dcf6f0bf8Aa6", "read": "balance" }
+    ]
+  },
+  {
+    "address": "0xBA12222222228d8Ba445958a75a0704d566BF2C8",
+    "label": "Balancer v2 Vault",
+    "source": "https://github.com/balancer/balancer-deployments/tree/master/v2/tasks/20210418-vault (same address on every chain)",
+    "holds": [
+      { "adapter": "sdai-gnosis", "chainId": 100, "token": "0xaf204776c7245bF4147c2612BF6e5972Ee483701", "read": "erc4626" }
+    ]
+  },
+  {
+    "address": "0x53E82ABbb12638F09d9e624578ccB666217a765e",
+    "label": "Vault Bridge USDC",
+    "source": "name() of the contract; it deposits its reserves in this Morpho vault",
+    "holds": [
+      { "adapter": "morpho", "chainId": 1, "token": "0xBEefb9f61CC44895d8AEc381373555a64191A9c4", "read": "erc4626" }
+    ]
+  },
+  {
+    "address": "0xE8A8B458BcD1Ececc6b6b58F80929b29cCecFF40",
+    "label": "DAO treasury contract",
+    "source": "Treasury contract (implementation 0xa092c7577354ea82a6c7e55b423c3dd80f0df255), found from Beefy share transfers",
+    "holds": [
+      { "adapter": "beefy", "chainId": 1, "token": "0x562Ea6FfFD1293b9433E7b81A2682C31892ea013", "read": "beefy" },
+      { "adapter": "beefy", "chainId": 1, "token": "0xbBA4D1CEcc111BDC74bD2f95050Fb11aCB3b8A5E", "read": "beefy" }
+    ]
+  },
+  {
+    "address": "0xdace1121e10500e9e29d071f01593fd76b000f08",
+    "label": "Pendle USDS market (expired)",
+    "source": "Pendle API, core/v1/1/markets/inactive: the market contract holds its own PT",
+    "holds": [
+      { "adapter": "pendle-pt", "chainId": 1, "token": "0xffec096c087c13cc268497b89a613cace4df9a48", "read": "balance" }
+    ]
+  },
+  {
+    "address": "0x2B05F8e1cACC6974fD79A673a341Fe1f58d27266",
+    "label": "Spark PSM3 on Arbitrum",
+    "source": "https://github.com/sparkdotfi/spark-address-registry/blob/master/src/Arbitrum.sol (PSM3)",
+    "holds": [
+      { "adapter": "spark-savings", "chainId": 42161, "token": "0xdDb46999F8891663a8F2828d25298f70416d7610", "read": "erc4626",
+        "rateFrom": { "chainId": 1, "token": "0xa3931d71877c0e7a3148cb7eb4463524fec27fbd" } }
+    ]
+  }
+]

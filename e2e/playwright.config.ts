@@ -1,0 +1,46 @@
+import { defineConfig, devices } from '@playwright/test'
+
+/**
+ * E2E tests (docs/agent/e2e.md). They run against the production build: `yarn build` first.
+ * - smoke-*:  recorded data (e2e/fixtures/recorded.json), no network. Every PR.
+ * - nightly-*: live data, through the real API routes. Nightly.
+ * - replay:   replays what the exploring agent reported, to keep only what reproduces. Nightly.
+ *
+ * E2E_BASE_URL: test a server that already runs. E2E_CHROMIUM: use this browser binary.
+ */
+const port = 3100
+const baseURL = process.env.E2E_BASE_URL ?? `http://localhost:${port}`
+const desktop = { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 900 } }
+const mobile = devices['Pixel 7']
+
+export default defineConfig({
+  testDir: '.',
+  testMatch: '*.spec.ts',
+  outputDir: '../e2e-results/output',
+  forbidOnly: !!process.env.CI,
+  fullyParallel: true,
+  reporter: [['list'], ['html', { outputFolder: '../e2e-results/report', open: 'never' }]],
+  use: {
+    baseURL,
+    locale: 'en-US',
+    timezoneId: 'UTC',
+    screenshot: 'only-on-failure',
+    launchOptions: { executablePath: process.env.E2E_CHROMIUM || undefined },
+  },
+  projects: [
+    { name: 'smoke-desktop', testMatch: 'smoke.spec.ts', timeout: 30_000, use: desktop },
+    { name: 'smoke-mobile', testMatch: 'smoke.spec.ts', timeout: 30_000, use: mobile },
+    // One retry: a check counts as failed only when it fails twice in a row. One worker: public APIs have rate limits.
+    { name: 'nightly-desktop', testMatch: 'nightly.spec.ts', timeout: 180_000, retries: 1, workers: 1, use: desktop },
+    { name: 'nightly-mobile', testMatch: 'nightly.spec.ts', timeout: 180_000, retries: 1, workers: 1, use: mobile },
+    { name: 'replay', testMatch: 'replay.spec.ts', timeout: 900_000, use: desktop },
+  ],
+  webServer: process.env.E2E_BASE_URL ? undefined : {
+    command: `yarn next start -p ${port}`,
+    cwd: '..',
+    env: { TRUST_PROXY: '1' }, // see useOwnVisitorIp
+    url: `${baseURL}/settings`,
+    reuseExistingServer: !process.env.CI,
+    timeout: 60_000,
+  },
+})

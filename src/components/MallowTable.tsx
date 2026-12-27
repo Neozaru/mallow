@@ -100,7 +100,7 @@ const MallowTable = ({ table }) => {
         ))}
       </TableHeader>
       {table.getRowModel().rows.map(row => (
-        <TableRow key={row.id}>
+        <TableRow key={row.id} data-testid='table-row'>
           {row.getVisibleCells().map(cell => (
             <TableCell key={cell.id} className={cell.id === 'apy' ? 'apyCell' : ''}>
               {flexRender(cell.column.columnDef.cell, cell.getContext())}
