@@ -26,6 +26,8 @@ echo "== Files"
 install -m 755 mallow-previews.sh /usr/local/sbin/mallow-previews
 install -m 644 mallow-previews.service mallow-previews.timer /etc/systemd/system/
 install -d -m 755 /var/lib/mallow-previews /var/lib/mallow-previews/www /var/lib/mallow-previews/acme
+# Apache refuses the HTTPS vhost while this file is missing. The timer fills it; an existing one is kept.
+touch /var/lib/mallow-previews/map.txt
 install -m 644 mallow-previews.conf /etc/apache2/sites-available/mallow-previews.conf
 
 echo "== Apache and certificate"
