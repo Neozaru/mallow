@@ -15,6 +15,7 @@ result="${1:?agent-result directory required}"
 summary="${GITHUB_STEP_SUMMARY:-/dev/null}"
 tmp="$(mktemp -d)"
 RESULT_REF=refs/agent/result
+. "$DIR/has-secret.sh"
 
 comment() { # <file>
   if [ "$ROLE" = fix ]; then gh issue comment "$NUMBER" --body-file "$1"; else gh pr comment "$NUMBER" --body-file "$1"; fi
@@ -39,11 +40,6 @@ fail() { # <reason>
   drop_label
   echo "### Nothing published: $1" >> "$summary"
   exit 1
-}
-
-# Anthropic / GitHub / Alchemy keys and private keys. Best effort: it catches a plain leak, not an encoded one.
-has_secret() {
-  grep -qE 'sk-ant-[A-Za-z0-9_-]{8,}|gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|g\.alchemy\.com/v2/[A-Za-z0-9_-]{20,}|-----BEGIN [A-Z ]*PRIVATE KEY' "$@"
 }
 
 [ -d "$result" ] || fail "the run ended before leaving a result (Claude step: \`${CLAUDE_OUTCOME:-not run}\`)"
