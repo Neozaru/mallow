@@ -71,7 +71,8 @@ if [ "$commits" -gt 0 ]; then
   [ -z "$blocked" ] || fail "it changed .github/workflows/, which only Neozaru can push"
   others="$(git log --format='%ae%n%ce' "$RESULT_REF" --not --remotes=origin | sort -u | grep -vxF "$BOT_EMAIL" || true)"
   [ -z "$others" ] || fail "some commits are not authored by $BOT_NAME"
-  git log -p -m --format='%B' "$RESULT_REF" --not --remotes=origin > "$tmp/log.txt"
+  # -c: a merge shows only what it adds itself. With -m, all of main counted as the agent's, fake keys of test.sh included.
+  git log -p -c --format='%B' "$RESULT_REF" --not --remotes=origin > "$tmp/log.txt"
   if has_secret -a "$tmp/log.txt"; then fail "its commits contain something that looks like a secret"; fi
 fi
 
