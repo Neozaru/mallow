@@ -1,7 +1,7 @@
 import { Address } from 'viem';
 import { useTokenBalances } from './useTokenBalances';
 import { useMemo } from 'react';
-import { formatBalanceWithSymbol } from '@/lib/formatBalanceWithSymbol';
+import { positionFromBalance } from '@/lib/positionFromBalance';
 
 type Props = {
   accountAddresses: Address[];
@@ -35,14 +35,7 @@ export function useBalancesFromOpportunities({
       if (!opportunity) {
         throw new Error(`useBalancesFromOpportunities: Unexpected opportunity mismatch ${JSON.stringify({ tokenAddress, chainId })}`)
       }
-      const formattedBalance = formatBalanceWithSymbol(balance, opportunity.symbol)
-      return {
-        ...opportunity,
-        accountAddress,
-        balance,
-        balanceUnderlying: opportunity.rateToPrincipal ? parseFloat(formattedBalance) * opportunity.rateToPrincipal : parseFloat(formattedBalance),
-        formattedBalance,
-      }
+      return positionFromBalance(opportunity, accountAddress, balance)
     }) || []
     return { data: balances, isLoading: false, refetch }
   }, [tokenBalances, opportunities, tokenConfigs, isLoadingBalances, enabled, refetch])
