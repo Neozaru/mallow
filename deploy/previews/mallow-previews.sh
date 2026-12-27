@@ -25,19 +25,24 @@ log() { echo "$*"; }
 docker network inspect "$NET" > /dev/null 2>&1 || docker network create "$NET" \
   -o com.docker.network.bridge.name="$BRIDGE" -o com.docker.network.bridge.enable_icc=false > /dev/null
 
-firewall() {
-  if iptables -C DOCKER-USER -i "$BRIDGE" -j MALLOW-PREVIEW 2> /dev/null \
-    && iptables -C INPUT -i "$BRIDGE" -m conntrack --ctstate NEW -j DROP 2> /dev/null; then return; fi
-  iptables -N MALLOW-PREVIEW 2> /dev/null || iptables -F MALLOW-PREVIEW
-  iptables -A MALLOW-PREVIEW -m conntrack --ctstate ESTABLISHED,RELATED -j RETURN
+chain_rules() { # iptables-restore input: the whole MALLOW-PREVIEW chain
+  echo '*filter'
+  echo ':MALLOW-PREVIEW - [0:0]' # creates the chain, or empties it
+  echo '-A MALLOW-PREVIEW -m conntrack --ctstate ESTABLISHED,RELATED -j RETURN'
   local range
   for range in 10.0.0.0/8 172.16.0.0/12 192.168.0.0/16 169.254.0.0/16 100.64.0.0/10; do
-    iptables -A MALLOW-PREVIEW -d "$range" -j DROP
+    echo "-A MALLOW-PREVIEW -d $range -j DROP"
   done
-  iptables -A MALLOW-PREVIEW -p tcp -m multiport --dports 80,443 -j RETURN
-  iptables -A MALLOW-PREVIEW -d 1.1.1.1 -p udp --dport 53 -j RETURN
-  iptables -A MALLOW-PREVIEW -d 1.1.1.1 -p tcp --dport 53 -j RETURN
-  iptables -A MALLOW-PREVIEW -j DROP
+  echo '-A MALLOW-PREVIEW -p tcp -m multiport --dports 80,443 -j RETURN'
+  echo '-A MALLOW-PREVIEW -d 1.1.1.1 -p udp --dport 53 -j RETURN'
+  echo '-A MALLOW-PREVIEW -d 1.1.1.1 -p tcp --dport 53 -j RETURN'
+  echo '-A MALLOW-PREVIEW -j DROP'
+  echo 'COMMIT'
+}
+firewall() {
+  # Rebuilt on every run, so that a new version of this script applies its rules. In one commit: the old rules stay
+  # until the new ones replace them. --noflush: the other chains are not touched.
+  chain_rules | iptables-restore -w --noflush
   iptables -C DOCKER-USER -i "$BRIDGE" -j MALLOW-PREVIEW 2> /dev/null \
     || iptables -I DOCKER-USER -i "$BRIDGE" -j MALLOW-PREVIEW
   iptables -C INPUT -i "$BRIDGE" -m conntrack --ctstate NEW -j DROP 2> /dev/null \

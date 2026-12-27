@@ -32,9 +32,10 @@ visitor, or a page can stay on "Loading...".
   totals and APYs are those computed from recorded data, sorting, filters, currencies, API routes refuse bad input.
   No secret and no network, so a failure is a real one.
 - **Nightly** (`e2e/nightly.spec.ts`; `e2e-nightly.yml`, 04:07 Paris): each wallet's amounts in Pro against a direct
-  `balanceOf` read, plausible APYs, no `NaN`, no page wider than the screen. Each check that fails is tried again. An
-  source that is down (our route answers 502) skips the checks that need it, and every check of a page it keeps on
-  "Loading...": protocol-watch reports it.
+  `balanceOf` read, plausible APYs, no `NaN`, no page wider than the screen. Each check that fails is tried again. A
+  source that is down (our route answers 502, or nothing within 90 s) skips the checks that need it, and every check of a
+  page it keeps on "Loading...": protocol-watch reports it. A position `/api/balances` could not read (`failure`, RPC
+  down) skips the check instead of counting as missing.
 - **Exploration** (off by default): Claude (Haiku, at most 40 turns, 10 minutes) uses the app with a browser and
   nothing else. A script replays each bug it reports twice in fresh browsers (`e2e/replay.spec.ts`) and drops those
   that don't come back. Start it with `yarn e2e:explore`, or Actions → e2e-nightly → Run workflow with "explore"

@@ -1,4 +1,5 @@
 import { expect, type Page, type Request } from '@playwright/test'
+import type { BalanceEntry } from '@/pages/api/balances'
 
 /** What the user reads in a row of the positions or opportunities table. */
 export type Row = {
@@ -38,15 +39,19 @@ export async function useOwnVisitorIp(page: Page) {
     route.continue({ headers: { ...route.request().headers(), 'x-forwarded-for': ip } }))
 }
 
+const isSourceRoute = (url: URL) => /^\/api\/(adapters|positions)\//.test(url.pathname)
+
+const sourceName = (url: URL) => url.hostname === 'localhost' ? url.pathname.split('/').pop()! : url.hostname
+
 /** A protocol's source didn't answer: our routes say 502, or the page reads the source itself. Not a bug of the app. */
 const isDownSource = (url: URL, status: number) =>
-  (status === 502 && /^\/api\/(adapters|positions)\//.test(url.pathname)) || (url.hostname === 'api.beefy.finance' && status >= 400)
+  (status === 502 && isSourceRoute(url)) || (url.hostname === 'api.beefy.finance' && status >= 400)
 
-/** Names of the sources that didn't answer this page. Filled while the page runs. */
+/** Names of the sources that answered this page with an error. Filled while the page runs. */
 export function collectDownSources(page: Page): string[] {
   const down: string[] = []
   const add = (url: URL) => {
-    const name = url.hostname === 'localhost' ? url.pathname.split('/').pop()! : url.hostname
+    const name = sourceName(url)
     if (!down.includes(name)) down.push(name)
   }
   page.on('response', response => {
@@ -58,6 +63,21 @@ export function collectDownSources(page: Page): string[] {
     if (url.hostname === 'api.beefy.finance') add(url)
   })
   return down
+}
+
+/**
+ * Balances the server could not read (RPC down): it answers 200 with a 0 balance, and the page hides the position.
+ * Filled while the page runs.
+ */
+export function collectFailedBalances(page: Page): BalanceEntry[] {
+  const failed: BalanceEntry[] = []
+  page.on('response', async response => {
+    if (new URL(response.url()).pathname !== '/api/balances' || !response.ok()) return
+    // No body left to read when the page is already closed.
+    const body: { balances: BalanceEntry[] } = await response.json().catch(() => ({ balances: [] }))
+    failed.push(...body.balances.filter(entry => entry.status === 'failure'))
+  })
+  return failed
 }
 
 /** Exceptions of the app and server errors of its own API, except a source that is down. */
@@ -74,6 +94,7 @@ export function collectErrors(page: Page): string[] {
 }
 
 const requestProblems = new WeakMap<Page, () => string[]>()
+const pendingRequests = new WeakMap<Page, Set<Request>>()
 
 /** Remembers the calls that fail or never answer, to explain a page stuck on "Loading...". Call it before the first goto. */
 export function trackRequests(page: Page) {
@@ -91,9 +112,16 @@ export function trackRequests(page: Page) {
     if (response.status() >= 400) failed.push(`${name(response.request())}: HTTP ${response.status()}`)
   })
   requestProblems.set(page, () => [...new Set([...failed, ...[...pending].map(request => `${name(request)}: no answer`)])])
+  pendingRequests.set(page, pending)
 }
 
 export const getRequestProblems = (page: Page) => requestProblems.get(page)?.() ?? []
+
+/** Names of the sources this page still waits for: after a load timeout, a source that hangs. Needs trackRequests. */
+export function getHangingSources(page: Page): string[] {
+  const urls = [...(pendingRequests.get(page) ?? [])].map(request => new URL(request.url()))
+  return [...new Set(urls.filter(url => isSourceRoute(url) || url.hostname === 'api.beefy.finance').map(sourceName))]
+}
 
 export async function waitUntilLoaded(page: Page, timeout: number) {
   // Client-only components: the spinner may not be there yet when the page has just loaded.
