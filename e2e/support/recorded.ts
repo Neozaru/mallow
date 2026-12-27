@@ -10,6 +10,8 @@ export type Recorded = {
   balances: Record<string, string>;
   /** `<vault>:<shares>` (lowercase) → raw assets, for /api/sexydai-assets. */
   sexyDaiAssets: Record<string, string>;
+  /** POST /api/positions/<id>, for the adapters that have it. */
+  positions: Record<string, Record<string, unknown>[]>;
   /** The parts of api.beefy.finance/vaults and /boosts that the page reads itself. */
   beefy: { vaults: unknown[]; boosts: unknown[] };
   /** USD per unit. */
@@ -58,6 +60,12 @@ export async function useRecordedData(page: Page): Promise<string[]> {
       // A new adapter without a recording yet shows nothing here; it doesn't break the smoke test.
       if (!answer) unknown.push(`adapter ${adapter} is not recorded (yarn e2e:record)`)
       return route.fulfill({ json: answer ?? { fetchedAt: 0, opportunities: [], partialFailures: [] } })
+    }
+    const positions = pathname.match(/^\/api\/positions\/([\w-]+)$/)?.[1]
+    if (positions) {
+      const answer = recorded.positions[positions]
+      if (!answer) unknown.push(`positions ${positions} are not recorded (yarn e2e:record)`)
+      return route.fulfill({ json: { positions: answer ?? [], fetchedAt: Date.parse(recorded.recordedAt) } })
     }
     if (pathname === '/api/balances') {
       const { accounts, tokens } = request.postDataJSON() as { accounts: string[]; tokens: { address: string; chainId: number }[] }

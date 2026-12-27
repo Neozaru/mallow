@@ -29,5 +29,5 @@ export const describeSymptom = ({ kind, text }: Symptom) => ({
   text_missing: `The page does not show "${text}"`,
   page_too_wide: 'The page is wider than the screen',
   stuck_loading: 'The page is still loading after a minute',
-  app_error: 'The app throws an exception, or its API answers 5xx',
+  app_error: 'The app throws an exception, or its API answers 5xx (other than a source that is down)',
 }[kind])

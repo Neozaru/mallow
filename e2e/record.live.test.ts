@@ -7,7 +7,7 @@
 import { writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import type { Address } from 'viem'
-import { arbitrum, base, gnosis, mainnet } from 'viem/chains'
+import { arbitrum, base, gnosis, mainnet, monad } from 'viem/chains'
 import { expect, it } from 'vitest'
 import { fetchJson } from '@/adapters/fetchJson'
 import { adapters } from '@/adapters/registry'
@@ -16,7 +16,7 @@ import { runAdapterOnServer } from '@/adapters/serverRun'
 import mallowConfig from '@/mallow.config'
 import stablecoinAddresses from '@/constants/stablecoinAddresses'
 import { balanceKey, getChainBalances } from '@/lib/server/balancesCache'
-import { getServerClient } from '@/adapters/context/server'
+import { createServerContext, getServerClient } from '@/adapters/context/server'
 import sexyDaiAbi from '@/abis/sexyDaiAbi'
 import { readHolding } from './support/chain'
 import type { Recorded } from './support/recorded'
@@ -24,7 +24,7 @@ import { testAddresses, testWallets } from './support/wallets'
 
 const FILE = fileURLToPath(new URL('./fixtures/recorded.json', import.meta.url))
 /** Enough for every adapter; a slow public RPC on another chain would only hold up the recording. */
-const CHAINS: number[] = [mainnet.id, base.id, arbitrum.id, gnosis.id]
+const CHAINS: number[] = [mainnet.id, base.id, arbitrum.id, gnosis.id, monad.id]
 /** Pools kept per adapter on top of the ones a test wallet holds: enough for Explore, small enough for git. */
 const MAX_OTHER_POOLS = 25
 const SDAI = '0xaf204776c7245bF4147c2612BF6e5972Ee483701'
@@ -77,6 +77,14 @@ it('records the answers of the API routes', async () => {
     sexyDaiAssets[`${SDAI}:${shares}`.toLowerCase()] = String(assets)
   }
 
+  // Per-account positions (ADR 0009). Empty while no test wallet has one: see docs/agent/e2e.md.
+  const positions: Recorded['positions'] = {}
+  for (const { id, fetchPositions } of adapters) {
+    if (!fetchPositions) continue
+    positions[id] = (await fetchPositions(createServerContext(), testAddresses))
+      .map(({ balance, ...position }) => ({ ...position, balance: balance.toString() }))
+  }
+
   const beefyIds = new Set(recordedAdapters.beefy.opportunities.map(o => o.id))
   type BeefyItem = { id: string; poolId?: string }
   const boosts = (await fetchJson<BeefyItem[]>('https://api.beefy.finance/boosts')).filter(b => beefyIds.has(b.id))
@@ -97,6 +105,7 @@ it('records the answers of the API routes', async () => {
     adapters: recordedAdapters,
     balances,
     sexyDaiAssets,
+    positions,
     beefy: { vaults, boosts },
     rates: { EUR: await usd('EUR'), JPY: await usd('JPY'), BTC: btc },
     expected,

@@ -18,7 +18,8 @@ nightly run that opens issues with screenshots. It must run locally too, and cos
 2. **PRs use recorded data**, served in place of `/api/*` and outside hosts. Rejected: live data (PRs would go red when a
    protocol is down, and need the RPC key); made-up data (hides real shapes: 18 decimals, long names, empty pools).
 3. **Nightly uses live data and compares with a direct chain read**, not with stored numbers, which would go stale.
-4. **Unrelated public wallets**, contracts with a published address. Rejected: Neozaru's own (public repo and issues); random
+4. **Unrelated public wallets**, contracts with a published address, linked in `e2e/wallets.json`. A protocol held only by
+   personal accounts has no wallet; the gap is listed in `docs/agent/e2e.md`. Rejected: Neozaru's own (public repo and issues); random
    whales (may be a person, may leave any day).
 5. **No Claude in the scripted tests.** Exploration is started by hand, with a small model, few turns and the subscription
    token only. Rejected: every night (eats the quota that fixes need); an API key (billed per use).

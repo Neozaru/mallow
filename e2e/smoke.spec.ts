@@ -4,7 +4,7 @@ import {
 } from './support/app'
 import { expectPosition, expectTotals, isShown } from './support/expected'
 import { recorded, useRecordedData } from './support/recorded'
-import { testAddresses } from './support/wallets'
+import { layoutAddresses, testAddresses } from './support/wallets'
 
 // Runs on every PR, on recorded data: a failure here is a change of the code, never of the market or an RPC.
 const TIMEOUT = 15_000
@@ -27,19 +27,21 @@ test('Pro shows every position with the right amounts', async ({ page }) => {
   await watchAddresses(page, testAddresses)
   await page.goto('/pro')
   await waitUntilLoaded(page, TIMEOUT)
+  // This page loads every adapter: say in the PR which ones this test doesn't cover yet.
+  notRecorded.forEach(description => console.log(`::warning title=Smoke test::${description}`))
   await expect(async () => { // currency rates arrive after the positions
     const rows = await readRows(page)
     recorded.expected.filter(isShown).forEach(position => expectPosition(rows, position, allOpportunities, 0.01))
     expectTotals(rows, parseNumber(await page.getByTestId('total-balance').innerText()), parseNumber(await page.getByTestId('total-apy').innerText()))
   }).toPass({ timeout: TIMEOUT })
   await expectNoBrokenText(page)
-  await expectNoHorizontalScroll(page)
 })
 
-test('Pro: currency switch and spot toggle', async ({ page }) => {
-  await watchAddresses(page, testAddresses)
+test('Pro: fits the screen, currency switch and spot toggle', async ({ page }) => {
+  await watchAddresses(page, layoutAddresses)
   await page.goto('/pro')
   await waitUntilLoaded(page, TIMEOUT)
+  await expectNoHorizontalScroll(page)
   const total = page.getByTestId('total-balance')
   await expect(total).toHaveText(/^\$[\d,]+$/)
   const usd = parseNumber(await total.innerText())

@@ -38,13 +38,36 @@ export async function useOwnVisitorIp(page: Page) {
     route.continue({ headers: { ...route.request().headers(), 'x-forwarded-for': ip } }))
 }
 
-/** Exceptions of the app and server errors of its own API. Third-party hosts are not our bugs. */
+/** A protocol's source didn't answer: our routes say 502, or the page reads the source itself. Not a bug of the app. */
+const isDownSource = (url: URL, status: number) =>
+  (status === 502 && /^\/api\/(adapters|positions)\//.test(url.pathname)) || (url.hostname === 'api.beefy.finance' && status >= 400)
+
+/** Names of the sources that didn't answer this page. Filled while the page runs. */
+export function collectDownSources(page: Page): string[] {
+  const down: string[] = []
+  const add = (url: URL) => {
+    const name = url.hostname === 'localhost' ? url.pathname.split('/').pop()! : url.hostname
+    if (!down.includes(name)) down.push(name)
+  }
+  page.on('response', response => {
+    const url = new URL(response.url())
+    if (isDownSource(url, response.status())) add(url)
+  })
+  page.on('requestfailed', request => {
+    const url = new URL(request.url())
+    if (url.hostname === 'api.beefy.finance') add(url)
+  })
+  return down
+}
+
+/** Exceptions of the app and server errors of its own API, except a source that is down. */
 export function collectErrors(page: Page): string[] {
   const errors: string[] = []
   page.on('pageerror', error => errors.push(`exception: ${error.message}`))
   page.on('response', response => {
-    if (response.status() >= 500 && new URL(response.url()).hostname === 'localhost') {
-      errors.push(`${response.request().method()} ${new URL(response.url()).pathname}: HTTP ${response.status()}`)
+    const url = new URL(response.url())
+    if (response.status() >= 500 && url.hostname === 'localhost' && !isDownSource(url, response.status())) {
+      errors.push(`${response.request().method()} ${url.pathname}: HTTP ${response.status()}`)
     }
   })
   return errors

@@ -17,7 +17,15 @@ export type Holding = {
 }
 
 /** Public wallet used by the tests. Contracts and treasuries only, never someone's personal wallet. */
-export type TestWallet = { address: Address; label: string; source: string; holds: Holding[] }
+export type TestWallet = {
+  address: Address;
+  label: string;
+  source: string;
+  holds: Holding[];
+  /** Over a billion dollars: no real user's total is that long, so it stays out of the page width checks. */
+  skipLayout?: boolean;
+}
 
 export const testWallets = JSON.parse(readFileSync(new URL('../wallets.json', import.meta.url), 'utf8')) as TestWallet[]
 export const testAddresses = testWallets.map(w => w.address)
+export const layoutAddresses = testWallets.filter(w => !w.skipLayout).map(w => w.address)

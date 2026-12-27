@@ -33,7 +33,8 @@ visitor, or a page can stay on "Loading...".
   No secret and no network, so a failure is a real one.
 - **Nightly** (`e2e/nightly.spec.ts`; `e2e-nightly.yml`, 04:07 Paris): each wallet's amounts in Pro against a direct
   `balanceOf` read, plausible APYs, no `NaN`, no page wider than the screen. Each check that fails is tried again. An
-  adapter that is down skips the check: protocol-watch reports it.
+  source that is down (our route answers 502) skips the checks that need it, and every check of a page it keeps on
+  "Loading...": protocol-watch reports it.
 - **Exploration** (off by default): Claude (Haiku, at most 40 turns, 10 minutes) uses the app with a browser and
   nothing else. A script replays each bug it reports twice in fresh browsers (`e2e/replay.spec.ts`) and drops those
   that don't come back. Start it with `yarn e2e:explore`, or Actions → e2e-nightly → Run workflow with "explore"
@@ -53,8 +54,12 @@ skipped; closed as completed → new issue that links it.
 
 ## Test wallets
 
-`e2e/wallets.json`: public contracts (treasuries, vaults, pools) unrelated to mallow or its users, each with the source of
-its address. Together they hold a position of every adapter. **Never add a personal address.**
+`e2e/wallets.json`: public contracts (treasuries, vaults, pools) unrelated to mallow or its users, each with a link to
+the source of its address. **Never add a personal address.** They hold a position of every adapter but two, whose holders are
+personal accounts:
+
+- `metamask-money`: its pool is checked in Explore, not a position.
+- `aave-app`: only that its route answers. It has no pool in Explore (ADR 0009).
 
 To replace one that emptied, or cover a new adapter: open the position's token on the chain's explorer, "Holders" tab, and
 pick a holder with a public name tag, a contract if possible. Add it with its source, then record again.
@@ -62,5 +67,6 @@ pick a holder with a public name tag, a contract if possible. Add it with its so
 ## Recorded data
 
 `e2e/fixtures/recorded.json` is what the adapters, `/api/balances` and the outside APIs really answered. Record it again
-with `yarn e2e:record` (10 s, live) when an adapter's fields change or a wallet does, and commit it. The browser's
+with `yarn e2e:record` (10 s, live) when an adapter is added, its fields change or a
+wallet does, and commit it. The smoke job warns on the PR about an adapter that isn't recorded. The browser's
 clock is set to the recording date.
