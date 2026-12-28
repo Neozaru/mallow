@@ -48,10 +48,32 @@ visitor, or a page can stay on "Loading...".
 fixed until you add `agent:fix`. Dedupe is by the fingerprint `e2e-nightly:<key>`: open or closed as *not planned* →
 skipped; closed as completed → new issue that links it.
 
-- Screenshots are on the branch `e2e-screenshots`, never merged. To free the space, delete the branch: old issues lose
-  their images.
+- Screenshots are on the branch `e2e-screenshots`, never merged. To free the space, delete the branch: old issues and
+  PRs lose their images.
 - Everything found, skipped or over the limit is in the run summary; the report is a run artifact.
 - Kill switch: repo variable `AGENT_E2E_DISABLED` = `true`.
+
+## Before/after screenshots on PRs
+
+```bash
+yarn playwright install chromium   # once
+yarn e2e:shots                     # against origin/main; or: yarn e2e:shots <branch or commit>
+```
+
+It builds the base and your checkout, opens Dashboard, Pro, Explore, Swap and Settings of both on your checkout's
+recorded data, desktop and phone, and keeps only the pairs that differ, in `e2e-results/shots/changed/`. No network, no
+Claude. Colors closer than 2 % count as equal (anti-aliasing isn't the same on every render).
+
+**On GitHub** (`pr-ui-screenshots.yml`): on PRs from `agent/*` branches of this repo that change `src/`, `public/` or
+the app's config, one comment shows the pairs, updated on each push. Nothing differs: no comment. The job `shots` runs
+the PR's code with a read-only token and no secret; `publish` runs only the script of `main`
+(`ui-shots-comment.sh`), which takes small PNG files with a plain name, pushes them to `e2e-screenshots` and comments.
+It uses `GITHUB_TOKEN`, not the App.
+
+**Add a shot** for what only shows after a click (a dialog, a warning): one line in `shots` in `e2e/shots.spec.ts`, with
+`open` to get there. On the base, which may not have it, the page is photographed as it is.
+
+On a phone, the bottom bar is drawn where the first screen ends and hides what is under it.
 
 ## Test wallets
 
