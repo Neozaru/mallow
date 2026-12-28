@@ -27,7 +27,7 @@ shoot() { # <app directory> <before|after>
   ( cd "$1" && exec node node_modules/next/dist/bin/next start -p "$port" ) > "$tmp/server.log" 2>&1 &
   server=$!
   for _ in $(seq 60); do
-    if ! kill -0 "$server" 2> /dev/null || curl -fs -o /dev/null "http://localhost:$port/settings"; then break; fi
+    if ! kill -0 "$server" 2> /dev/null || curl -fs -o /dev/null "http://localhost:$port/dashboard"; then break; fi
     sleep 1
   done
   kill -0 "$server" 2> /dev/null || { cat "$tmp/server.log" >&2; echo "ui-shots.sh: the $2 server did not start" >&2; exit 1; }

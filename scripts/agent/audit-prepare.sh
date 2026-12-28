@@ -47,7 +47,7 @@ known="$(jq -r --arg owner "$OWNER" 'select(.author == $owner or .author == "mal
   | select(.state == "open" or .state_reason == "not_planned") | "- \(.title)"' "$ctx/issues.jsonl")"
 
 if [ "$SCOPE" = full ]; then
-  scope_text="Read all the app code: the files listed in \`$ctx/audit-files.txt\`. Start with what turns raw balances into the amounts, totals and APYs on \`/pro\`."
+  scope_text="Read all the app code: the files listed in \`$ctx/audit-files.txt\`. Start with what turns raw balances into the amounts, totals and APYs on \`/dashboard\`."
 else
   scope_text="Read the app code that changed since the last audit: the diff is \`$ctx/audit.diff\`, the files are listed in \`$ctx/audit-files.txt\`. Follow the changed code into its callers: the bug must come from this change or be reached through it."
 fi

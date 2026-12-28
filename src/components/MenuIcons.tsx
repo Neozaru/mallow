@@ -47,10 +47,3 @@ export const SwapIcon = ({ size = 24, color = "currentColor" }: { size?: number;
       l11.7-12c1.6-1.6,1.6-4.2,0-5.8s-4.1-1.6-5.7-0.1L1.2,33.7C0.4,34.4,0,35.4,0,36.5s0.4,2.1,1.2,2.8l18.6,18.6
       c0.8,0.8,1.8,1.2,2.8,1.2c1,0,2.1-0.4,2.8-1.2c1.6-1.6,1.6-3.9,0-5.4L13.7,41z"/>
   </svg>)
-
-export const ProIcon = ({ size = 24, color = "currentColor" }: { size?: number; color?: string }) => (
-  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width={size} height={size} fill={color}>
-    <rect width="24" height="24" fill="none" />
-    <path d="M3 13h8V3H3v10zm2-8h4v6H5V5zM3 21h8v-6H3v6zm2-4h4v2H5v-2zM13 21h8v-10h-8v10zm2-8h4v6h-4v-6zM13 3v6h8V3h-8zm6 4h-4V5h4v2z" />
-  </svg>
-)

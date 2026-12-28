@@ -81,7 +81,7 @@ test.afterEach(async ({ page }, testInfo) => {
 })
 
 for (const wallet of testWallets) {
-  test(`Pro: ${wallet.label}, amounts match the chain`, async ({ page }) => {
+  test(`Portfolio: ${wallet.label}, amounts match the chain`, async ({ page }) => {
     const sources = await fetchOpportunities(page, wallet.holds.map(h => h.adapter))
     // Also when only the chain of the position failed.
     const missing = wallet.holds.filter(({ adapter, chainId }) =>
@@ -97,7 +97,7 @@ for (const wallet of testWallets) {
     }
 
     await watchAddresses(page, [wallet.address])
-    await page.goto('/pro')
+    await page.goto('/dashboard')
     await waitUntilLoadedOrSkip(page)
     // The page reads Beefy's API itself too: that one is named by its host.
     const down = wallet.holds.map(h => h.adapter as string)
@@ -119,9 +119,9 @@ for (const wallet of testWallets) {
   })
 }
 
-test('Pro with several wallets: loads, fits the screen, plausible APYs', async ({ page }) => {
+test('Portfolio with several wallets: loads, fits the screen, plausible APYs', async ({ page }) => {
   await watchAddresses(page, layoutAddresses)
-  await page.goto('/pro')
+  await page.goto('/dashboard')
   await waitUntilLoadedOrSkip(page)
   const rows = await readRows(page)
   const implausible = rows.filter(row => row.apy < 0 || row.apy > MAX_APY_PERCENT).map(row => row.text)

@@ -1,7 +1,7 @@
 import { copyFileSync, existsSync, mkdirSync, writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { expect, test, type Page } from '@playwright/test'
-import { watchAddresses } from './support/app'
+import { installWallet, watchAddresses } from './support/app'
 import { useRecordedData } from './support/recorded'
 import { layoutAddresses, testAddresses } from './support/wallets'
 
@@ -16,6 +16,8 @@ type Shot = {
   name: string; // lowercase letters, digits and dashes: it becomes a file name
   path: string;
   addresses?: string[];
+  wallet?: string; // a browser wallet, already connected
+  down?: string; // URL of a source that answers with an error
   table?: boolean; // wait for its rows
   open?: (page: Page) => Promise<void>; // for what only shows after a click: a dialog, a warning
 }
@@ -23,10 +25,23 @@ type Shot = {
 // A change that shows only in a dialog or a warning needs its own line here, with `open`.
 const shots: Shot[] = [
   { name: 'dashboard', path: `/dashboard/${testAddresses[0]}`, table: true },
-  { name: 'pro', path: '/pro', addresses: layoutAddresses, table: true },
+  { name: 'portfolio', path: '/dashboard', addresses: layoutAddresses, table: true },
+  { name: 'partial-total', path: '/dashboard', addresses: layoutAddresses, down: 'https://api.beefy.finance/**', table: true },
+  { name: 'first-visit', path: '/dashboard' },
+  {
+    name: 'add-dialog', path: '/dashboard', addresses: layoutAddresses, table: true,
+    open: page => page.getByRole('button', { name: '+ Add' }).click(),
+  },
+  {
+    name: 'sources-dialog', path: '/dashboard', addresses: layoutAddresses, table: true,
+    open: page => page.getByRole('button', { name: /^Sources/ }).click(),
+  },
+  {
+    name: 'sources-dialog-connected', path: '/dashboard', addresses: layoutAddresses, wallet: layoutAddresses[0], table: true,
+    open: page => page.getByRole('button', { name: /^Sources/ }).click(),
+  },
   { name: 'explore', path: '/explore', table: true },
   { name: 'swap', path: '/swap' },
-  { name: 'settings', path: '/settings', addresses: layoutAddresses },
 ]
 
 /** The page once it stops moving (late data, images, chart animations): two identical screenshots in a row. */
@@ -55,10 +70,12 @@ function looksTheSame(image: Buffer, file: string) {
   }
 }
 
-for (const { name, path, addresses, table, open } of shots) {
+for (const { name, path, addresses, wallet, down, table, open } of shots) {
   test(name, async ({ page }, testInfo) => {
     await useRecordedData(page)
+    if (down) await page.route(down, route => route.fulfill({ status: 502, json: { error: 'down' } }))
     if (addresses) await watchAddresses(page, addresses)
+    if (wallet) await installWallet(page, wallet, { connected: true })
     await page.goto(path)
     const skip = (error: Error) => console.log(`${name}: ${error.message.split('\n')[0]}`)
     await page.waitForLoadState('networkidle', { timeout: TIMEOUT }).catch(skip)

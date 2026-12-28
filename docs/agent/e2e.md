@@ -31,7 +31,7 @@ visitor, or a page can stay on "Loading...".
 - **Smoke** (`e2e/smoke.spec.ts`; every PR, job `smoke (browser)`): each page loads on desktop and phone, amounts,
   totals and APYs are those computed from recorded data, sorting, filters, currencies, API routes refuse bad input.
   No secret and no network, so a failure is a real one.
-- **Nightly** (`e2e/nightly.spec.ts`; `e2e-nightly.yml`, 04:07 Paris): each wallet's amounts in Pro against a direct
+- **Nightly** (`e2e/nightly.spec.ts`; `e2e-nightly.yml`, 04:07 Paris): each wallet's amounts in the portfolio against a direct
   `balanceOf` read, plausible APYs, no `NaN`, no page wider than the screen. Each check that fails is tried again. A
   source that is down (our route answers 502, or nothing within 90 s) skips the checks that need it, and every check of a
   page it keeps on "Loading...": protocol-watch reports it. A position `/api/balances` could not read (`failure`, RPC
@@ -60,7 +60,7 @@ yarn playwright install chromium   # once
 yarn e2e:shots                     # against origin/main; or: yarn e2e:shots <branch or commit>
 ```
 
-It builds the base and your checkout, opens Dashboard, Pro, Explore, Swap and Settings of both on your checkout's
+It builds the base and your checkout, opens the pages listed in `e2e/shots.spec.ts` of both on your checkout's
 recorded data, desktop and phone, and keeps only the pairs that differ, in `e2e-results/shots/changed/`. No network, no
 Claude. Colors closer than 2 % count as equal (anti-aliasing isn't the same on every render).
 

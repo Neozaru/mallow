@@ -1,7 +1,7 @@
 "use client";
 
 import { pick, sumBy } from 'lodash'
-import React, { useCallback, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import styled from 'styled-components';
 import { createColumnHelper, getCoreRowModel, getExpandedRowModel, getGroupedRowModel, getSortedRowModel, GroupingState, Row, SortingState, useReactTable } from '@tanstack/react-table';
 import PlatformDisplay from './PlatformDisplay';
@@ -25,6 +25,12 @@ type AllBalancesProps = {
   displayAccounts?: boolean;
   enableExchanges?: boolean;
   enableSwapLinks?: boolean;
+  /** Small label of the header, above the total: what is shown. */
+  title?: React.ReactNode;
+  /** Buttons shown between the header (and its warning) and the positions, also while loading. */
+  actions?: React.ReactNode;
+  /** Called once the positions are on screen. */
+  onLoaded?: (isLoaded: true) => void;
 };
 
 const formatUsdBalance = (balance: number, minimumFractionDigits = 0, maximumFractionDigits = 0)  => {
@@ -36,8 +42,7 @@ const formatUsdBalance = (balance: number, minimumFractionDigits = 0, maximumFra
 
 const ComponentHeader = styled.div`
   display: flex;
-  flex-direction: row;
-  justify-content: space-between;
+  flex-direction: column;
   padding: 10px 10px;
   border-radius: 12px;
   box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
@@ -52,7 +57,8 @@ const Summary = styled.div`
   color: #fff;
 `;
 
-const Total = styled.div`
+const Total = styled.div<{ $isPartial: boolean }>`
+  color: ${({ $isPartial }) => $isPartial ? '#d98e04' : 'inherit'};
   font-size: 3rem;
   font-weight: bold;
   margin-bottom: 0px;
@@ -106,11 +112,6 @@ const FailedSources = styled.div`
   border: 1px solid #d98e04;
   border-radius: 8px;
   color: #d98e04;
-`;
-
-const PartialTotal = styled.div`
-  color: #d98e04;
-  font-weight: 600;
 `;
 
 const availableCurrencies =['USD', 'EUR', 'BTC']
@@ -214,7 +215,10 @@ const AllBalances: React.FC<AllBalancesProps> = ({
   accountAddresses,
   manualPositions = emptyArray,
   displayAccounts = false,
-  enableExchanges = false
+  enableExchanges = false,
+  title,
+  actions,
+  onLoaded
 }) => {
   const { data: allBalances, isLoading, failedSources } = useAllBalances({
     accountAddresses,
@@ -225,6 +229,10 @@ const AllBalances: React.FC<AllBalancesProps> = ({
   const smallBalancesHideAmount = 1
   const hideZeroApy = false
   const [countSpot, setCountSpot] = useState(true)
+
+  useEffect(() => {
+    if (!isLoading) onLoaded?.(true)
+  }, [isLoading, onLoaded])
 
   const [currency, setCurrency] = useState(availableCurrencies[0])
 
@@ -318,39 +326,44 @@ const AllBalances: React.FC<AllBalancesProps> = ({
 
   const isPartial = failedSources.length > 0
 
-  return isLoading ? <LoadingSpinner/>
-    : <>
-        {isPartial && <FailedSources role='alert' data-testid='failed-sources'>
-          ⚠️ Could not load: {failedSources.join(', ')}. Positions may be missing, so the total, APY and earnings are incomplete.
-        </FailedSources>}
-        <ComponentHeader>
-          <Summary>
-            <TotalWithAPY>
-              {isPartial && <PartialTotal>Partial total</PartialTotal>}
-              <Total data-testid='total-balance' onClick={toggleCurrency}>{formatDashboardBalance(balancesSum)}</Total>
-              <APY data-testid='total-apy'>{(hasEnoughBalance ? averageAPY*100 : 0).toFixed(2)}% APY</APY>
-            </TotalWithAPY>
-            {hasEnoughBalance && <Details>
-              <Earnings>
-                <span>Year {formatDashboardBalance(earnings.year)}</span>
-                <span>Month {formatDashboardBalance(earnings.month)}</span>
-                <span>Day {formatDashboardBalance(earnings.day)}</span>
-              </Earnings>
-            </Details>}
-          </Summary>
-        </ComponentHeader>
-        <div className='flex flex-row items-center justify-between px-2 pb-2'>
-          <ToggleButton label='Include spot positions' enabled={countSpot} setEnabled={setCountSpot} />
+  // While loading, the header already has its place and size, with no number in it.
+  const amount = (balanceUsd: number) => isLoading ? '…' : formatDashboardBalance(balanceUsd)
+
+  return <>
+    <ComponentHeader data-testid='header'>
+      {title && <h1 className='flex flex-wrap items-center gap-2 text-sm text-grayTxt'>{title}</h1>}
+      <Summary>
+        <TotalWithAPY>
+          <Total data-testid={isLoading ? undefined : 'total-balance'} $isPartial={isPartial} onClick={toggleCurrency}>{amount(balancesSum)}</Total>
+          <APY data-testid={isLoading ? undefined : 'total-apy'}>{isLoading ? '…' : (hasEnoughBalance ? averageAPY*100 : 0).toFixed(2)}% APY</APY>
+        </TotalWithAPY>
+        {(isLoading || hasEnoughBalance) && <Details className={isLoading ? 'invisible' : undefined}>
+          <Earnings>
+            <span>Year {amount(earnings.year)}</span>
+            <span>Month {amount(earnings.month)}</span>
+            <span>Day {amount(earnings.day)}</span>
+          </Earnings>
+        </Details>}
+      </Summary>
+    </ComponentHeader>
+    {isPartial && <FailedSources role='alert' data-testid='failed-sources'>
+      ⚠️ Partial total. Could not load: {failedSources.join(', ')}. Positions may be missing, so the total, APY and earnings are incomplete.
+    </FailedSources>}
+    {actions && <div className='pt-3'>{actions}</div>}
+    {isLoading ? <LoadingSpinner/> : <>
+      <div className='flex flex-row items-center justify-between px-2 pb-2'>
+        <ToggleButton label='Include spot positions' enabled={countSpot} setEnabled={setCountSpot} />
+      </div>
+      {hasEnoughBalance ? <div>
+          <MallowTable table={table}/>
+          <CurrencyExposureChart positions={allBalancesFiltered}/>
         </div>
-        {hasEnoughBalance ? <div>
-            <MallowTable table={table}/>
-            <CurrencyExposureChart positions={allBalancesFiltered}/>
-          </div>
-        : <NothingToShowWrapper>
-            <NothingToShow>Nothing to show 🤷</NothingToShow>
-            <div>Supported platforms are Aave, Morpho, Beefy and DSR (more to come soon).</div>
-          </NothingToShowWrapper>}
-      </>
+      : <NothingToShowWrapper>
+          <NothingToShow>Nothing to show 🤷</NothingToShow>
+          <div>Supported platforms are Aave, Morpho, Beefy and DSR (more to come soon).</div>
+        </NothingToShowWrapper>}
+    </>}
+  </>
 }
 
 export default AllBalances

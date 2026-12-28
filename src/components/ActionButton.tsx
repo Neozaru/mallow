@@ -5,8 +5,12 @@ export type ActionButtonProps = {
   disabled?: boolean;
   variant?: 'primary' | 'secondary';
   text: string;
+  icon?: React.ReactNode;
   callback?: (...args: unknown[]) => unknown;
 }
+
+/** For what matters less than the buttons beside it. */
+export const linkStyle = 'text-sm text-grayTxt underline cursor-pointer'
 
 const buttonStyle = tv({
   base: 'w-full p-2.5 text-base font-medium rounded transition-colors duration-300 ease-in-out cursor-pointer relative',
@@ -20,7 +24,9 @@ const buttonStyle = tv({
 
 const ActionButton = (props: ActionButtonProps) => {
   return (<button className={buttonStyle({ variant: props.variant || 'primary' })} disabled={props.disabled} onClick={props.callback}>
-    {props.text}
+    {props.icon
+      ? <span className='flex items-center justify-center gap-2'><span aria-hidden className='flex-none'>{props.icon}</span>{props.text}</span>
+      : props.text}
   </button>)
 }
 

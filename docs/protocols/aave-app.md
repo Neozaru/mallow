@@ -6,6 +6,6 @@
   - Balance: `getUserBalance(account)`, in USD with 27 decimals, interest included.
   - APY: `getUserSubVault(account).perSecondRate` (per second, 1e27 = 0 %) compounded over 31 536 000 s. One rate per account.
 - **Explore**: no row. No public rate tells what a new depositor would get.
-- **Separate address**: the balance appears once the smart account's address is in Settings (or watched on the Dashboard), not the main wallet's. mallow doesn't derive it.
+- **Separate address**: the balance appears once the smart account's address is in the portfolio (or checked on the Dashboard), not the main wallet's. mallow doesn't derive it.
 - **Risk**: medium (2). The rate can be changed, down to 0 %; the vault is cross-chain (bridging delays or failures can delay withdrawals); governed by the Aave DAO ([disclosures](https://aave.com/legal/app/disclosures), [architecture](https://aave.com/docs/vaults/stable-vaults/architecture)).
 - **Known limits**: the live contract test reads the vault and its active rates but no position (no real account address in the repo). Rate boosts paid outside the vault, if any, are not counted. Pending withdrawals (IOU tokens) are not shown.

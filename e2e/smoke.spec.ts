@@ -1,6 +1,8 @@
-import { expect, test } from '@playwright/test'
+import { readFileSync } from 'node:fs'
+import { expect, test, type Page } from '@playwright/test'
 import {
-  collectErrors, expectNoBrokenText, expectNoHorizontalScroll, parseNumber, readRows, waitUntilLoaded, watchAddresses,
+  collectErrors, expectNoBrokenText, expectNoHorizontalScroll, installWallet, parseNumber, readRows, readSettings, waitUntilLoaded,
+  watchAddresses,
 } from './support/app'
 import { expectPosition, expectTotals, isShown } from './support/expected'
 import { recorded, useRecordedData } from './support/recorded'
@@ -23,9 +25,59 @@ test.afterEach(async ({}, testInfo) => {
   expect(errors, 'errors in the app').toEqual([])
 })
 
-test('Pro shows every position with the right amounts', async ({ page }) => {
+const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
+const header = (page: Page) => page.getByTestId('header')
+// The label inside the header.
+const portfolioTitle = (page: Page) => header(page).getByRole('heading', { name: 'My portfolio' })
+const dialog = (page: Page) => page.getByRole('dialog')
+// Exact: Next's hidden route announcer can repeat the title, badge included.
+const notSaved = (page: Page) => header(page).getByText('not saved', { exact: true })
+
+/** From top to bottom: the header, the warning if any, the buttons, the positions. The header starts the page. */
+async function expectLayout(page: Page, firstButton: string) {
+  const parts = [header(page), ...await page.getByTestId('failed-sources').all(), button(page, firstButton), page.getByTestId('table-row').first()]
+  const boxes = await Promise.all(parts.map(async part => (await part.boundingBox())!))
+  expect(boxes[0].y, 'the header is at the top of the page').toBeLessThanOrEqual(1)
+  boxes.slice(1).forEach((box, i) => expect(box.y).toBeGreaterThanOrEqual(boxes[i].y + boxes[i].height))
+}
+
+async function expectPositionsOf(page: Page, account: string) {
+  await expect(async () => { // currency rates arrive after the positions
+    const rows = await readRows(page)
+    recorded.expected
+      .filter(position => position.account === account && isShown(position))
+      .forEach(position => expectPosition(rows, position, allOpportunities, 0.01))
+  }).toPass({ timeout: TIMEOUT })
+}
+
+/** Binance answers with one spot balance. */
+async function mockBinance(page: Page, usdc: string) {
+  await page.route('**/api/exchanges/binance/**', route => route.fulfill({
+    json: route.request().url().includes('config/getall') ? [{ coin: 'USDC', free: usdc, locked: '0' }] : { rows: [] },
+  }))
+}
+
+/** "Watch another address" leads to an address field, ready to type in. */
+async function watchAnother(page: Page, label: string) {
+  await button(page, 'Watch another address').click()
+  await expect(page).toHaveURL(/\/dashboard\?check$/)
+  await expect(page.getByLabel(label)).toBeFocused({ timeout: TIMEOUT })
+  await expect(page.getByLabel(label)).toBeInViewport()
+}
+
+async function addBinance(page: Page, key: string, secret: string) {
+  await button(page, '+ Add').click()
+  await button(page, 'Exchange').click()
+  await button(page, 'Binance').click()
+  await page.getByLabel('Binance API Key').fill(key)
+  await page.getByLabel('Binance API Secret').fill(secret)
+  await button(page, 'Save').click()
+  await expect(dialog(page)).toHaveCount(0)
+}
+
+test('Portfolio shows every position with the right amounts', async ({ page }) => {
   await watchAddresses(page, testAddresses)
-  await page.goto('/pro')
+  await page.goto('/dashboard')
   await waitUntilLoaded(page, TIMEOUT)
   // This page loads every adapter: say in the PR which ones this test doesn't cover yet.
   notRecorded.forEach(description => console.log(`::warning title=Smoke test::${description}`))
@@ -43,13 +95,24 @@ for (const source of [
   { name: 'Beefy', adapter: 'beefy', url: 'https://api.beefy.finance/**' },
   { name: 'sDAI', adapter: 'sdai-gnosis', url: '**/api/adapters/sdai-gnosis' },
 ]) {
-  test(`Pro shows the other positions and warns when ${source.name} is down`, async ({ page }) => {
-    await page.route(source.url, route => route.fulfill({ status: 502, json: { error: 'down' } }))
+  test(`Portfolio shows the other positions and warns when ${source.name} is down`, async ({ page }) => {
     await watchAddresses(page, layoutAddresses)
-    await page.goto('/pro')
+    await page.goto('/dashboard')
+    await waitUntilLoaded(page, TIMEOUT)
+    await expectLayout(page, '+ Add')
+    const headerBox = await header(page).boundingBox()
+    const totalColor = () => page.getByTestId('total-balance').evaluate(total => getComputedStyle(total).color)
+    const completeColor = await totalColor()
+
+    await page.route(source.url, route => route.fulfill({ status: 502, json: { error: 'down' } }))
+    await page.reload()
     await waitUntilLoaded(page, TIMEOUT)
     await expect(page.getByTestId('failed-sources')).toContainText(source.name)
-    await expect(page.getByText('Partial total')).toBeVisible()
+    await expect(page.getByTestId('failed-sources')).toContainText('Partial total')
+    await expect(page.getByText('Partial total')).toHaveCount(1)
+    await expectLayout(page, '+ Add')
+    expect(await header(page).boundingBox(), 'a partial total must not move or resize the header').toEqual(headerBox)
+    expect(await totalColor()).not.toBe(completeColor)
     await expect(async () => {
       const rows = await readRows(page)
       recorded.expected.filter(p => isShown(p) && p.adapter !== source.adapter && layoutAddresses.includes(p.account as typeof layoutAddresses[number]))
@@ -60,7 +123,7 @@ for (const source of [
   })
 }
 
-test('Pro warns when an exchange refuses the request', async ({ page }) => {
+test('Portfolio warns when an exchange refuses the request', async ({ page }) => {
   await page.route('**/api/exchanges/binance/**', route => route.fulfill({ status: 401, json: {} }))
   await watchAddresses(page, [])
   await page.addInitScript(() => {
@@ -68,13 +131,13 @@ test('Pro warns when an exchange refuses the request', async ({ page }) => {
     Object.assign(settings.apiKeys, { binanceApiKey: 'test', binanceApiSecret: 'test' })
     localStorage.setItem('settings', JSON.stringify(settings))
   })
-  await page.goto('/pro')
+  await page.goto('/dashboard')
   await expect(page.getByTestId('failed-sources')).toContainText('Binance', { timeout: TIMEOUT })
 })
 
-test('Pro: fits the screen, currency switch and spot toggle', async ({ page }) => {
+test('Portfolio: fits the screen, currency switch and spot toggle', async ({ page }) => {
   await watchAddresses(page, layoutAddresses)
-  await page.goto('/pro')
+  await page.goto('/dashboard')
   await waitUntilLoaded(page, TIMEOUT)
   await expectNoHorizontalScroll(page)
   const total = page.getByTestId('total-balance')
@@ -93,36 +156,298 @@ test('Pro: fits the screen, currency switch and spot toggle', async ({ page }) =
   await expect(page.getByTestId('table-row')).toHaveCount(before.filter(row => !row.pool.startsWith('Spot ')).length)
 })
 
-test('Pro with nothing to track points to Settings', async ({ page }) => {
-  await page.goto('/pro')
-  await expect(page.getByText('Nothing tracked yet')).toBeVisible()
+test('First visit: check an address, save it, reload', async ({ page }) => {
+  await page.goto('/dashboard')
+  await expect(page.getByText('Welcome to Mallow')).toBeVisible()
+  await expect(button(page, 'Connect wallet')).toBeVisible()
+  await expect(button(page, 'Add an exchange or a manual position')).toHaveCount(0)
+  await expectNoHorizontalScroll(page)
+  await page.getByLabel('Check any address').fill('0x123')
+  await button(page, 'Check').click()
+  await expect(page.getByText('Not a wallet address.')).toBeVisible()
+
+  await page.getByLabel('Check any address').fill(testAddresses[0])
+  await button(page, 'Check').click()
+  await expect(page).toHaveURL(new RegExp(`/dashboard/${testAddresses[0]}$`))
+  await expect(notSaved(page)).toBeVisible()
+  await waitUntilLoaded(page, TIMEOUT)
+  await expectLayout(page, 'Save to my portfolio')
+  expect(await readSettings(page), 'checking must not save').toBeNull()
+  await watchAnother(page, 'Check any address')
+
+  await page.getByLabel('Check any address').fill(testAddresses[0])
+  await button(page, 'Check').click()
+  await button(page, 'Save to my portfolio').click()
+  await expect(page).toHaveURL(/\/dashboard$/)
+  await page.reload()
+  await expect(portfolioTitle(page)).toBeVisible()
+  await expect(button(page, 'Sources (1)')).toBeVisible()
+  await waitUntilLoaded(page, TIMEOUT)
+  await expectPositionsOf(page, testAddresses[0])
   await expectNoBrokenText(page)
+  await expectNoHorizontalScroll(page)
 })
 
-test('Settings: an address added by hand shows up on Pro', async ({ page }) => {
-  await page.goto('/settings')
-  await page.getByLabel('On-chain accounts').fill(testAddresses[0])
-  await page.getByRole('button', { name: 'Save Settings' }).click()
-  await expect(page).toHaveURL(/\/pro$/)
+test('Checking an address does not change the saved portfolio', async ({ page }) => {
+  await watchAddresses(page, [testAddresses[0]])
+  await page.goto('/dashboard')
+  await expect(portfolioTitle(page)).toBeVisible()
+  const saved = await readSettings(page)
+
+  await page.getByLabel('Check another address without saving it').fill(testAddresses[1])
+  await button(page, 'Check').click()
+  await expect(page).toHaveURL(new RegExp(`/dashboard/${testAddresses[1]}$`))
+  await expect(notSaved(page)).toBeVisible()
+  await expect(button(page, 'Save to my portfolio')).toBeVisible()
+  await watchAnother(page, 'Check another address without saving it')
+  await expect(portfolioTitle(page)).toBeVisible()
+  expect(await readSettings(page)).toEqual(saved)
+
+  // Opened by its link, the portfolio's positions aren't read yet: they must not push the field off the screen.
+  await page.goto(`/dashboard/${testAddresses[1]}`)
+  await watchAnother(page, 'Check another address without saving it')
   await waitUntilLoaded(page, TIMEOUT)
-  await expect(page.getByText('Watching 1 addresses')).toBeVisible()
+  await expect(page.getByLabel('Check another address without saving it')).toBeInViewport()
+
+  // A saved wallet has a way back instead of the Save button.
+  await page.goto(`/dashboard/${testAddresses[0]}`)
+  await expect(page.getByRole('link', { name: 'My portfolio' })).toBeVisible()
+  await expect(button(page, 'Save to my portfolio')).toHaveCount(0)
+  await expect(notSaved(page)).toHaveCount(0)
+})
+
+test('Add and remove a wallet', async ({ page }) => {
+  await watchAddresses(page, [testAddresses[0]])
+  await page.goto('/dashboard')
+  await button(page, '+ Add').click()
+  await button(page, 'Wallet').click()
+  await dialog(page).getByLabel('Wallet address').fill(testAddresses[1])
+  await button(page, 'Add').click()
+  await expect(dialog(page)).toHaveCount(0)
+  await waitUntilLoaded(page, TIMEOUT)
+  await expectPositionsOf(page, testAddresses[1])
+
+  await button(page, 'Sources (2)').click()
+  await expect(dialog(page)).toContainText('Saved only in this browser')
+  await expectNoHorizontalScroll(page)
+  await button(page, `Remove wallet ${testAddresses[1]}`).click()
+  await expect(dialog(page).getByTestId('source')).toHaveCount(1)
+  expect((await readSettings(page)).onChainAccounts).toEqual([{ address: testAddresses[0], chainType: 'evm' }])
+  // Removing the last source leads back to the first visit, where Import still is.
+  await button(page, `Remove wallet ${testAddresses[0]}`).click()
+  await expect(page.getByText('Welcome to Mallow')).toBeVisible()
+  await expect(dialog(page).getByText('Import')).toBeVisible()
+})
+
+const pickTestWallet = (page: Page) => page.getByTestId('rk-wallet-option-test.wallet').click()
+
+const DESKTOP_ONLY = 'the wallet list of a phone has no injected wallets'
+
+test('A connected wallet is shown, and saved only on demand', async ({ page, isMobile }) => {
+  test.skip(isMobile, DESKTOP_ONLY)
+  await installWallet(page, testAddresses[0])
+  await page.goto('/dashboard')
+  await button(page, 'Connect wallet').click()
+  await pickTestWallet(page)
+  await expect(notSaved(page)).toBeVisible()
+  expect(await readSettings(page)).toBeNull()
+
+  // With nothing saved, the connected wallet takes the place of the first visit: the field comes with it.
+  await page.goto(`/dashboard/${testAddresses[1]}`)
+  await watchAnother(page, 'Check another address without saving it')
+  await expect(button(page, 'Disconnect')).toBeVisible()
+
+  await button(page, 'Disconnect').click()
+  await expect(page.getByText('Welcome to Mallow')).toBeVisible()
+
+  await button(page, 'Connect wallet').click()
+  await pickTestWallet(page)
+  await button(page, 'Save to my portfolio').click()
+  await expect(portfolioTitle(page)).toBeVisible()
+  await expect(button(page, 'Sources (1)')).toBeVisible()
+})
+
+test('Add a wallet by connecting it', async ({ page, isMobile }) => {
+  test.skip(isMobile, DESKTOP_ONLY)
+  await installWallet(page, testAddresses[1])
+  await watchAddresses(page, [testAddresses[0]])
+  await page.goto('/dashboard')
+  await button(page, '+ Add').click()
+  await button(page, 'Wallet').click()
+  await button(page, 'Connect wallet').click()
+  await pickTestWallet(page)
+  await expect(button(page, 'Sources (2)')).toBeVisible()
+  await expect(dialog(page)).toHaveCount(0)
+})
+
+test('Add, replace and remove an exchange', async ({ page }) => {
+  await mockBinance(page, '1234')
+  await watchAddresses(page, [testAddresses[0]])
+  await page.goto('/dashboard')
+  await addBinance(page, 'first-key', 'first-secret')
+  // The exchange alone, so that the total is its balance.
+  await button(page, 'Sources (2)').click()
+  await button(page, `Remove wallet ${testAddresses[0]}`).click()
+  await button(page, 'Close').click()
+  await expect(page.getByTestId('total-balance')).toHaveText('$1,234', { timeout: TIMEOUT })
+
+  await button(page, '+ Add').click()
+  await button(page, 'Exchange').click()
+  await expect(button(page, 'Binance · Already added')).toBeDisabled()
+  await button(page, 'Close').click()
+
+  // New keys: what was read with the old ones is read again.
+  await mockBinance(page, '4321')
+  await button(page, 'Sources (1)').click()
+  await button(page, 'Replace Binance keys').click()
+  await expect(page.getByLabel('Binance API Key')).toHaveValue('')
+  await page.getByLabel('Binance API Key').fill('second-key')
+  await page.getByLabel('Binance API Secret').fill('second-secret')
+  await button(page, 'Save').click()
+  await expect(page.getByTestId('total-balance')).toHaveText('$4,321', { timeout: TIMEOUT })
+  expect((await readSettings(page)).apiKeys).toMatchObject({ binanceApiKey: 'second-key', binanceApiSecret: 'second-secret' })
+
+  // A wallet keeps the portfolio on screen: the removed exchange must leave it.
+  await button(page, '+ Add').click()
+  await button(page, 'Wallet').click()
+  await dialog(page).getByLabel('Wallet address').fill(testAddresses[0])
+  await button(page, 'Add').click()
+  await waitUntilLoaded(page, TIMEOUT)
+  await expect(page.getByTestId('table-row').filter({ hasText: 'Binance' })).toHaveCount(1)
+  await button(page, 'Sources (2)').click()
+  await button(page, 'Remove Binance').click()
+  await button(page, 'Close').click()
+  await expect(button(page, 'Sources (1)')).toBeVisible()
+  await expect(page.getByTestId('table-row').filter({ hasText: 'Binance' })).toHaveCount(0)
+  expect((await readSettings(page)).apiKeys).toMatchObject({ binanceApiKey: '', binanceApiSecret: '' })
+})
+
+test('A connected wallet can be disconnected from a portfolio', async ({ page }) => {
+  await installWallet(page, testAddresses[1], { connected: true }) // connected, but not saved
+  await watchAddresses(page, [testAddresses[0]])
+  await page.goto('/dashboard')
+  await button(page, 'Sources (1)').click()
+  await expect(dialog(page)).toContainText('Connected wallet')
+  await expectNoHorizontalScroll(page)
+  const saved = await readSettings(page)
+  await button(page, 'Disconnect').click()
+  await expect(dialog(page)).not.toContainText('Connected wallet')
+  await expect(dialog(page).getByTestId('source')).toHaveCount(1)
+  expect(await readSettings(page)).toEqual(saved)
+})
+
+test('Add and remove a manual position with a decimal amount', async ({ page }) => {
+  await watchAddresses(page, [testAddresses[0]])
+  await page.goto('/dashboard')
+  await button(page, '+ Add').click()
+  await button(page, 'Manual position').click()
+  await page.getByLabel('Name').fill('RealT')
+  await page.getByLabel('Value (USD)').fill('15630.75')
+  await page.getByLabel('APY').fill('0.0925')
+  await expect(dialog(page)).toContainText('9.25 % APY')
+  await button(page, 'Save').click()
+  await expect(dialog(page)).toHaveCount(0)
+  // The position alone, so that the total and the APY are its own.
+  await button(page, 'Sources (2)').click()
+  await button(page, `Remove wallet ${testAddresses[0]}`).click()
+  await button(page, 'Close').click()
+
+  await expect(page.getByTestId('total-balance')).toHaveText('$15,631', { timeout: TIMEOUT })
+  await expect(page.getByTestId('total-apy')).toHaveText('9.25% APY')
+  await page.reload()
+  await expect(page.getByTestId('total-balance')).toHaveText('$15,631', { timeout: TIMEOUT })
+  expect((await readSettings(page)).manualPositions).toEqual([{
+    id: 'manual-RealT-0', symbol: 'RealT', poolName: 'RealT', balanceUnderlying: 15630.75, balanceUsd: 15630.75,
+    balance: '15630', formattedBalance: '15630.75', type: 'manual', apy: 0.0925,
+  }])
+  await expectNoBrokenText(page)
+
+  await button(page, 'Sources (1)').click()
+  await button(page, 'Remove RealT').click()
+  await expect(page.getByText('Welcome to Mallow')).toBeVisible()
+  expect((await readSettings(page)).manualPositions).toEqual([])
+})
+
+// What the Settings page wrote and exported before the portfolio moved to the Dashboard.
+const oldExport = {
+  apiKeys: {
+    coinbaseKeyName: '', coinbaseApiSecret: '', krakenApiKey: '', krakenApiSecret: '', binanceApiKey: '',
+    binanceApiSecret: '', bitstampApiKey: '', bitstampApiSecret: '', okxApiKey: '', okxApiSecret: '', okxApiPassphrase: '',
+  },
+  onChainAccounts: [{ address: testAddresses[0], chainType: 'evm' }],
+  manualPositions: [{
+    id: 'manual-RealT-0', symbol: 'RealT', poolName: 'RealT', balanceUnderlying: 15630, balanceUsd: 15630,
+    balance: '15630', formattedBalance: '15630', type: 'manual', apy: 0.09,
+  }],
+}
+
+test('An export of the old Settings page imports unchanged, and exports the same', async ({ page }) => {
+  await page.goto('/dashboard')
+  await button(page, 'Import a saved portfolio').click()
+  const input = dialog(page).locator('input[type=file]')
+  await input.setInputFiles({ name: 'broken.json', mimeType: 'application/json', buffer: Buffer.from('[1]') })
+  await expect(dialog(page).getByRole('alert')).toContainText('Could not import')
+  expect(await readSettings(page)).toBeNull()
+
+  await input.setInputFiles({ name: 'export.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(oldExport, null, 2)) })
+  await expect(portfolioTitle(page)).toBeVisible()
+  await expect(dialog(page).getByTestId('source')).toHaveCount(2)
+  expect(await readSettings(page)).toEqual(oldExport)
+
+  const download = page.waitForEvent('download')
+  await button(page, '📤 Export JSON').click()
+  expect(JSON.parse(readFileSync(await (await download).path(), 'utf8'))).toEqual(oldExport)
+})
+
+for (const path of ['/pro', '/settings']) {
+  test(`${path} redirects to the Dashboard, with the data saved before`, async ({ page }) => {
+    await page.addInitScript(data => localStorage.setItem('settings', data), JSON.stringify(oldExport))
+    await page.goto(path)
+    await expect(page).toHaveURL(/\/dashboard$/)
+    await expect(portfolioTitle(page)).toBeVisible()
+    await expect(button(page, 'Sources (2)')).toBeVisible()
+    await waitUntilLoaded(page, TIMEOUT)
+    await expect(page.getByTestId('table-row').filter({ hasText: 'RealT' })).toHaveCount(1)
+    await expectPositionsOf(page, testAddresses[0])
+  })
+}
+
+test('Saved exchange keys never appear on the page', async ({ page }) => {
+  await page.route('**/api/exchanges/**', route => route.fulfill({ status: 401, json: {} }))
+  const keys = Object.fromEntries(Object.keys(oldExport.apiKeys).map(key => [key, `SAVED-${key}-VALUE`]))
+  await page.addInitScript(data => localStorage.setItem('settings', data), JSON.stringify({ ...oldExport, apiKeys: keys }))
+
+  const expectNoKey = async () => {
+    const shown = await page.evaluate(() => document.body.innerHTML
+      + [...document.querySelectorAll<HTMLInputElement>('input, textarea')].map(field => field.value).join())
+    expect(shown).not.toContain('SAVED-')
+  }
+  await page.goto('/dashboard')
+  await expect(page.getByTestId('failed-sources')).toContainText('Binance', { timeout: TIMEOUT })
+  await expectNoKey()
+  await button(page, 'Sources (7)').click()
+  await expect(dialog(page)).toContainText('Kraken')
+  await expectNoKey()
+  for (const name of ['Coinbase', 'Binance', 'Kraken', 'Bitstamp', 'OKX EEA']) {
+    await button(page, `Replace ${name} keys`).click()
+    await expectNoKey()
+    await button(page, 'Close').click()
+    await button(page, 'Sources (7)').click()
+  }
 })
 
 test('Dashboard shows the positions of the address in the URL', async ({ page }) => {
   await page.goto(`/dashboard/${testAddresses[0]}`)
   await waitUntilLoaded(page, TIMEOUT)
-  const rows = await readRows(page)
-  recorded.expected
-    .filter(position => position.account === testAddresses[0] && isShown(position))
-    .forEach(position => expectPosition(rows, position, allOpportunities, 0.01))
+  await expectPositionsOf(page, testAddresses[0])
   await expectNoBrokenText(page)
   await expectNoHorizontalScroll(page)
 })
 
-test('Dashboard without an address asks for one', async ({ page }) => {
-  await page.goto('/dashboard')
+test('A URL that is no address goes back to the Dashboard', async ({ page }) => {
+  await page.goto('/dashboard/nope')
+  await expect(page).toHaveURL(/\/dashboard$/)
   await expect(page.getByText('Welcome to Mallow')).toBeVisible()
-  await expect(page.getByText('Connect wallet')).toBeVisible()
 })
 
 test('Explore lists every protocol, sorts and filters', async ({ page }) => {

@@ -1,6 +1,6 @@
 /** What the exploring agent answers (scripts/agent/explore-schema.json): a bug it can show again with these steps. */
 export type Step =
-  | { do: 'goto'; target: string } // path, e.g. /pro
+  | { do: 'goto'; target: string } // path, e.g. /dashboard
   | { do: 'click'; target: string } // visible text or accessible name
   | { do: 'fill'; target: string; value: string } // label or placeholder
 

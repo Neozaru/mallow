@@ -24,7 +24,7 @@ export const RATE_LIMIT_WINDOW_SECONDS = 60
  * calls (accounts x tokens) and `positions` where unit = accounts. 0 = no limit for that route.
  */
 export const RATE_LIMITS = {
-  adapters: 120, // Pro page loads every adapter once, plus react-query refetches
+  adapters: 120, // the Dashboard loads every adapter once, plus react-query refetches
   balances: 100_000, // e.g. 10 full requests of 20 accounts x 500 tokens per minute
   positions: 300, // accounts, not cached: e.g. 15 full requests of 20 accounts per minute
   'sexydai-assets': 60,
@@ -36,7 +36,7 @@ export const RATE_LIMITS = {
 
 /**
  * Stricter budget for `force=1` requests (cache bypass), per IP per window, per route: roughly one
- * full forced Pro page refresh per minute. Forced requests also count in RATE_LIMITS.
+ * full forced Dashboard refresh per minute. Forced requests also count in RATE_LIMITS.
  * Routes absent here have no `force` parameter.
  */
 export const FORCE_RATE_LIMITS = {
