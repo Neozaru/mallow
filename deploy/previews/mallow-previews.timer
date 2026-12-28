@@ -3,7 +3,7 @@ Description=mallow PR previews, every 2 min
 
 [Timer]
 OnBootSec=1min
-# 30 calls/h to GitHub's public API, whose limit is 60/h per IP
+# 30 runs/h at most: 1 call each to GitHub's public API, plus 25/h for PR files (script). Limit: 60/h per IP
 OnUnitInactiveSec=2min
 
 [Install]
