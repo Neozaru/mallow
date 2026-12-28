@@ -112,10 +112,16 @@ curl -fsSL https://github.com/Neozaru/mallow/archive/main.tar.gz | tar xz -C /tm
 ```
 
 - The 3 newest open PRs that change the app have a preview. It stops when the PR closes. List: https://preview.mallow.money
+- While a push is being built, `/pr/<n>` says it is coming and reloads by itself (or the older preview stays up).
+  After 20 minutes it says that the build probably failed, with a link to the PR's checks.
+- Previews need `NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID` in `/opt/mallow/staging.env`, else they crash in the browser
+  (the list says so). After adding it: `sudo docker rm -f mallow-preview-{1,2,3}`, the next run starts them again.
 - Previews run unreviewed code on public RPCs. **Don't enter exchange API keys, don't sign with a wallet that holds funds.**
 - Logs: `journalctl -u mallow-previews` (sync), `sudo docker logs mallow-preview-1` (app).
 - Off: `sudo systemctl disable --now mallow-previews.timer && sudo docker rm -f mallow-preview-{1,2,3}`; to remove the
   site too, `sudo a2dissite mallow-previews && sudo systemctl reload apache2`.
+
+Test of the script, offline (fake GitHub and Docker): `yarn test:previews`.
 
 Why and security: `docs/decisions/0011-pr-previews.md`.
 

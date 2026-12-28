@@ -12,6 +12,7 @@
     "test:adapters": "vitest run src/adapters",
     "test:unit": "vitest run --exclude 'src/adapters/**' --exclude src/lib/server/rpc.check.test.ts --exclude src/discovery/discovery.live.test.ts --exclude 'e2e/**' --reporter=default",
     "test:agent": "bash scripts/agent/test.sh",
+    "test:previews": "bash deploy/previews/test.sh",
     "test:e2e:smoke": "playwright test -c e2e --project=smoke-desktop --project=smoke-mobile",
     "test:e2e:nightly": "playwright test -c e2e --project=nightly-desktop --project=nightly-mobile",
     "test:e2e:replay": "playwright test -c e2e --project=replay --reporter=line",
@@ -19,7 +20,7 @@
     "e2e:record": "vitest run e2e/record.live.test.ts --reporter=default",
     "e2e:shots": "bash scripts/agent/ui-shots.sh",
     "changelog": "bash scripts/agent/changelog.sh",
-    "check:all": "yarn lint && yarn tsc --noEmit -p . && yarn test:unit && yarn test:agent && yarn build",
+    "check:all": "yarn lint && yarn tsc --noEmit -p . && yarn test:unit && yarn test:agent && yarn test:previews && yarn build",
     "check:rpc": "vitest run src/lib/server/rpc.check.test.ts",
     "discover:protocols": "vitest run src/discovery/discovery.live.test.ts --reporter=default"
   },
