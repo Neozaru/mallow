@@ -101,7 +101,6 @@ name="$("$DIR/fix-prompt.sh" --issue "$NUMBER" --title "$issue_title" --print-br
 branch="$name"; i=2
 while git show-ref --verify --quiet "refs/remotes/origin/$branch"; do branch="$name-$i"; i=$((i + 1)); done
 
-
 # Every PR has its changelog line (changelog/README.md). Forgotten: one more commit adds it, from the PR title.
 # Made with a temporary index: this checkout stays on the default branch.
 entry="changelog/issue-$NUMBER.md"
