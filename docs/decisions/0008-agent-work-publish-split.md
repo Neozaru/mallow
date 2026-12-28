@@ -3,6 +3,7 @@
 - Status: **Accepted** when Neozaru merges it
 - Date: 2026-12-24
 - Scope: all agent workflows. Updates ADR 0002, 0004, 0006 and 0007.
+- Updated by: ADR 0014 (2026-12-28): the agent can now change workflows in its PRs.
 
 ## Context
 

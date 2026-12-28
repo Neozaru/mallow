@@ -3,11 +3,12 @@
 # branch's scripts, and it never runs code from the agent: it checks agent-result/ (untrusted) and pushes,
 # opens the PR or comments. Every run ends with an answer on the issue or PR.
 #
-# Refused: changes under .github/workflows/, commits not authored by mallow-agent, anything that looks like a
-# secret, a review push that isn't a fast-forward. Refused or unfinished work stays in the run's artifact.
+# Refused: changes under .github/workflows/ while `workflowChanges` is off in config.json (ADR 0014), commits
+# not authored by mallow-agent, anything that looks like a secret, a review push that isn't a fast-forward.
+# Refused or unfinished work stays in the run's artifact.
 #
 # Env: ROLE (fix|review), NUMBER, BRANCH (review), BASE, REPO, BOT_NAME, BOT_EMAIL, RUN_URL,
-#      CLAUDE_OUTCOME, GH_TOKEN. Arg: the agent-result directory.
+#      CLAUDE_OUTCOME, GH_TOKEN, AGENT_CONFIG (tests only; default: config.json). Arg: the agent-result directory.
 set -euo pipefail
 DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 export GH_REPO="$REPO"
@@ -68,7 +69,8 @@ fi
 if [ "$commits" -gt 0 ]; then
   git merge-base "origin/$BASE" "$RESULT_REF" > /dev/null || fail "its commits don't start from \`$BASE\`"
   blocked="$(git diff --name-only --no-renames "origin/$BASE...$RESULT_REF" -- .github/workflows/)"
-  [ -z "$blocked" ] || fail "it changed .github/workflows/, which only Neozaru can push"
+  [ -z "$blocked" ] || [ "$(jq -r .workflowChanges "${AGENT_CONFIG:-$DIR/config.json}")" = true ] \
+    || fail "it changed .github/workflows/, and workflowChanges is off in scripts/agent/config.json"
   others="$(git log --format='%ae%n%ce' "$RESULT_REF" --not --remotes=origin | sort -u | grep -vxF "$BOT_EMAIL" || true)"
   [ -z "$others" ] || fail "some commits are not authored by $BOT_NAME"
   git log -p -m --format='%B' "$RESULT_REF" --not --remotes=origin > "$tmp/log.txt"
