@@ -464,6 +464,15 @@ test('Explore lists every protocol, sorts and filters', async ({ page }) => {
   await page.getByRole('textbox').fill('morpho')
   const morpho = listed.filter(o => `${o.platform} ${o.poolName}`.toLowerCase().includes('morpho')).length
   await expect(page.getByTestId('table-row')).toHaveCount(morpho)
+
+  // By chain name: the Solana rows.
+  await page.getByRole('textbox').fill('solana')
+  const solana = listed.filter(o => o.chainId === 'solana')
+  expect(solana.length).toBeGreaterThan(0)
+  await expect(page.getByTestId('table-row')).toHaveCount(solana.length)
+  expect((await readRows(page)).every(row => row.images.includes('Solana'))).toBe(true)
+  await expectNoBrokenText(page)
+  await expectNoHorizontalScroll(page)
 })
 
 test('Swap page opens', async ({ page }) => {

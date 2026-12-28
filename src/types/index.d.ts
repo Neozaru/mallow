@@ -13,14 +13,15 @@ type YieldOpportunityBase = {
 
 type RiskValue = 0 | 1 | 2 | 3
 
-type Protocol = 'spot' | 'aave' | 'morpho' | 'beefy' | 'dsr' | 'ssr' | 'pendle' | 'spark' | 'fluid' | 'metamask' | 'spiko' | 'superstate'
+type Protocol = 'spot' | 'aave' | 'morpho' | 'beefy' | 'dsr' | 'ssr' | 'pendle' | 'spark' | 'fluid' | 'metamask' | 'spiko' | 'superstate' | 'kamino' | 'jupiter'
 
-type YieldOpportunityOnChain = YieldOpportunityBase & {
+declare const solanaBrand: unique symbol
+/** A base58 Solana address, case-sensitive. Made only by the checks of src/lib/solana.ts (ADR 0016). */
+type SolanaAddress = string & { readonly [solanaBrand]: true }
+
+type YieldOpportunityOnChainCommon = YieldOpportunityBase & {
   id: string;
-  poolTokenAddress: EvmAddressInternal;
-  poolAddress: EvmAddressInternal; // Often same as poolTokenAddress - but not always
   platform: Protocol;
-  chainId: number;
   rateToPrincipal?: number; // Underlying per 1 whole pool token (float). See src/adapters/types.ts
   poolTokenDecimals?: number; // decimals() of poolTokenAddress (always set by adapters)
   convertPrincipalToLP?: (principal: bigint) => bigint; // Hack.
@@ -28,6 +29,22 @@ type YieldOpportunityOnChain = YieldOpportunityBase & {
   expiry?: Date;
   type: 'onchain';
 }
+
+/** On an EVM chain. */
+type YieldOpportunityOnChain = YieldOpportunityOnChainCommon & {
+  chainId: number;
+  poolTokenAddress: EvmAddressInternal;
+  poolAddress: EvmAddressInternal; // Often same as poolTokenAddress - but not always
+}
+
+/** On Solana (ADR 0016): EVM code, which takes YieldOpportunityOnChain, refuses it. */
+type YieldOpportunitySolana = YieldOpportunityOnChainCommon & {
+  chainId: 'solana';
+  poolTokenAddress: SolanaAddress;
+  poolAddress: SolanaAddress;
+}
+
+type ChainIdAny = number | 'solana'
 
 type YieldOpportunityExchange = YieldOpportunityBase & {
   platform: 'kraken' | 'coinbase' | 'binance' | 'bitstamp' | 'okx';

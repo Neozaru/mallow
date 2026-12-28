@@ -12,7 +12,10 @@ import useFluidOpportunities from './useFluidOpportunities'
 import useMetaMaskMoneyOpportunities from './useMetaMaskMoneyOpportunities'
 import useSpikoOpportunities from './useSpikoOpportunities'
 import useSuperstateOpportunities from './useSuperstateOpportunities'
+import useJupiterLendOpportunities from './useJupiterLendOpportunities'
+import useKaminoLendOpportunities from './useKaminoLendOpportunities'
 
+/** Every listed opportunity, on EVM chains and on Solana. */
 export function useOpportunities() {
   const { data: aaveOpportunities, isLoading: isLoadingAave } = useAaveOpportunities()
   const { data: aaveStakingOpportunities, isLoading: isLoadingAaveStaking } = useAaveStakingOpportunities()
@@ -26,6 +29,8 @@ export function useOpportunities() {
   const { data: metaMaskMoneyOpportunities, isLoading: isLoadingMetaMaskMoney } = useMetaMaskMoneyOpportunities()
   const { data: spikoOpportunities, isLoading: isLoadingSpiko } = useSpikoOpportunities()
   const { data: superstateOpportunities, isLoading: isLoadingSuperstate } = useSuperstateOpportunities()
+  const { data: jupiterLendOpportunities, isLoading: isLoadingJupiterLend } = useJupiterLendOpportunities()
+  const { data: kaminoLendOpportunities, isLoading: isLoadingKaminoLend } = useKaminoLendOpportunities()
 
   const isLoading = useMemo(
     () => {
@@ -42,6 +47,8 @@ export function useOpportunities() {
         isLoadingMetaMaskMoney,
         isLoadingSpiko,
         isLoadingSuperstate,
+        isLoadingJupiterLend,
+        isLoadingKaminoLend,
       ])
     },
     [
@@ -57,10 +64,12 @@ export function useOpportunities() {
       isLoadingMetaMaskMoney,
       isLoadingSpiko,
       isLoadingSuperstate,
+      isLoadingJupiterLend,
+      isLoadingKaminoLend,
     ]
   )
 
-  const allOpportunities = useMemo(() => [
+  const allOpportunities = useMemo((): (YieldOpportunityOnChain | YieldOpportunitySolana)[] => [
     ...(aaveOpportunities || []),
     ...(aaveStakingOpportunities || []),
     ...(beefyOpportunities || []),
@@ -73,6 +82,8 @@ export function useOpportunities() {
     ...(metaMaskMoneyOpportunities || []),
     ...(spikoOpportunities || []),
     ...(superstateOpportunities || []),
+    ...(jupiterLendOpportunities || []),
+    ...(kaminoLendOpportunities || []),
   ], [
     aaveOpportunities, 
     aaveStakingOpportunities, 
@@ -86,6 +97,8 @@ export function useOpportunities() {
     metaMaskMoneyOpportunities,
     spikoOpportunities,
     superstateOpportunities,
+    jupiterLendOpportunities,
+    kaminoLendOpportunities,
   ])
   return { data: allOpportunities, isLoading }
 }

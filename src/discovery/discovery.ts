@@ -45,8 +45,8 @@ export type ExistingItem = {
 export type DiscoveryOptions = {
   minPoolTvlUsd: number;
   shortlistSize: number;
-  /** DefiLlama chain name → chain id, for the enabled chains only. */
-  chainIdByName: Map<string, number>;
+  /** DefiLlama chain name → chain id, for the chains mallow shows only. */
+  chainIdByName: Map<string, ChainIdAny>;
   covered: Record<AdapterId, string[]>;
   /** null: GitHub state unknown (local run), nothing is dropped as already proposed. */
   existing: ExistingItem[] | null;

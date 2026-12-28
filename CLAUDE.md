@@ -19,6 +19,10 @@ The repo folder is `stabledancer` (old name): don't rename anything.
   `await rateLimited(req, res, route, weight)` (`src/lib/server/rateLimit.ts`): **every new read route must
   call it**. Client IP = socket address (`x-forwarded-for` only when env `TRUST_PROXY` is set). `force=1`
   bypasses the caches (stricter limit).
+- **Solana** (ADR 0016): `chainId` is `'solana'` and addresses are `SolanaAddress` (made only by `src/lib/solana.ts`),
+  **case-sensitive**: never lowercase one. No Solana library. Chain reads are fixed, read-only JSON-RPC calls, server
+  side (`getSolanaRpcUrls`). Protocol adapter for Solana: its id in `SolanaAdapterId`, an explicit list of mints, and
+  the contract test checks every mint's decimals. Stablecoins known only there: `solanaOnlyStablecoins`.
 - **No secrets in the repo.** The only RPC env var is `ALCHEMY_API_KEY` (server-only, read with
   `process.env`; never `NEXT_PUBLIC_*`, which is sent to every visitor). See `.env.example`. Exchange API
   keys live in the user's browser only.

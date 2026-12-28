@@ -4,7 +4,7 @@ import mallowConfig from '@/mallow.config'
 const UNLISTED_CHAIN_RISK: RiskValue = 2
 const UNREVIEWED_RISK: RiskValue = 3
 
-type Params = { id: string; platform: string; symbol: string; chainId: number }
+type Params = { id: string; platform: string; symbol: string; chainId: ChainIdAny }
 
 /** Worst of the chain, the market (platform on that chain) and the position (vault id, else platform.TOKEN). */
 const getOpportunityRisk = ({ id, platform, symbol, chainId }: Params): RiskValue => {

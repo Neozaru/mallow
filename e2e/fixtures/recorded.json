@@ -1959,6 +1959,194 @@
     }
    ],
    "partialFailures": []
+  },
+  "jupiter-lend": {
+   "fetchedAt": 1798501809090,
+   "opportunities": [
+    {
+     "id": "jupiter-usdc-solana",
+     "symbol": "USDC",
+     "platform": "jupiter",
+     "poolName": "Jupiter Lend USDC",
+     "chainId": "solana",
+     "apy": 0.04498235394951422,
+     "rateToPrincipal": 1.074709,
+     "poolTokenDecimals": 6,
+     "poolTokenAddress": "9BEcn9aPEmhSPbPQeFGjidRiEKki46fVQDyPpSQXPA2D",
+     "poolAddress": "9BEcn9aPEmhSPbPQeFGjidRiEKki46fVQDyPpSQXPA2D",
+     "type": "onchain",
+     "metadata": {
+      "link": "https://jup.ag/lend/earn"
+     }
+    },
+    {
+     "id": "jupiter-usdt-solana",
+     "symbol": "USDT",
+     "platform": "jupiter",
+     "poolName": "Jupiter Lend USDT",
+     "chainId": "solana",
+     "apy": 0.03748550273952733,
+     "rateToPrincipal": 1.062861,
+     "poolTokenDecimals": 6,
+     "poolTokenAddress": "Cmn4v2wipYV41dkakDvCgFJpxhtaaKt11NyWV8pjSE8A",
+     "poolAddress": "Cmn4v2wipYV41dkakDvCgFJpxhtaaKt11NyWV8pjSE8A",
+     "type": "onchain",
+     "metadata": {
+      "link": "https://jup.ag/lend/earn"
+     }
+    },
+    {
+     "id": "jupiter-usds-solana",
+     "symbol": "USDS",
+     "platform": "jupiter",
+     "poolName": "Jupiter Lend USDS",
+     "chainId": "solana",
+     "apy": 0.05950307098765473,
+     "rateToPrincipal": 1.078777,
+     "poolTokenDecimals": 6,
+     "poolTokenAddress": "j14XLJZSVMcUYpAfajdZRpnfHUpJieZHS4aPektLWvh",
+     "poolAddress": "j14XLJZSVMcUYpAfajdZRpnfHUpJieZHS4aPektLWvh",
+     "type": "onchain",
+     "metadata": {
+      "link": "https://jup.ag/lend/earn"
+     }
+    },
+    {
+     "id": "jupiter-usdg-solana",
+     "symbol": "USDG",
+     "platform": "jupiter",
+     "poolName": "Jupiter Lend USDG",
+     "chainId": "solana",
+     "apy": 0.06918855335424046,
+     "rateToPrincipal": 1.087444,
+     "poolTokenDecimals": 6,
+     "poolTokenAddress": "9fvHrYNw1A8Evpcj7X2yy4k4fT7nNHcA9L6UsamNHAif",
+     "poolAddress": "9fvHrYNw1A8Evpcj7X2yy4k4fT7nNHcA9L6UsamNHAif",
+     "type": "onchain",
+     "metadata": {
+      "link": "https://jup.ag/lend/earn"
+     }
+    },
+    {
+     "id": "jupiter-eurc-solana",
+     "symbol": "EURC",
+     "platform": "jupiter",
+     "poolName": "Jupiter Lend EURC",
+     "chainId": "solana",
+     "apy": 0.027573295132011566,
+     "rateToPrincipal": 1.05446,
+     "poolTokenDecimals": 6,
+     "poolTokenAddress": "GcV9tEj62VncGithz4o4N9x6HWXARxuRgEAYk9zahNA8",
+     "poolAddress": "GcV9tEj62VncGithz4o4N9x6HWXARxuRgEAYk9zahNA8",
+     "type": "onchain",
+     "metadata": {
+      "link": "https://jup.ag/lend/earn"
+     }
+    },
+    {
+     "id": "jupiter-jupusd-solana",
+     "symbol": "JupUSD",
+     "platform": "jupiter",
+     "poolName": "Jupiter Lend JupUSD",
+     "chainId": "solana",
+     "apy": 0.055062493324548045,
+     "rateToPrincipal": 1.055152,
+     "poolTokenDecimals": 6,
+     "poolTokenAddress": "7GxATsNMnaC88vdwd2t3mwrFuQwwGvmYPrUQ4D6FotXk",
+     "poolAddress": "7GxATsNMnaC88vdwd2t3mwrFuQwwGvmYPrUQ4D6FotXk",
+     "type": "onchain",
+     "metadata": {
+      "link": "https://jup.ag/lend/earn"
+     }
+    }
+   ],
+   "partialFailures": []
+  },
+  "kamino-lend": {
+   "fetchedAt": 1798501809145,
+   "opportunities": [
+    {
+     "id": "kamino-usdc-solana",
+     "symbol": "USDC",
+     "platform": "kamino",
+     "poolName": "Kamino USDC",
+     "chainId": "solana",
+     "apy": 0.044040775119723596,
+     "rateToPrincipal": 1,
+     "poolTokenDecimals": 6,
+     "poolTokenAddress": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+     "poolAddress": "D6q6wuQSrifJKZYpR1M8R4YawnLDtDsMmWM1NbBmgJ59",
+     "type": "onchain",
+     "metadata": {
+      "link": "https://kamino.com/borrow/reserve/7u3HeHxYDLhnCoErrtycNokbQYbWGzLs6JSDqGAv5PfF/D6q6wuQSrifJKZYpR1M8R4YawnLDtDsMmWM1NbBmgJ59"
+     }
+    },
+    {
+     "id": "kamino-usdt-solana",
+     "symbol": "USDT",
+     "platform": "kamino",
+     "poolName": "Kamino USDT",
+     "chainId": "solana",
+     "apy": 0.03319263662843075,
+     "rateToPrincipal": 1,
+     "poolTokenDecimals": 6,
+     "poolTokenAddress": "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB",
+     "poolAddress": "H3t6qZ1JkguCNTi9uzVKqQ7dvt2cum4XiXWom6Gn5e5S",
+     "type": "onchain",
+     "metadata": {
+      "link": "https://kamino.com/borrow/reserve/7u3HeHxYDLhnCoErrtycNokbQYbWGzLs6JSDqGAv5PfF/H3t6qZ1JkguCNTi9uzVKqQ7dvt2cum4XiXWom6Gn5e5S"
+     }
+    },
+    {
+     "id": "kamino-pyusd-solana",
+     "symbol": "PYUSD",
+     "platform": "kamino",
+     "poolName": "Kamino PYUSD",
+     "chainId": "solana",
+     "apy": 0.04995643072705214,
+     "rateToPrincipal": 1,
+     "poolTokenDecimals": 6,
+     "poolTokenAddress": "2b1kV6DkPAnxd5ixfnxCpjxmKwqjjaYmCZfHsFu24GXo",
+     "poolAddress": "2gc9Dm1eB6UgVYFBUN9bWks6Kes9PbWSaPaa9DqyvEiN",
+     "type": "onchain",
+     "metadata": {
+      "link": "https://kamino.com/borrow/reserve/7u3HeHxYDLhnCoErrtycNokbQYbWGzLs6JSDqGAv5PfF/2gc9Dm1eB6UgVYFBUN9bWks6Kes9PbWSaPaa9DqyvEiN"
+     }
+    },
+    {
+     "id": "kamino-usdg-solana",
+     "symbol": "USDG",
+     "platform": "kamino",
+     "poolName": "Kamino USDG",
+     "chainId": "solana",
+     "apy": 0.040038395923771564,
+     "rateToPrincipal": 1,
+     "poolTokenDecimals": 6,
+     "poolTokenAddress": "2u1tszSeqZ3qBWF3uNGPFc8TzMk2tdiwknnRMWGWjGWH",
+     "poolAddress": "ESCkPWKHmgNE7Msf77n9yzqJd5kQVWWGy3o5Mgxhvavp",
+     "type": "onchain",
+     "metadata": {
+      "link": "https://kamino.com/borrow/reserve/7u3HeHxYDLhnCoErrtycNokbQYbWGzLs6JSDqGAv5PfF/ESCkPWKHmgNE7Msf77n9yzqJd5kQVWWGy3o5Mgxhvavp"
+     }
+    },
+    {
+     "id": "kamino-usds-solana",
+     "symbol": "USDS",
+     "platform": "kamino",
+     "poolName": "Kamino USDS",
+     "chainId": "solana",
+     "apy": 0.03850865602497122,
+     "rateToPrincipal": 1,
+     "poolTokenDecimals": 6,
+     "poolTokenAddress": "USDSwr9ApdHk5bvJKMjzff41FfuX8bSxdKcR81vTwcA",
+     "poolAddress": "BHUi32TrEsfN2U821G4FprKrR4hTeK4LCWtA3BFetuqA",
+     "type": "onchain",
+     "metadata": {
+      "link": "https://kamino.com/borrow/reserve/7u3HeHxYDLhnCoErrtycNokbQYbWGzLs6JSDqGAv5PfF/BHUi32TrEsfN2U821G4FprKrR4hTeK4LCWtA3BFetuqA"
+     }
+    }
+   ],
+   "partialFailures": []
   }
  },
  "balances": {

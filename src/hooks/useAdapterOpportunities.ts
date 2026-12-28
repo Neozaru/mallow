@@ -6,7 +6,7 @@ import { forceQuery } from '@/lib/forceRefresh'
 import getChainName from '@/utils/getChainName'
 import { AdapterError, kindFromHttpStatus } from '@/adapters/errors'
 import { parseAdapterError, parseAdapterResult } from '@/adapters/serialize'
-import type { AdapterId, AdapterResult } from '@/adapters/types'
+import type { AdapterId, AdapterResult, SolanaAdapterId } from '@/adapters/types'
 
 const CLIENT_STALE_TIME = 30_000
 
@@ -56,10 +56,12 @@ const SOURCE_NAMES: Record<AdapterId, string> = {
   'aave-app': 'Aave App',
   'spiko': 'Spiko',
   'superstate': 'Superstate',
+  'jupiter-lend': 'Jupiter Lend',
+  'kamino-lend': 'Kamino',
 }
 
-export type AdapterOpportunities = {
-  data: YieldOpportunityOnChain[];
+export type AdapterOpportunities<O = YieldOpportunityOnChain> = {
+  data: O[];
   isLoading: boolean;
   error?: unknown;
   /** The adapter, or "adapter (chain)" when only some chains failed. */
@@ -70,13 +72,14 @@ export type AdapterOpportunities = {
  * Opportunities of one adapter, with risk applied. A failing adapter returns
  * `{ data: [], isLoading: false, error, failedSources }` so it never blocks the page.
  */
-export function useAdapterOpportunities(
-  id: AdapterId,
+export function useAdapterOpportunities<Id extends AdapterId>(
+  id: Id,
   { enabled = true }: { enabled?: boolean } = {}
-): AdapterOpportunities {
+): AdapterOpportunities<Id extends SolanaAdapterId ? YieldOpportunitySolana : YieldOpportunityOnChain> {
+  type Row = Id extends SolanaAdapterId ? YieldOpportunitySolana : YieldOpportunityOnChain
   const { data, isLoading, error } = useQuery({ ...adapterQueryOptions(id), enabled })
 
-  return useMemo<AdapterOpportunities>(() => {
+  return useMemo<AdapterOpportunities<Row>>(() => {
     if (error) {
       console.error(`Adapter ${id} failed`, error)
       return { data: [], isLoading: false, error, failedSources: [SOURCE_NAMES[id]] }
@@ -85,13 +88,13 @@ export function useAdapterOpportunities(
       return { data: [], isLoading, failedSources: [] }
     }
     data.partialFailures.forEach(({ chainId, error }) => console.warn(`Adapter ${id}: chain ${chainId} failed`, error))
-    const opportunities: YieldOpportunityOnChain[] = data.opportunities.map(({ lpSharePrice, ...opportunity }) => createOpportunity({
+    const opportunities = data.opportunities.map(({ lpSharePrice, ...opportunity }) => createOpportunity({
       ...opportunity,
       // Functions can't cross the wire: rebuilt here for the swap.
       convertPrincipalToLP: lpSharePrice === undefined
         ? undefined
         : (principal: bigint) => baseToShares(principal, lpSharePrice),
-    }))
+    })) as Row[] // an adapter's rows are all on EVM chains or all on Solana
     const failedSources = data.partialFailures.map(({ chainId }) =>
       chainId === undefined ? SOURCE_NAMES[id] : `${SOURCE_NAMES[id]} (${getChainName(chainId)})`)
     return { data: opportunities, isLoading: false, failedSources }

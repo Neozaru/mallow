@@ -4,6 +4,7 @@ import { arbitrum, base } from 'viem/chains';
 import { useMemo } from 'react';
 import LoadingSpinner from './LoadingSpinner';
 import { useSearchParams } from 'next/navigation';
+import { isEvmOpportunity } from '@/lib/solana';
 
 const SwapWrapper = () => {
   const searchParams = useSearchParams()
@@ -39,7 +40,7 @@ const SwapWrapper = () => {
           apy: 0,
           type: 'onchain' as const
         }, // TODO: make useOpportunities return spot stuff too
-        ...opportunities?.filter(opportunity =>
+        ...opportunities?.filter(isEvmOpportunity).filter(opportunity =>
             ([base.id, arbitrum.id] as number[]).includes(opportunity.chainId) && opportunity.symbol === 'USDC' &&
           !opportunity.poolName.includes('Boost') // Beefy boosts are different and require claiming
         ) ?? []

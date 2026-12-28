@@ -27,8 +27,14 @@ export type AdapterId =
   | 'aave-app'
   | 'spiko'
   | 'superstate'
+  | SolanaAdapterId
 
-export type Opportunity = Omit<YieldOpportunityOnChain, 'risk' | 'rateToPrincipal' | 'poolTokenDecimals' | 'convertPrincipalToLP'> & {
+/** Adapters whose rows are all on Solana (ADR 0016). */
+export type SolanaAdapterId =
+  | 'jupiter-lend'
+  | 'kamino-lend'
+
+type AdapterFields = {
   rateToPrincipal: number;
   poolTokenDecimals: number;
   /**
@@ -37,6 +43,16 @@ export type Opportunity = Omit<YieldOpportunityOnChain, 'risk' | 'rateToPrincipa
    */
   lpSharePrice?: bigint;
 }
+
+type NotFromAdapters = 'risk' | 'rateToPrincipal' | 'poolTokenDecimals' | 'convertPrincipalToLP'
+
+/** An opportunity on an EVM chain. */
+export type Opportunity = Omit<YieldOpportunityOnChain, NotFromAdapters> & AdapterFields
+
+/** An opportunity on Solana: `chainId: 'solana'`, base58 addresses (ADR 0016). */
+export type SolanaOpportunity = Omit<YieldOpportunitySolana, NotFromAdapters> & AdapterFields
+
+export type AnyOpportunity = Opportunity | SolanaOpportunity
 
 export type FetchJsonInit = {
   method?: 'GET' | 'POST';
@@ -63,7 +79,7 @@ export type PartialFailure = {
 }
 
 export interface AdapterResult {
-  opportunities: Opportunity[];
+  opportunities: AnyOpportunity[];
   partialFailures: PartialFailure[];
 }
 

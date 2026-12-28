@@ -47,7 +47,7 @@ type MallowConfig = {
   /** 0 to 3 (S, L, M, H). Formula, rubric, reasons and sources: docs/decisions/0010-risk-measurement.md */
   risks: {
     /** Unlisted chain: 2. */
-    chains: { [chainId: number]: RiskValue };
+    chains: { [chainId: number]: RiskValue; solana: RiskValue };
     /** Floor for one platform on one chain, keyed `platform.chainId`. */
     markets: { [platformOnChain: string]: RiskValue };
     /** A token's own value: no position may be below it (unit test). Not part of the formula. */
@@ -116,7 +116,8 @@ const mallowConfig: MallowConfig = {
       [bsc.id]: 2,
       [mantle.id]: 2,
       [fraxtal.id]: 2,
-      [monad.id]: 2
+      [monad.id]: 2,
+      solana: 2
     },
     markets: {
       [`aave.${plasma.id}`]: 3,
@@ -191,6 +192,17 @@ const mallowConfig: MallowConfig = {
 
       // Fund of US T-bills (docs/protocols/superstate.md).
       'superstate.USTB': 1,
+
+      // Kamino Lend main market (docs/protocols/kamino-lend.md). PYUSD and USDG: nobody reviewed the token, so H.
+      'kamino.USDC': 2,
+      'kamino.USDT': 2,
+      'kamino.USDS': 2,
+
+      // Jupiter Lend: H until its collateral is reviewed (docs/protocols/jupiter-lend.md).
+      'jupiter.USDC': 3,
+      'jupiter.USDT': 3,
+      'jupiter.USDS': 3,
+      'jupiter.EURC': 3,
 
       // Beefy: H unless the vault is reviewed (`vaults`).
       'beefy.USDC': 3,

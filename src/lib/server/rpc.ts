@@ -21,6 +21,15 @@ export function getDedicatedRpcUrl(chainId: number): string | undefined {
   return undefined
 }
 
+/**
+ * Solana JSON-RPC URLs to try in order (ADR 0016). Unlike EVM chains, the public one stays as a second choice: the
+ * Alchemy app may not have Solana switched on.
+ */
+export function getSolanaRpcUrls(): string[] {
+  const apiKey = process.env.ALCHEMY_API_KEY
+  return [...(apiKey ? [`https://solana-mainnet.g.alchemy.com/v2/${apiKey}`] : []), 'https://api.mainnet.solana.com']
+}
+
 /** RPC URLs to try in order: the dedicated one alone, else public ones (viem's default first). */
 export function getRpcUrls(chainId: number): string[] {
   const url = getDedicatedRpcUrl(chainId)

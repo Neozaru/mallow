@@ -1,6 +1,9 @@
 import { erc20Abi } from 'viem'
+import { solanaOnlyStablecoins } from '@/constants/stablecoins'
 import { isStablecoin } from '@/lib/isStablecoin'
+import { isEvmOpportunity, isSolanaAddress } from '@/lib/solana'
 import type { AdapterContext, AdapterResult, ProtocolAdapter } from '../types'
+import { readSolanaDecimals } from './solana'
 
 export type CheckOutcome = { failures: string[]; warnings: string[] }
 
@@ -41,11 +44,14 @@ export function checkResult(adapter: ProtocolAdapter, result: AdapterResult, ctx
     seenIds.add(o.id)
     if (o.platform !== adapter.protocol) fail(`platform ${o.platform} !== ${adapter.protocol}`)
     if (o.type !== 'onchain') fail(`type ${o.type}`)
-    if (!ctx.chainIds.includes(o.chainId)) fail(`chainId ${o.chainId} not enabled`)
-    if (typeof o.symbol !== 'string' || !(isStablecoinOrWrapped(o.symbol) || FUND_SYMBOLS.includes(o.symbol))) fail(`symbol ${o.symbol} is not a known stablecoin`)
+    if (o.chainId !== 'solana' && !ctx.chainIds.includes(o.chainId)) fail(`chainId ${o.chainId} not enabled`)
+    const isKnownSymbol = typeof o.symbol === 'string' && (isStablecoinOrWrapped(o.symbol) || FUND_SYMBOLS.includes(o.symbol) ||
+      (o.chainId === 'solana' && solanaOnlyStablecoins.includes(o.symbol)))
+    if (!isKnownSymbol) fail(`symbol ${o.symbol} is not a known stablecoin`)
     if (typeof o.poolName !== 'string' || !o.poolName) fail('poolName missing')
-    if (!ADDRESS_RE.test(o.poolTokenAddress ?? '')) fail(`poolTokenAddress ${o.poolTokenAddress}`)
-    if (!ADDRESS_RE.test(o.poolAddress ?? '')) fail(`poolAddress ${o.poolAddress}`)
+    const isAddress = (value: string) => o.chainId === 'solana' ? isSolanaAddress(value) : ADDRESS_RE.test(value)
+    if (!isAddress(o.poolTokenAddress ?? '')) fail(`poolTokenAddress ${o.poolTokenAddress}`)
+    if (!isAddress(o.poolAddress ?? '')) fail(`poolAddress ${o.poolAddress}`)
     if (typeof o.apy !== 'number' || !Number.isFinite(o.apy) || o.apy < 0 || o.apy > 1) fail(`apy ${o.apy} outside [0, 1] (must be a decimal fraction)`)
     else if (o.apy > 0.5) warnings.push(`${where} apy ${o.apy} > 50 %`)
     // Hard bounds catch unit/scale bugs (1e6, 1e12, 1e18 factors); the narrow band only warns because
@@ -65,14 +71,25 @@ export function checkResult(adapter: ProtocolAdapter, result: AdapterResult, ctx
   return { failures, warnings }
 }
 
-/** Cross-check poolTokenDecimals with an on-chain decimals() read on a small sample. */
+/** Cross-check poolTokenDecimals with an on-chain decimals() read on a small sample (every mint on Solana). */
 export async function checkDecimalsOnChain(result: AdapterResult, ctx: Pick<AdapterContext, 'getClient'>, sampleSize = 3): Promise<CheckOutcome> {
   const failures: string[] = []
   const warnings: string[] = []
-  const sample = result.opportunities.filter((o, i, all) =>
+  const unique = result.opportunities.filter((o, i, all) =>
     all.findIndex(x => x.chainId === o.chainId && x.poolTokenAddress === o.poolTokenAddress) === i
-  ).slice(0, sampleSize)
-  await Promise.all(sample.map(async o => {
+  )
+  // One at a time: the public Solana RPC is rate limited.
+  for (const o of unique.filter(o => o.chainId === 'solana')) {
+    try {
+      const decimals = await readSolanaDecimals(o.poolTokenAddress)
+      if (decimals !== o.poolTokenDecimals) {
+        failures.push(`[${o.id}] poolTokenDecimals ${o.poolTokenDecimals} but getTokenSupply decimals = ${decimals}`)
+      }
+    } catch (error) {
+      warnings.push(`[${o.id}] could not read getTokenSupply: ${(error as Error).message}`)
+    }
+  }
+  await Promise.all(unique.filter(isEvmOpportunity).slice(0, sampleSize).map(async o => {
     try {
       const decimals = await ctx.getClient(o.chainId).readContract({ address: o.poolTokenAddress, abi: erc20Abi, functionName: 'decimals' })
       if (decimals !== o.poolTokenDecimals) {
