@@ -44,10 +44,6 @@ function useSettledAccount() {
   return account
 }
 
-const Title = ({ children }: { children: React.ReactNode }) => (
-  <h1 className='flex flex-wrap items-center gap-3 px-2 pt-4 pb-2 text-3xl font-bold'>{children}</h1>
-)
-
 const Actions = ({ children }: { children: React.ReactNode }) => (
   <div className='flex gap-2 px-2 pb-4'>{children}</div>
 )
@@ -79,12 +75,12 @@ type WalletViewProps = {
 const WalletView = ({ address, isSaved, onSave, stopLabel, stopIcon, onStop, checkAnother }: WalletViewProps) => {
   const accountAddresses = useMemo(() => [address], [address])
   const [isLoaded, setIsLoaded] = useState(false)
+  const title = <>
+    <EthereumAddress address={address} enableCopy />
+    {!isSaved && <span className='rounded border border-grayTxt px-2'>not saved</span>}
+  </>
   return <>
-    <Title>
-      <EthereumAddress address={address} enableCopy />
-      {!isSaved && <span className='rounded border border-grayTxt px-2 text-sm font-normal text-grayTxt'>not saved</span>}
-    </Title>
-    <AllBalances key={address} accountAddresses={accountAddresses} onLoaded={setIsLoaded} actions={
+    <AllBalances key={address} accountAddresses={accountAddresses} onLoaded={setIsLoaded} title={title} actions={
       <Actions>
         {isSaved
           ? <Link href='/dashboard' className='w-full p-2.5 text-center underline'>← My portfolio</Link>
@@ -109,8 +105,7 @@ const PortfolioView = ({ settings, onAdd, onSources, checkAnother }: PortfolioVi
   const accountAddresses = useMemo(() => settings.onChainAccounts.map(account => account.address), [settings])
 
   return <>
-    <Title>My portfolio</Title>
-    <AllBalances accountAddresses={accountAddresses} manualPositions={settings.manualPositions} enableExchanges={true} displayAccounts={!isMobile} onLoaded={setIsLoaded} actions={
+    <AllBalances title='My portfolio' accountAddresses={accountAddresses} manualPositions={settings.manualPositions} enableExchanges={true} displayAccounts={!isMobile} onLoaded={setIsLoaded} actions={
       <Actions>
         <ActionButton text='+ Add' callback={onAdd} />
         <ActionButton text={`Sources (${SettingsService.countSources(settings)})`} variant='secondary' callback={onSources} />

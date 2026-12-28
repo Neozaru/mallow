@@ -26,10 +26,20 @@ test.afterEach(async ({}, testInfo) => {
 })
 
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
-const portfolioTitle = (page: Page) => page.getByRole('heading', { name: 'My portfolio' })
+const header = (page: Page) => page.getByTestId('header')
+// The label inside the header.
+const portfolioTitle = (page: Page) => header(page).getByRole('heading', { name: 'My portfolio' })
 const dialog = (page: Page) => page.getByRole('dialog')
 // Exact: Next's hidden route announcer can repeat the title, badge included.
-const notSaved = (page: Page) => page.getByText('not saved', { exact: true })
+const notSaved = (page: Page) => header(page).getByText('not saved', { exact: true })
+
+/** From top to bottom: the header, the warning if any, the buttons, the positions. The header starts the page. */
+async function expectLayout(page: Page, firstButton: string) {
+  const parts = [header(page), ...await page.getByTestId('failed-sources').all(), button(page, firstButton), page.getByTestId('table-row').first()]
+  const boxes = await Promise.all(parts.map(async part => (await part.boundingBox())!))
+  expect(boxes[0].y, 'the header is at the top of the page').toBeLessThanOrEqual(1)
+  boxes.slice(1).forEach((box, i) => expect(box.y).toBeGreaterThanOrEqual(boxes[i].y + boxes[i].height))
+}
 
 async function expectPositionsOf(page: Page, account: string) {
   await expect(async () => { // currency rates arrive after the positions
@@ -86,12 +96,23 @@ for (const source of [
   { name: 'sDAI', adapter: 'sdai-gnosis', url: '**/api/adapters/sdai-gnosis' },
 ]) {
   test(`Portfolio shows the other positions and warns when ${source.name} is down`, async ({ page }) => {
-    await page.route(source.url, route => route.fulfill({ status: 502, json: { error: 'down' } }))
     await watchAddresses(page, layoutAddresses)
     await page.goto('/dashboard')
     await waitUntilLoaded(page, TIMEOUT)
+    await expectLayout(page, '+ Add')
+    const headerBox = await header(page).boundingBox()
+    const totalColor = () => page.getByTestId('total-balance').evaluate(total => getComputedStyle(total).color)
+    const completeColor = await totalColor()
+
+    await page.route(source.url, route => route.fulfill({ status: 502, json: { error: 'down' } }))
+    await page.reload()
+    await waitUntilLoaded(page, TIMEOUT)
     await expect(page.getByTestId('failed-sources')).toContainText(source.name)
-    await expect(page.getByText('Partial total')).toBeVisible()
+    await expect(page.getByTestId('failed-sources')).toContainText('Partial total')
+    await expect(page.getByText('Partial total')).toHaveCount(1)
+    await expectLayout(page, '+ Add')
+    expect(await header(page).boundingBox(), 'a partial total must not move or resize the header').toEqual(headerBox)
+    expect(await totalColor()).not.toBe(completeColor)
     await expect(async () => {
       const rows = await readRows(page)
       recorded.expected.filter(p => isShown(p) && p.adapter !== source.adapter && layoutAddresses.includes(p.account as typeof layoutAddresses[number]))
@@ -149,6 +170,8 @@ test('First visit: check an address, save it, reload', async ({ page }) => {
   await button(page, 'Check').click()
   await expect(page).toHaveURL(new RegExp(`/dashboard/${testAddresses[0]}$`))
   await expect(notSaved(page)).toBeVisible()
+  await waitUntilLoaded(page, TIMEOUT)
+  await expectLayout(page, 'Save to my portfolio')
   expect(await readSettings(page), 'checking must not save').toBeNull()
   await watchAnother(page, 'Check any address')
 

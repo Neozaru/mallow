@@ -1,1 +1,1 @@
-Pro and its Settings are now the Dashboard: save wallets, exchanges and manual positions (decimals accepted) as "My portfolio", add or remove them there, and check any other address without saving it.
+Pro and its Settings are now the Dashboard: save wallets, exchanges and manual positions (decimals accepted) as "My portfolio", add or remove them there, and check any other address without saving it. The total stays at the top, and if a source fails it changes color, with one warning under it.

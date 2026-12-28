@@ -17,6 +17,7 @@ type Shot = {
   path: string;
   addresses?: string[];
   wallet?: string; // a browser wallet, already connected
+  down?: string; // URL of a source that answers with an error
   table?: boolean; // wait for its rows
   open?: (page: Page) => Promise<void>; // for what only shows after a click: a dialog, a warning
 }
@@ -25,6 +26,7 @@ type Shot = {
 const shots: Shot[] = [
   { name: 'dashboard', path: `/dashboard/${testAddresses[0]}`, table: true },
   { name: 'portfolio', path: '/dashboard', addresses: layoutAddresses, table: true },
+  { name: 'partial-total', path: '/dashboard', addresses: layoutAddresses, down: 'https://api.beefy.finance/**', table: true },
   { name: 'first-visit', path: '/dashboard' },
   {
     name: 'add-dialog', path: '/dashboard', addresses: layoutAddresses, table: true,
@@ -68,9 +70,10 @@ function looksTheSame(image: Buffer, file: string) {
   }
 }
 
-for (const { name, path, addresses, wallet, table, open } of shots) {
+for (const { name, path, addresses, wallet, down, table, open } of shots) {
   test(name, async ({ page }, testInfo) => {
     await useRecordedData(page)
+    if (down) await page.route(down, route => route.fulfill({ status: 502, json: { error: 'down' } }))
     if (addresses) await watchAddresses(page, addresses)
     if (wallet) await installWallet(page, wallet, { connected: true })
     await page.goto(path)
