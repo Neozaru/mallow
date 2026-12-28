@@ -1,7 +1,8 @@
 import { readFileSync } from 'node:fs'
 import { expect, test, type Page } from '@playwright/test'
 import {
-  collectErrors, expectNoBrokenText, expectNoHorizontalScroll, parseNumber, readRows, readSettings, waitUntilLoaded, watchAddresses,
+  collectErrors, expectNoBrokenText, expectNoHorizontalScroll, installWallet, parseNumber, readRows, readSettings, waitUntilLoaded,
+  watchAddresses,
 } from './support/app'
 import { expectPosition, expectTotals, isShown } from './support/expected'
 import { recorded, useRecordedData } from './support/recorded'
@@ -213,30 +214,6 @@ test('Add and remove a wallet', async ({ page }) => {
   await expect(dialog(page).getByText('Import')).toBeVisible()
 })
 
-/** A browser wallet (EIP-6963) that only tells its address: it can't sign or send anything. */
-async function installWallet(page: Page, address: string) {
-  await page.addInitScript(account => {
-    let connected = sessionStorage.getItem('test-wallet') === 'connected' // kept on reload, as a real wallet does
-    const connect = (value: boolean) => {
-      connected = value
-      sessionStorage.setItem('test-wallet', value ? 'connected' : '')
-    }
-    const provider = {
-      request: async ({ method }: { method: string }) => {
-        if (method === 'eth_requestAccounts') connect(true)
-        if (method === 'wallet_revokePermissions') connect(false)
-        if (method === 'eth_chainId') return '0x1'
-        return method.endsWith('ccounts') ? (connected ? [account] : []) : null
-      },
-      on() {},
-      removeListener() {},
-    }
-    const info = { uuid: 'test-wallet', name: 'Test Wallet', rdns: 'test.wallet', icon: 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg"/>' }
-    window.addEventListener('eip6963:requestProvider', () =>
-      window.dispatchEvent(new CustomEvent('eip6963:announceProvider', { detail: Object.freeze({ info, provider }) })))
-  }, address)
-}
-
 const pickTestWallet = (page: Page) => page.getByTestId('rk-wallet-option-test.wallet').click()
 
 const DESKTOP_ONLY = 'the wallet list of a phone has no injected wallets'
@@ -318,6 +295,20 @@ test('Add, replace and remove an exchange', async ({ page }) => {
   await expect(button(page, 'Sources (1)')).toBeVisible()
   await expect(page.getByTestId('table-row').filter({ hasText: 'Binance' })).toHaveCount(0)
   expect((await readSettings(page)).apiKeys).toMatchObject({ binanceApiKey: '', binanceApiSecret: '' })
+})
+
+test('A connected wallet can be disconnected from a portfolio', async ({ page }) => {
+  await installWallet(page, testAddresses[1], { connected: true }) // connected, but not saved
+  await watchAddresses(page, [testAddresses[0]])
+  await page.goto('/dashboard')
+  await button(page, 'Sources (1)').click()
+  await expect(dialog(page)).toContainText('Connected wallet')
+  await expectNoHorizontalScroll(page)
+  const saved = await readSettings(page)
+  await button(page, 'Disconnect').click()
+  await expect(dialog(page)).not.toContainText('Connected wallet')
+  await expect(dialog(page).getByTestId('source')).toHaveCount(1)
+  expect(await readSettings(page)).toEqual(saved)
 })
 
 test('Add and remove a manual position with a decimal amount', async ({ page }) => {

@@ -1,7 +1,7 @@
 import { copyFileSync, existsSync, mkdirSync, writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { expect, test, type Page } from '@playwright/test'
-import { watchAddresses } from './support/app'
+import { installWallet, watchAddresses } from './support/app'
 import { useRecordedData } from './support/recorded'
 import { layoutAddresses, testAddresses } from './support/wallets'
 
@@ -16,6 +16,7 @@ type Shot = {
   name: string; // lowercase letters, digits and dashes: it becomes a file name
   path: string;
   addresses?: string[];
+  wallet?: string; // a browser wallet, already connected
   table?: boolean; // wait for its rows
   open?: (page: Page) => Promise<void>; // for what only shows after a click: a dialog, a warning
 }
@@ -31,6 +32,10 @@ const shots: Shot[] = [
   },
   {
     name: 'sources-dialog', path: '/dashboard', addresses: layoutAddresses, table: true,
+    open: page => page.getByRole('button', { name: /^Sources/ }).click(),
+  },
+  {
+    name: 'sources-dialog-connected', path: '/dashboard', addresses: layoutAddresses, wallet: layoutAddresses[0], table: true,
     open: page => page.getByRole('button', { name: /^Sources/ }).click(),
   },
   { name: 'explore', path: '/explore', table: true },
@@ -63,10 +68,11 @@ function looksTheSame(image: Buffer, file: string) {
   }
 }
 
-for (const { name, path, addresses, table, open } of shots) {
+for (const { name, path, addresses, wallet, table, open } of shots) {
   test(name, async ({ page }, testInfo) => {
     await useRecordedData(page)
     if (addresses) await watchAddresses(page, addresses)
+    if (wallet) await installWallet(page, wallet, { connected: true })
     await page.goto(path)
     const skip = (error: Error) => console.log(`${name}: ${error.message.split('\n')[0]}`)
     await page.waitForLoadState('networkidle', { timeout: TIMEOUT }).catch(skip)

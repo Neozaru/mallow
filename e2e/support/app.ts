@@ -17,6 +17,34 @@ export const parseNumber = (text: string | undefined) => Number((text ?? '').rep
 /** What the app saved in the browser (null: nothing). */
 export const readSettings = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem('settings') ?? 'null'))
 
+/**
+ * A browser wallet (EIP-6963) that only tells its address: it can't sign or send anything.
+ * `connected`: already connected when the app starts.
+ */
+export async function installWallet(page: Page, address: string, { connected = false } = {}) {
+  await page.addInitScript(({ account, startsConnected }) => {
+    // Kept on reload, as a real wallet does.
+    let isConnected = (sessionStorage.getItem('test-wallet') ?? (startsConnected ? 'connected' : '')) === 'connected'
+    const connect = (value: boolean) => {
+      isConnected = value
+      sessionStorage.setItem('test-wallet', value ? 'connected' : '')
+    }
+    const provider = {
+      request: async ({ method }: { method: string }) => {
+        if (method === 'eth_requestAccounts') connect(true)
+        if (method === 'wallet_revokePermissions') connect(false)
+        if (method === 'eth_chainId') return '0x1'
+        return method.endsWith('ccounts') ? (isConnected ? [account] : []) : null
+      },
+      on() {},
+      removeListener() {},
+    }
+    const info = { uuid: 'test-wallet', name: 'Test Wallet', rdns: 'test.wallet', icon: 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg"/>' }
+    window.addEventListener('eip6963:requestProvider', () =>
+      window.dispatchEvent(new CustomEvent('eip6963:announceProvider', { detail: Object.freeze({ info, provider }) })))
+  }, { account: address, startsConnected: connected })
+}
+
 /** Saves wallets in the portfolio the way the app does, before it starts. */
 export async function watchAddresses(page: Page, addresses: string[]) {
   await page.addInitScript(list => {

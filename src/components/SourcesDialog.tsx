@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from 'react';
+import { useAccount, useDisconnect } from 'wagmi';
 import SettingsService, { ExchangeId, EXCHANGES, Settings } from '@/lib/settingsService';
 import EthereumAddress from './EthereumAddress';
 import Modal from './Modal';
@@ -32,6 +33,8 @@ const Source = ({ children, actions }: { children: React.ReactNode; actions: Rea
 /** What the portfolio is made of. Saved keys are never shown. */
 const SourcesDialog = ({ settings, onClose, onReplace, onChange }: SourcesDialogProps) => {
   const [importError, setImportError] = useState<string>()
+  const { address: connectedAddress } = useAccount()
+  const { disconnect } = useDisconnect()
 
   const importFile = async (input: HTMLInputElement) => {
     try {
@@ -76,6 +79,16 @@ const SourcesDialog = ({ settings, onClose, onReplace, onChange }: SourcesDialog
             {symbol} · ${balanceUsd.toLocaleString('en-US')} · {(apy * 100).toFixed(2)} % APY
           </Source>)}
       </Section>
+
+      {/* Saved or not: connecting and saving are two things. */}
+      {connectedAddress && <section className='pb-4'>
+        <h3 className='pb-1 font-bold'>Connected wallet</h3>
+        <div className='flex items-center justify-between gap-2'>
+          <EthereumAddress address={connectedAddress} enableCopy />
+          <button type='button' className={smallButton} onClick={() => disconnect()}>Disconnect</button>
+        </div>
+        <p className='pt-1 text-sm text-grayTxt'>Disconnecting removes nothing from your portfolio.</p>
+      </section>}
 
       <div className='flex gap-2 pt-2'>
         <label className={smallButton}>
