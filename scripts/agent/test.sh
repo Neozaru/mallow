@@ -30,7 +30,7 @@ case "$1 $2" in
   "issue view") case "$*" in *title,body*) echo '{"title":"T","body":"B","author":{"login":"x"},"labels":[],"comments":[],"url":"u","state":"OPEN"}' ;; *) echo "Fix the thing" ;; esac ;;
   "pr create") echo "https://example.test/pull/9" ;;
   "api repos/o/r/actions/workflows/code-audit.yml/runs?status=success&per_page=1") echo "${LAST:-}" ;;
-  "api --paginate") cat "$ISSUES" ;;
+  "api --paginate") case "$*" in */comments\?*) echo "${COMMENT_ID:-}" ;; *) cat "$ISSUES" ;; esac ;;
   "api -X") echo "https://example.test/issues/1" ;;
   "api repos/o/r/pulls?state=open&per_page=100") echo "${OPEN_PRS:-[]}" ;;
 esac
@@ -123,6 +123,56 @@ work fix main "$COMMIT" > /dev/null 2>&1; publish fix failure > /dev/null 2>&1; 
 refused "unfinished" 'unfinished'
 rm -rf "$T/work/agent-result"; publish fix '' > /dev/null 2>&1; rc=$?
 refused "crash before any result" 'before leaving a result'
+
+echo "changelog"
+pushed() { git -C "$T/remote.git" show "agent/issue-7-fix-the-thing:$1"; }
+new_remote; work fix main "$COMMIT; echo 'fix(ui): totals add up again' > .agent-context/pr-title.txt; echo 'Fixes #7' > .agent-context/pr-body.md" > /dev/null 2>&1
+publish fix > /dev/null 2>&1
+check "a missing line is added, from the PR title" test "$(pushed changelog/issue-7.md)" = 'totals add up again'
+check "added as mallow-agent" test "$(git -C "$T/remote.git" log -1 --format='%ae %ce' agent/issue-7-fix-the-thing)" = "$BOT_EMAIL $BOT_EMAIL"
+new_remote; work fix main "mkdir changelog; echo 'My line.' > changelog/issue-7.md; git add changelog; git commit -qm c; $PR" > /dev/null 2>&1
+want="$(git -C "$T/work" rev-parse HEAD)"; publish fix > /dev/null 2>&1
+check "an existing line is kept, nothing added" test "$(git -C "$T/remote.git" rev-parse agent/issue-7-fix-the-thing)" = "$want"
+new_remote
+( cd "$T/seed" && mkdir changelog && echo 'Earlier PR.' > changelog/issue-7.md && git add changelog && git commit -qm c && git push -q origin main )
+work fix main "$COMMIT; $PR" > /dev/null 2>&1; publish fix > /dev/null 2>&1
+check "a second PR of an issue adds its own line" test "$(pushed changelog/issue-7.md)" = $'Earlier PR.\nthing'
+
+new_remote; rm -rf "$T/work"; git clone -q "$T/remote.git" "$T/work"; cd "$T/work" || exit 1
+git config user.name o; git config user.email o@example.test; mkdir changelog; echo 'Not a line.' > changelog/README.md
+echo 'Old one.' > changelog/issue-9.md; git add changelog; GIT_COMMITTER_DATE='2026-01-02T12:00:00Z' git commit -qm a
+echo '- New one.' > changelog/issue-3.md; git add changelog; GIT_COMMITTER_DATE='2026-02-03T12:00:00Z' git commit -qm b
+check "yarn changelog: every line, newest first" test "$(bash "$DIR/changelog.sh")" = $'2026-02-03  #3  New one.\n2026-01-02  #9  Old one.'
+
+echo "screenshots comment"
+git init -q --bare "$T/ui.git"
+png() { printf '\x89PNG\r\n\x1a\nx' > "$1"; }
+ui() { # <directory> ; comment id of an earlier run in $COMMENT_ID
+  : > "$GH_LOG"
+  PR=5 SHA=abcdefg123 SCREENSHOTS_REMOTE="$T/ui.git" bash "$DIR/ui-shots-comment.sh" "$1" > "$T/out" 2>&1; rc=$?
+}
+on_branch() { git -C "$T/ui.git" ls-tree -r --name-only e2e-screenshots | sed 's#.*/##' | sort | paste -sd ' ' -; }
+mkdir "$T/none"; touch "$T/none/done"; ui "$T/none"
+check "nothing differs: no comment, no push" test "$rc" -eq 0 -a -z "$(grep -E 'api -X' "$GH_LOG")" -a -z "$(git -C "$T/ui.git" branch --list)"
+S="$T/shots"; mkdir "$S"; touch "$S/done"
+png "$S/pro-desktop-before.png"; png "$S/pro-desktop-after.png"
+echo '<svg/>' > "$S/swap-phone-after.png"                                  # not a PNG
+png "$S/Odd name-desktop-after.png"; png "$S/x)](y-desktop-after.png"; png "$S/notes.png"  # odd names
+png "$S/big-desktop-after.png"; head -c 4000000 /dev/zero >> "$S/big-desktop-after.png"
+echo secret > "$T/outside"; ln -s "$T/outside" "$S/link-desktop-after.png"
+ui "$S"
+check "comments the pair" test "$rc" -eq 0 -a -n "$(grep '^gh api -X POST repos/o/r/issues/5/comments' "$GH_LOG")"
+check "only small PNG files with a plain name are pushed" test "$(on_branch)" = 'README.md pro-desktop-after.png pro-desktop-before.png'
+check "the images are linked by commit" said "raw.githubusercontent.com/o/r/$(git -C "$T/ui.git" rev-parse e2e-screenshots)/pr-5-"
+check "refused files are counted, not named" said '6 file(s) refused'
+check "refused files are not linked" no said 'notes.png'
+COMMENT_ID=42 ui "$S"
+check "one comment: the earlier one is updated" test -n "$(grep '^gh api -X PATCH repos/o/r/issues/comments/42' "$GH_LOG")" -a -z "$(grep 'api -X POST' "$GH_LOG")"
+check "a second run adds to the branch" test "$(git -C "$T/ui.git" rev-list --count e2e-screenshots)" -eq 2
+COMMENT_ID=42 ui "$T/none"
+check "no difference anymore: the earlier comment says so" said 'Nothing changes on screen'
+ui "$T/absent"
+check "no result from the shots job: fails, no call" test "$rc" -ne 0 -a ! -s "$GH_LOG"
 
 echo "review"
 new_remote; work review agent/issue-8-x "$COMMIT; echo 'Done' > .agent-context/reply.md" > /dev/null 2>&1

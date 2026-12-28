@@ -30,6 +30,13 @@ How mallow-agent works on this repo, in plain words. Design and reasons: `docs/d
 5. **Review (Neozaru).** Review, request changes, or merge. The agent never merges and never pushes to `main`.
    Merging closes the issue through `Fixes #<n>`.
 
+## Changelog and screenshots
+
+Every mallow-agent PR has one line in `changelog/issue-<n>.md`, in plain words for someone who uses the app
+(`changelog/README.md`); `yarn changelog` prints them all. The fix prompt asks for it, and `publish` adds one from the
+PR title when it is missing. A PR that changes the screen also gets a before/after comment, made by a script, with no
+Claude: see [`e2e.md`](e2e.md#beforeafter-screenshots-on-prs). Reasons: `docs/decisions/0015-pr-changelog-screenshots.md`.
+
 ## Asking for changes on an agent PR (`@mallow-agent`)
 
 On an open mallow-agent PR (branch `agent/*`), write a comment that contains `@mallow-agent` and what you want:

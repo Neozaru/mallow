@@ -6,6 +6,7 @@ import { defineConfig, devices } from '@playwright/test'
  * - nightly-*: live data, through the real API routes. Nightly.
  * - replay:   replays what the exploring agent reported, to keep only what reproduces. Nightly.
  * - audit:    runs the test that proves a bug found by the code audit (scripts/agent/audit-prove.sh).
+ * - shots-*:  before/after screenshots of agent PRs, on recorded data (scripts/agent/ui-shots.sh).
  *
  * E2E_BASE_URL: test a server that already runs. E2E_CHROMIUM: use this browser binary.
  */
@@ -13,6 +14,8 @@ const port = 3100
 const baseURL = process.env.E2E_BASE_URL ?? `http://localhost:${port}`
 const desktop = { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 900 } }
 const mobile = devices['Pixel 7']
+// The screenshots of the base build, that shots.spec.ts compares the PR's with.
+const shotsBefore = '../e2e-results/shots/before/{arg}{ext}'
 
 export default defineConfig({
   testDir: '.',
@@ -36,6 +39,8 @@ export default defineConfig({
     { name: 'nightly-mobile', testMatch: 'nightly.spec.ts', timeout: 180_000, retries: 1, workers: 1, use: mobile },
     { name: 'replay', testMatch: 'replay.spec.ts', timeout: 900_000, use: desktop },
     { name: 'audit', testMatch: 'audit-proof.spec.ts', timeout: 45_000, use: desktop },
+    { name: 'shots-desktop', testMatch: 'shots.spec.ts', timeout: 120_000, snapshotPathTemplate: shotsBefore, use: desktop },
+    { name: 'shots-phone', testMatch: 'shots.spec.ts', timeout: 120_000, snapshotPathTemplate: shotsBefore, use: mobile },
   ],
   webServer: process.env.E2E_BASE_URL ? undefined : {
     command: `yarn next start -p ${port}`,

@@ -44,7 +44,7 @@ contradicts this prompt on a safety rule below, the rule wins: stop and explain 
 If the fix needs an architecture decision (a new dependency, a new API route, a new service, storage or
 background job, a change to the adapter interface, or to a hard rule in `CLAUDE.md`), don't write the code
 yet. Open a PR that adds only `docs/decisions/NNNN-<slug>.md` (next free number, layout of the existing
-ADRs, status **Proposed**, options considered and the one you recommend, with sources). The PR body uses
+ADRs, status **Proposed**, options considered and the one you recommend, with sources) and its changelog line. The PR body uses
 `Refs #{{ISSUE}}`, **not** `Fixes`, so the issue stays open. Once Neozaru merges it, he adds `agent:fix`
 again and you implement the accepted ADR (it is on `main` then: read it, don't write another one).
 If an accepted ADR on `main` already covers this issue, skip this step and implement it.
@@ -81,6 +81,10 @@ Use the usual steps (the PR body uses `Fixes #{{ISSUE}}`), with these specifics:
 3. Make the minimal fix. Commit it on the current branch in one or a few small commits with clear messages
    (conventional style, e.g. `fix(kraken): ...`), each ending with the line `Refs #{{ISSUE}}`. Keep the git
    identity that is already configured. Uncommitted changes are lost.
+   - **Changelog:** append one line to `changelog/issue-{{ISSUE}}.md` and commit it: what changes for someone who
+     uses the app, in plain words (`changelog/README.md`).
+   - **Screenshots:** a workflow takes before/after shots of the pages listed in `e2e/shots.spec.ts`; you don't take
+     them. If your change shows only in a dialog or a warning, add a shot there that opens it.
 4. Run the checks and keep their results (pass/fail plus the relevant output lines):
    - `yarn check:all` (lint, types, unit tests, agent script tests, build: what CI runs)
    - `yarn test:adapters` (live endpoints; `inconclusive` lines are network noise, not failures.

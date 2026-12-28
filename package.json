@@ -17,6 +17,8 @@
     "test:e2e:replay": "playwright test -c e2e --project=replay --reporter=line",
     "e2e:explore": "bash scripts/agent/explore-local.sh",
     "e2e:record": "vitest run e2e/record.live.test.ts --reporter=default",
+    "e2e:shots": "bash scripts/agent/ui-shots.sh",
+    "changelog": "bash scripts/agent/changelog.sh",
     "check:all": "yarn lint && yarn tsc --noEmit -p . && yarn test:unit && yarn test:agent && yarn build",
     "check:rpc": "vitest run src/lib/server/rpc.check.test.ts",
     "discover:protocols": "vitest run src/discovery/discovery.live.test.ts --reporter=default"

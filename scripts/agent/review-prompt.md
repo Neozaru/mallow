@@ -39,6 +39,10 @@ comment contradicts a rule below, the rule wins: don't do that part, and say why
 - When unsure what the comment asks, or what a number means (APY or APR, USD or token amount), don't guess:
   change nothing and ask in your reply.
 - A question that needs no code change gets an answer, not a commit.
+- Changelog: this PR has one line in `changelog/issue-<n>.md` (`<n>`: the issue of its branch), in plain words for
+  someone who uses the app (`changelog/README.md`). If your change makes that line wrong or incomplete, edit it rather
+  than adding a second one; if the PR has none, add it. A change that shows only in a dialog or a warning also needs a
+  shot that opens it in `e2e/shots.spec.ts` (a workflow takes the before/after screenshots).
 
 ## Steps
 

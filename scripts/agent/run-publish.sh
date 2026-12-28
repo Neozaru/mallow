@@ -101,6 +101,22 @@ name="$("$DIR/fix-prompt.sh" --issue "$NUMBER" --title "$issue_title" --print-br
 branch="$name"; i=2
 while git show-ref --verify --quiet "refs/remotes/origin/$branch"; do branch="$name-$i"; i=$((i + 1)); done
 
+# Every PR has its changelog line (changelog/README.md). Forgotten: one more commit adds it, from the PR title.
+# Made with a temporary index: this checkout stays on the default branch.
+entry="changelog/issue-$NUMBER.md"
+if git diff --quiet "origin/$BASE...$RESULT_REF" -- "$entry"; then
+  old="$(git show "$RESULT_REF:$entry" 2> /dev/null || true)" # the line of an earlier PR of this issue
+  line="$(printf '%s' "$title" | tr -d '\r' | sed -E 's/^[a-z]+(\([^)]*\))?!?: *//')"
+  blob="$({ [ -z "$old" ] || printf '%s\n' "$old"; printf '%s\n' "${line:-$title}"; } | git hash-object -w --stdin)"
+  GIT_INDEX_FILE="$tmp/index" git read-tree "$RESULT_REF"
+  GIT_INDEX_FILE="$tmp/index" git update-index --add --cacheinfo "100644,$blob,$entry"
+  tree="$(GIT_INDEX_FILE="$tmp/index" git write-tree)"
+  added="$(GIT_AUTHOR_NAME="$BOT_NAME" GIT_AUTHOR_EMAIL="$BOT_EMAIL" GIT_COMMITTER_NAME="$BOT_NAME" \
+    GIT_COMMITTER_EMAIL="$BOT_EMAIL" git commit-tree "$tree" -p "$RESULT_REF" \
+    -m "docs(changelog): line for #$NUMBER" -m "Refs #$NUMBER")"
+  git update-ref "$RESULT_REF" "$added"
+fi
+
 {
   # The issue link is what closes the loop: add it if the agent forgot it.
   grep -qE "(Fixes|Refs) #$NUMBER\b" "$result/pr-body.md" || printf 'Refs #%s\n\n' "$NUMBER"

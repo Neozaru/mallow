@@ -33,6 +33,9 @@ The repo folder is `stabledancer` (old name): don't rename anything.
   add logic or settings to a workflow file (ADR 0008). mallow-agent changes a workflow only when the issue or
   trigger comment needs it: actions pinned by SHA, minimal permissions, changed triggers, secrets and permissions
   named in the PR or reply. Off switch: `workflowChanges` in `scripts/agent/config.json` (ADR 0014).
+- **Changelog and screenshots** (ADR 0015): every mallow-agent PR has one line in `changelog/issue-<n>.md`, in plain
+  words for someone who uses the app (`changelog/README.md`). A workflow comments before/after screenshots of the pages
+  in `e2e/shots.spec.ts`: a change that shows only in a dialog or a warning adds its shot there.
 - When unsure what a number means (APY? APR? USD or token amount?), **ask neozaru**; don't guess.
 - Don't touch uncommitted changes you didn't make (e.g. work in progress in `src/lib/getKrakenBalances.ts`).
 - Exchanges (Binance, Coinbase, Kraken, Bitstamp) are out of scope of the adapter interface for now.
@@ -52,6 +55,8 @@ Yarn 4 is the package manager, through Corepack (`corepack enable`; version pinn
 | `yarn test:e2e:smoke` | Browser tests on recorded data, after `yarn build` (`--headed` to watch). Run it after a UI change: `docs/agent/e2e.md` |
 | `yarn test:e2e:nightly` | Browser tests on live data, after `yarn build` |
 | `yarn e2e:record` | Records the smoke tests' data again (needed when an adapter's fields change) |
+| `yarn e2e:shots [<base>]` | Before/after screenshots of the pages that differ from `<base>` (default `origin/main`), on recorded data |
+| `yarn changelog` | The changelog lines of `changelog/`, newest first |
 | `yarn check:all` | Everything CI blocks on: lint, types, unit and agent tests, build |
 | `yarn tsc --noEmit -p .` | Type check |
 | `yarn lint` | ESLint |
