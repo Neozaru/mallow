@@ -38,6 +38,7 @@ GH
 printf '#!/bin/sh\nexit 0\n' > "$T/bin/yarn"
 chmod +x "$T/bin/"*
 export PATH="$T/bin:$PATH" GH_LOG="$T/gh.log"
+echo '{"workflowChanges": false}' > "$T/config.json"; export AGENT_CONFIG="$T/config.json"
 
 BOT_NAME='mallow-agent[bot]'; BOT_EMAIL='1+mallow-agent[bot]@users.noreply.github.com'
 export BOT_NAME BOT_EMAIL BASE=main REPO=o/r OWNER=o RUN_URL=https://example.test/run GH_TOKEN=x
@@ -140,6 +141,13 @@ new_remote
 work review agent/issue-8-x "$COMMIT; git merge -q origin/main -m merge; echo 'Merged' > .agent-context/reply.md" > /dev/null 2>&1
 publish review > /dev/null 2>&1; rc=$?
 check "merging main (with its workflow changes) is allowed" test "$rc" -eq 0
+export AGENT_CONFIG="$DIR/config.json"
+WORKFLOW="echo x >> .github/workflows/w.yml; git commit -qam workflow"
+new_remote; work fix main "$WORKFLOW; $PR" > /dev/null 2>&1; publish fix > /dev/null 2>&1; rc=$?
+check "workflowChanges on: a workflow change opens a PR" test "$rc" -eq 0 -a -n "$(grep '^gh pr create' "$GH_LOG")"
+new_remote; work review agent/issue-8-x "$WORKFLOW; echo 'Done' > .agent-context/reply.md" > /dev/null 2>&1
+want="$(git -C "$T/work" rev-parse HEAD)"; publish review > /dev/null 2>&1
+check "workflowChanges on: a workflow change is pushed to the PR branch" test "$(git -C "$T/remote.git" rev-parse agent/issue-8-x)" = "$want"
 
 echo "config and comment"
 cd "$DIR/../.." || exit 1

@@ -29,8 +29,10 @@ The repo folder is `stabledancer` (old name): don't rename anything.
   Every contract address and API URL added gets a source link (record + PR).
 - **Never merge, never push to `main`.** Work on a branch, open a PR, the owner reviews.
   PRs are opened by the `mallow-agent` GitHub App, never under the owner's identity.
-- **Agent behaviour lives in `scripts/agent/`** (models, tools, prompts, logic), not in `.github/workflows/`, which
-  mallow-agent can't push. Don't add logic or settings to a workflow file (ADR 0008).
+- **Agent behaviour lives in `scripts/agent/`** (models, tools, prompts, logic), not in `.github/workflows/`. Don't
+  add logic or settings to a workflow file (ADR 0008). mallow-agent changes a workflow only when the issue or
+  trigger comment needs it: actions pinned by SHA, minimal permissions, changed triggers, secrets and permissions
+  named in the PR or reply. Off switch: `workflowChanges` in `scripts/agent/config.json` (ADR 0014).
 - When unsure what a number means (APY? APR? USD or token amount?), **ask neozaru**; don't guess.
 - Don't touch uncommitted changes you didn't make (e.g. work in progress in `src/lib/getKrakenBalances.ts`).
 - Exchanges (Binance, Coinbase, Kraken, Bitstamp) are out of scope of the adapter interface for now.

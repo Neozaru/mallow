@@ -1,4 +1,5 @@
 {
+  "workflowChanges": true,
   "fix": {
     "model": "claude-sonnet-5-6",
     "maxTurns": 150,
@@ -9,7 +10,7 @@
       "Bash(yarn:*)", "Bash(git:*)", "Bash(ls:*)", "Bash(wc:*)", "Bash(mkdir:*)", "Bash(rm:*)", "Bash(mv:*)"
     ],
     "disallowedTools": [
-      "Read(//proc/**)", "Edit(.github/workflows/**)", "Write(.github/workflows/**)",
+      "Read(//proc/**)",
       "Bash(git push:*)", "Bash(curl:*)", "Bash(wget:*)", "Bash(env:*)", "Bash(printenv:*)"
     ]
   },
@@ -23,7 +24,7 @@
       "Bash(yarn:*)", "Bash(git:*)", "Bash(ls:*)", "Bash(wc:*)", "Bash(mkdir:*)", "Bash(rm:*)", "Bash(mv:*)"
     ],
     "disallowedTools": [
-      "Read(//proc/**)", "Edit(.github/workflows/**)", "Write(.github/workflows/**)",
+      "Read(//proc/**)",
       "Bash(git push:*)", "Bash(curl:*)", "Bash(wget:*)", "Bash(env:*)", "Bash(printenv:*)"
     ]
   },

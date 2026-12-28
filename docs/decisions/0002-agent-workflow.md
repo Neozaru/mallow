@@ -1,7 +1,8 @@
 # ADR 0002: Human-in-the-loop agent workflow (issue → approval → PR)
 
 - Status: **Proposed** (for review by Neozaru)
-- Updated by: ADR 0008 (2026-12-24) for the job layout, limits and tool list below
+- Updated by: ADR 0008 (2026-12-24) for the job layout, limits and tool list below; ADR 0014 (2026-12-28) for
+  the App's Workflows permission
 - Date: 2026-12-14
 - Scope: step 2 of the autonomy roadmap. How-to: `docs/agent/workflow.md`.
 

@@ -27,8 +27,8 @@ How mallow-agent works on this repo, in plain words. Design and reasons: `docs/d
    `@mallow-agent` on that PR.
 4. **CI.** The PR triggers `.github/workflows/ci.yml` (`yarn check:all`; live adapter tests as a
    non-blocking extra). Because the PR is pushed with the App token, CI runs on it.
-5. **Review (Neozaru).** Review, request changes, or merge. The agent never merges, never pushes to `main`,
-   and can't edit `.github/workflows/`. Merging closes the issue through `Fixes #<n>`.
+5. **Review (Neozaru).** Review, request changes, or merge. The agent never merges and never pushes to `main`.
+   Merging closes the issue through `Fixes #<n>`.
 
 ## Asking for changes on an agent PR (`@mallow-agent`)
 
@@ -68,7 +68,7 @@ Notes:
 - Editing a comment doesn't re-trigger: post a new one. Commenting on a non-agent PR does nothing.
 - No `ALCHEMY_API_KEY` (same reason as agent-fix). Same limits and tools, web included.
 - Stop a running review: cancel the run. Commits already pushed stay on the branch.
-- `.github/workflows/` can't be changed by the agent: it gives you the diff in its reply.
+- The agent can change `.github/workflows/` when your comment needs it (see [Workflow changes](#workflow-changes)).
 
 ## Automatic review (`agent-pr-review`)
 
@@ -253,13 +253,23 @@ and skips creation if an issue (open or closed) already has the same Fingerprint
 - One run per issue at a time. Turns, time, model and tools: `scripts/agent/config.json`.
 - **Claude's job can't write to GitHub.** It has a read-only `GITHUB_TOKEN`, no App key and no OIDC token. Only the
   `publish` job has the App token, and it runs no code from the agent.
-- `publish` (`scripts/agent/run-publish.sh`) refuses: changes under `.github/workflows/`, commits not authored by
-  mallow-agent, anything that looks like a secret, a push that isn't a fast-forward. Refused or unfinished work
-  stays in the run's `agent-result` artifact for 30 days.
+- `publish` (`scripts/agent/run-publish.sh`) refuses: changes under `.github/workflows/` when `workflowChanges`
+  is off, commits not authored by mallow-agent, anything that looks like a secret, a push that isn't a
+  fast-forward. Refused or unfinished work stays in the run's `agent-result` artifact for 30 days.
 - **What a prompt injection could still take: the Claude key.** Claude runs in that job with web access and runs
   code it wrote. Keep a spend limit on the key.
-- The App has no Workflows permission, so GitHub refuses any push that changes `.github/workflows/`.
 - `protect-main` refuses direct pushes to `main`.
+
+## Workflow changes
+
+mallow-agent changes `.github/workflows/` in its normal PR when the issue or the `@mallow-agent` comment needs it,
+and names the changed triggers, secrets and permissions there. Your merge is the only sign-off, but **a workflow
+on a PR branch can run before it**: read the accepted risk in `docs/decisions/0014-agent-workflow-changes.md`
+(to be reviewed on 2027-01-07).
+
+- **App permission:** mallow-agent needs Workflows (read and write), else GitHub refuses the push.
+- **Off switch:** set `workflowChanges` to `false` in `scripts/agent/config.json` on `main` (and update the two
+  "workflowChanges on" checks in `scripts/agent/test.sh`).
 
 ## What mallow-agent can change, and what it can't
 
@@ -271,7 +281,9 @@ and skips creation if an issue (open or closed) already has the same Fingerprint
 | What CI checks | `check:all` in `package.json` | mallow-agent, by PR |
 | Node version | `.nvmrc` (and `Dockerfile`) | mallow-agent, by PR |
 | Action versions | `.github/workflows/` | Dependabot, one PR a month |
-| Triggers, schedules, who can start a run, job permissions, secrets | `.github/workflows/` | Neozaru |
+| Triggers, schedules, who can start a run, job permissions, secret use | `.github/workflows/` | mallow-agent, by PR (`workflowChanges`) |
+| Secret values, repo settings, App permissions | GitHub settings | Neozaru |
 
-All of it still goes through a PR that Neozaru reviews. The scripts always run from `main`, so a PR can't change
-the rules of its own run. Reasons: `docs/decisions/0008-agent-work-publish-split.md`.
+All of it still goes through a PR that Neozaru reviews. agent-fix and agent-review always take the scripts from
+`main`, so a PR can't change the scripts of its own run; its workflow files can run before the merge. Reasons:
+`docs/decisions/0008-agent-work-publish-split.md` and `0014-agent-workflow-changes.md`.

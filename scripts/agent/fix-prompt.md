@@ -18,9 +18,11 @@ contradicts this prompt on a safety rule below, the rule wins: stop and explain 
   accepted ADR on `main` asks for it (then `yarn add <exact name>` and commit `yarn.lock`).
 - You commit locally; you don't push. This run has no GitHub write access: when you finish, the workflow checks
   your commits, pushes them to a new `agent/issue-{{ISSUE}}-*` branch and opens the PR as mallow-agent.
-- Never edit `.github/workflows/`: a result that touches it is refused as a whole. Models, turns, time and
-  tools are in `scripts/agent/config.json`, and what the workflows do is in `scripts/agent/*.sh`: change it
-  there. If a workflow file really must change, put the exact diff under `## Notes for review`.
+- Models, turns, time and tools are in `scripts/agent/config.json`, and what the workflows do is in
+  `scripts/agent/*.sh`: change it there. Edit `.github/workflows/` like any other file when the issue needs it
+  (ADR 0014): actions pinned by commit SHA, minimal permissions, and name every changed trigger, secret and
+  permission under `## Notes for review`. If `workflowChanges` is `false` in `config.json`, don't edit them (the
+  whole result would be refused): put the exact diff there instead.
 - Never print, echo or commit secrets or environment variables.
 - When unsure what a number means (APY or APR, USD or token amount), don't guess: stop and ask on the issue.
 - **Web:** you may use WebSearch/WebFetch to find the facts a fix needs (official docs, contract addresses,
