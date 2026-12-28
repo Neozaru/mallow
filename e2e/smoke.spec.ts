@@ -28,6 +28,8 @@ test.afterEach(async ({}, testInfo) => {
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
 const portfolioTitle = (page: Page) => page.getByRole('heading', { name: 'My portfolio' })
 const dialog = (page: Page) => page.getByRole('dialog')
+// Exact: Next's hidden route announcer can repeat the title, badge included.
+const notSaved = (page: Page) => page.getByText('not saved', { exact: true })
 
 async function expectPositionsOf(page: Page, account: string) {
   await expect(async () => { // currency rates arrive after the positions
@@ -146,7 +148,7 @@ test('First visit: check an address, save it, reload', async ({ page }) => {
   await page.getByLabel('Check any address').fill(testAddresses[0])
   await button(page, 'Check').click()
   await expect(page).toHaveURL(new RegExp(`/dashboard/${testAddresses[0]}$`))
-  await expect(page.getByText('not saved')).toBeVisible()
+  await expect(notSaved(page)).toBeVisible()
   expect(await readSettings(page), 'checking must not save').toBeNull()
   await watchAnother(page, 'Check any address')
 
@@ -172,7 +174,7 @@ test('Checking an address does not change the saved portfolio', async ({ page })
   await page.getByLabel('Check another address without saving it').fill(testAddresses[1])
   await button(page, 'Check').click()
   await expect(page).toHaveURL(new RegExp(`/dashboard/${testAddresses[1]}$`))
-  await expect(page.getByText('not saved')).toBeVisible()
+  await expect(notSaved(page)).toBeVisible()
   await expect(button(page, 'Save to my portfolio')).toBeVisible()
   await watchAnother(page, 'Check another address without saving it')
   await expect(portfolioTitle(page)).toBeVisible()
@@ -188,7 +190,7 @@ test('Checking an address does not change the saved portfolio', async ({ page })
   await page.goto(`/dashboard/${testAddresses[0]}`)
   await expect(page.getByRole('link', { name: 'My portfolio' })).toBeVisible()
   await expect(button(page, 'Save to my portfolio')).toHaveCount(0)
-  await expect(page.getByText('not saved')).toHaveCount(0)
+  await expect(notSaved(page)).toHaveCount(0)
 })
 
 test('Add and remove a wallet', async ({ page }) => {
@@ -224,7 +226,7 @@ test('A connected wallet is shown, and saved only on demand', async ({ page, isM
   await page.goto('/dashboard')
   await button(page, 'Connect wallet').click()
   await pickTestWallet(page)
-  await expect(page.getByText('not saved')).toBeVisible()
+  await expect(notSaved(page)).toBeVisible()
   expect(await readSettings(page)).toBeNull()
 
   // With nothing saved, the connected wallet takes the place of the first visit: the field comes with it.
