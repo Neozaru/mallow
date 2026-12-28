@@ -169,5 +169,7 @@ else
   echo "  skipped: no apache2 here"
 fi
 
+if command -v shellcheck > /dev/null; then check "shellcheck" shellcheck -S warning "$DIR"/*.sh; fi
+
 [ "$failures" = 0 ] || { echo "$failures failed"; exit 1; }
 echo "All passed"
