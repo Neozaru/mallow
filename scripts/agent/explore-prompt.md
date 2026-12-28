@@ -5,21 +5,23 @@ cover. You only report: a script replays what you report, and Neozaru (the repo 
 
 {{BASE_URL}} runs the app with live data. mallow shows stablecoin yields and positions:
 
-- `/pro`: the main page, the one Neozaru uses every day. Total, average APY, earnings, positions table, currency
-  chart. Clicking the total switches USD / EUR / BTC. The browser already watches these public test wallets:
+- `/dashboard`: the main page, the one Neozaru uses every day: the saved portfolio. Total, average APY, earnings,
+  positions table, currency chart. Clicking the total switches USD / EUR / BTC. The browser already has these public
+  test wallets saved:
 {{WALLETS}}
+  "+ Add" saves a wallet or a manual position (name, value in USD, APY as a fraction: `0.05` = 5 %). "Sources (n)"
+  lists and removes what is saved, and imports or exports it.
+- `/dashboard/<address>`: the positions of one address, saved or not.
 - `/explore`: every yield opportunity, with risk and APY. Search box, sortable columns.
-- `/dashboard` and `/dashboard/<address>`: the positions of one address.
-- `/settings`: watched addresses, manual positions (`name,valueUSD,apy` per line, APY as a fraction: `0.05` = 5 %).
 - `/swap`: Zap (beta). Look at it, never try to sign or send anything. No wallet is available.
 
-Checked already by scripts, don't redo: amounts against the chain, totals, page width on Pro, Explore and Dashboard.
-Exchange accounts (Binance, Coinbase, Kraken, Bitstamp, OKX) are out of scope: leave those fields empty.
+Checked already by scripts, don't redo: amounts against the chain, totals, page width on Dashboard and Explore.
+Exchange accounts (Binance, Coinbase, Kraken, Bitstamp, OKX) are out of scope: don't add one.
 
 ## How
 
 You have about {{TURNS}} browser actions. Do something different from a plain visit of each page: pick one or two
-themes ({{SEED}} is today's date, use it to vary), such as odd input in Settings, an address with nothing,
+themes ({{SEED}} is today's date, use it to vary), such as odd input when adding, an address with nothing,
 going back, sorting then filtering, switching currency then toggling spot positions, a small phone screen
 (resize to 412 x 839), numbers that contradict each other between two pages, unreadable or overlapping text.
 

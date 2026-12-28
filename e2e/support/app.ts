@@ -14,7 +14,10 @@ export type Row = {
 
 export const parseNumber = (text: string | undefined) => Number((text ?? '').replace(/[^0-9.-]/g, '') || NaN)
 
-/** Sets the watched addresses the way the Settings page does, before the app starts. */
+/** What the app saved in the browser (null: nothing). */
+export const readSettings = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem('settings') ?? 'null'))
+
+/** Saves wallets in the portfolio the way the app does, before it starts. */
 export async function watchAddresses(page: Page, addresses: string[]) {
   await page.addInitScript(list => {
     if (localStorage.getItem('settings')) return // keep what the test saved itself

@@ -18,11 +18,11 @@ mkdir -p e2e-results
 rm -f e2e-results/exploration.json e2e-results/findings.jsonl
 if [ -z "${E2E_BASE_URL:-}" ]; then
   export PORT=3100 E2E_BASE_URL=http://localhost:3100
-  if curl -fs -o /dev/null "$E2E_BASE_URL/settings"; then echo "Using the server already on port $PORT"; else
+  if curl -fs -o /dev/null "$E2E_BASE_URL/dashboard"; then echo "Using the server already on port $PORT"; else
     TRUST_PROXY=1 node_modules/.bin/next start -p "$PORT" > e2e-results/server.log 2>&1 &
     server=$!
     trap 'kill "$server" 2> /dev/null || true' EXIT
-    curl -fs -o /dev/null --retry 30 --retry-delay 1 --retry-connrefused "$E2E_BASE_URL/settings" \
+    curl -fs -o /dev/null --retry 30 --retry-delay 1 --retry-connrefused "$E2E_BASE_URL/dashboard" \
       || { echo "The app did not start (yarn build first?): see e2e-results/server.log" >&2; exit 1; }
   fi
 fi

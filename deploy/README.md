@@ -69,7 +69,7 @@ sudo certbot --apache -d staging.mallow.money --redirect
 
 # 6. Check
 curl -sI https://staging.mallow.money/ | head -1               # 401
-curl -sI -u neozaru https://staging.mallow.money/pro | head -1  # 200
+curl -sI -u neozaru https://staging.mallow.money/dashboard | head -1  # 200
 curl -sI -u neozaru https://staging.mallow.money/ | grep -i x-robots-tag
 sudo certbot renew --dry-run --cert-name staging.mallow.money   # acme path still reachable with auth on
 sudo docker logs -f mallow-watchtower                           # next merge → "Found new ... image"

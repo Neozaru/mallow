@@ -46,7 +46,7 @@ export default defineConfig({
     command: `yarn next start -p ${port}`,
     cwd: '..',
     env: { TRUST_PROXY: '1' }, // see useOwnVisitorIp
-    url: `${baseURL}/settings`,
+    url: `${baseURL}/dashboard`,
     reuseExistingServer: !process.env.CI,
     timeout: 60_000,
   },

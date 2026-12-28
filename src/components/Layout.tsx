@@ -6,7 +6,7 @@ import LoadingSpinner from './LoadingSpinner'
 
 interface LayoutProps {
   children: React.ReactNode;
-  page: 'dashboard' | 'explore' | 'swap' | 'pro' | 'settings'
+  page: 'dashboard' | 'explore' | 'swap'
 }
 
 const Layout: React.FC<LayoutProps> = ({ children, page }) => (

@@ -23,10 +23,18 @@ type Shot = {
 // A change that shows only in a dialog or a warning needs its own line here, with `open`.
 const shots: Shot[] = [
   { name: 'dashboard', path: `/dashboard/${testAddresses[0]}`, table: true },
-  { name: 'pro', path: '/pro', addresses: layoutAddresses, table: true },
+  { name: 'portfolio', path: '/dashboard', addresses: layoutAddresses, table: true },
+  { name: 'first-visit', path: '/dashboard' },
+  {
+    name: 'add-dialog', path: '/dashboard', addresses: layoutAddresses, table: true,
+    open: page => page.getByRole('button', { name: '+ Add' }).click(),
+  },
+  {
+    name: 'sources-dialog', path: '/dashboard', addresses: layoutAddresses, table: true,
+    open: page => page.getByRole('button', { name: /^Sources/ }).click(),
+  },
   { name: 'explore', path: '/explore', table: true },
   { name: 'swap', path: '/swap' },
-  { name: 'settings', path: '/settings', addresses: layoutAddresses },
 ]
 
 /** The page once it stops moving (late data, images, chart animations): two identical screenshots in a row. */

@@ -25,6 +25,8 @@ type AllBalancesProps = {
   displayAccounts?: boolean;
   enableExchanges?: boolean;
   enableSwapLinks?: boolean;
+  /** Buttons shown between the total and the positions, also while loading. */
+  actions?: React.ReactNode;
 };
 
 const formatUsdBalance = (balance: number, minimumFractionDigits = 0, maximumFractionDigits = 0)  => {
@@ -214,7 +216,8 @@ const AllBalances: React.FC<AllBalancesProps> = ({
   accountAddresses,
   manualPositions = emptyArray,
   displayAccounts = false,
-  enableExchanges = false
+  enableExchanges = false,
+  actions
 }) => {
   const { data: allBalances, isLoading, failedSources } = useAllBalances({
     accountAddresses,
@@ -318,7 +321,7 @@ const AllBalances: React.FC<AllBalancesProps> = ({
 
   const isPartial = failedSources.length > 0
 
-  return isLoading ? <LoadingSpinner/>
+  return isLoading ? <>{actions}<LoadingSpinner/></>
     : <>
         {isPartial && <FailedSources role='alert' data-testid='failed-sources'>
           ⚠️ Could not load: {failedSources.join(', ')}. Positions may be missing, so the total, APY and earnings are incomplete.
@@ -339,6 +342,7 @@ const AllBalances: React.FC<AllBalancesProps> = ({
             </Details>}
           </Summary>
         </ComponentHeader>
+        {actions && <div className='pt-3'>{actions}</div>}
         <div className='flex flex-row items-center justify-between px-2 pb-2'>
           <ToggleButton label='Include spot positions' enabled={countSpot} setEnabled={setCountSpot} />
         </div>
