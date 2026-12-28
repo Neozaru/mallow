@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 # `yarn e2e:shots [<base>]`: opens the same pages of <base> (default: origin/main) and of this checkout, both on this
-# checkout's recorded smoke data, desktop and phone (e2e/shots.spec.ts). Only the pairs that differ are kept, in
-# e2e-results/shots/changed/ as <page>-<device>-before.png and -after.png. Needs `yarn playwright install chromium`.
+# checkout's recorded smoke data, desktop and phone (e2e/shots.spec.ts). Only what differs is kept, in
+# e2e-results/shots/changed/ as <page>-<device>-before.png and -after.png, one screen each, plus <page>-<device>-more
+# when something also differs further down. The menu has its own pair, menu-<device>.
+# Needs `yarn playwright install chromium`.
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/../.."
 base="${1:-origin/main}"
@@ -36,7 +38,10 @@ shoot() { # <app directory> <before|after>
   stop
 }
 shoot "$tmp/base" before
-shoot "$PWD" after # compares, and fills changed/
+shoot "$PWD" after
+# No server needed: E2E_BASE_URL only keeps Playwright from starting one.
+E2E_BASE_URL="http://localhost:$port" SHOTS_SIDE=compare \
+  yarn playwright test -c e2e --project=shots-desktop --project=shots-phone --reporter=line # fills changed/
 # Tells ui-shots-comment.sh that the comparison ran to its end, even with nothing to show.
 touch "$out/changed/done"
 echo "Pairs that differ: $(find "$out/changed" -name '*-after.png' | wc -l) (in $out/changed)"

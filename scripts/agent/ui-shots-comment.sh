@@ -11,7 +11,7 @@ export LC_ALL=C
 BRANCH=e2e-screenshots
 MARKER='<!-- ui-shots -->'
 MAX_BYTES=$((3 * 1024 * 1024))
-MAX_FILES=40
+MAX_FILES=60
 dir="${1:?screenshots directory required}"
 [[ "$PR" =~ ^[0-9]+$ ]] || { echo "ui-shots-comment.sh: PR number required" >&2; exit 2; }
 [ -f "$dir/done" ] || { echo "ui-shots-comment.sh: no result from the shots job in $dir" >&2; exit 1; }
@@ -27,6 +27,8 @@ shopt -s nullglob dotglob
 for file in "$dir"/*; do
   name="${file##*/}"
   [ "$name" != 'done' ] || continue
+  # "More changes further down": only the file's name is used.
+  [[ ! "$name" =~ ^[a-z0-9][a-z0-9-]{0,60}-(desktop|phone)-more$ ]] || continue
   if [[ "$name" =~ ^[a-z0-9][a-z0-9-]{0,60}-(desktop|phone)-(before|after)\.png$ ]] && [ "$accepted" -lt "$MAX_FILES" ] \
     && is_small_png "$file"; then
     cp "$file" "$tmp/ok/$name"; accepted=$((accepted + 1))
@@ -83,11 +85,12 @@ cell() { # <file name>
   if [ "$((accepted + refused))" -eq 0 ]; then
     echo "Nothing changes on screen at commit \`${SHA:0:7}\` ([run]($RUN_URL))."
   else
-    echo "Commit \`${SHA:0:7}\`, on recorded data ([run]($RUN_URL)). Only the pages that differ from the base."
+    echo "Commit \`${SHA:0:7}\`, on recorded data ([run]($RUN_URL)). Only what differs from the base, one screen at the first change."
     # <page>-<device>, once per pair.
     for pair in $(cd "$tmp/ok" && for f in *.png; do f="${f%-before.png}"; echo "${f%-after.png}"; done | sort -u); do
       printf '\n**%s, %s**\n\n| Before | After |\n|---|---|\n| %s | %s |\n' \
         "${pair%-*}" "${pair##*-}" "$(cell "$pair-before.png")" "$(cell "$pair-after.png")"
+      [ ! -f "$dir/$pair-more" ] || printf '\nMore changes below this screen.\n'
     done
     if [ "$refused" -gt 0 ]; then
       printf '\n%s file(s) refused (not a small PNG with a plain name): see the run log.\n' "$refused"

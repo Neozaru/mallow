@@ -61,8 +61,21 @@ yarn e2e:shots                     # against origin/main; or: yarn e2e:shots <br
 ```
 
 It builds the base and your checkout, opens the pages listed in `e2e/shots.spec.ts` of both on your checkout's
-recorded data, desktop and phone, and keeps only the pairs that differ, in `e2e-results/shots/changed/`. No network, no
+recorded data, desktop and phone, and keeps only what differs, in `e2e-results/shots/changed/`. No network, no
 Claude. Colors closer than 2 % count as equal (anti-aliasing isn't the same on every render).
+
+**What is compared** (`e2e/support/compare-shots.ts`):
+
+- A page, without the menu (Sidebar on desktop, BottomBar on phone): a pair only when its own content changed.
+- The menu, apart: when it changed, one `menu` pair per device, taken from the first page of the list where it differs.
+- A shot with a dialog open (`role="dialog"`): the dialog and its backdrop, not the page behind.
+
+**What the images show:** one screen (1280 × 900, or 412 × 839 on phone), menu included, the same area before and after:
+the top of the page, or around the first change when it is further down. When something else differs below that screen,
+the comment says so; a page that gets longer or shorter differs down to its end. Transparent: the page ends there.
+
+The menu is found by its class names (`sidebarContainer`, `bottomBarContainer`), which the base build has too. Rename
+them and update `MENU` in `e2e/shots.spec.ts`; a menu that isn't found counts as part of every page.
 
 **On GitHub** (`pr-ui-screenshots.yml`): on PRs from `agent/*` branches of this repo that change `src/`, `public/` or
 the app's config, one comment shows the pairs, updated on each push. Nothing differs: no comment. The job `shots` runs
@@ -72,8 +85,6 @@ It uses `GITHUB_TOKEN`, not the App.
 
 **Add a shot** for what only shows after a click (a dialog, a warning): one line in `shots` in `e2e/shots.spec.ts`, with
 `open` to get there. On the base, which may not have it, the page is photographed as it is.
-
-On a phone, the bottom bar is drawn where the first screen ends and hides what is under it.
 
 ## Test wallets
 

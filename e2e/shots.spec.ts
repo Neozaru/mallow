@@ -1,19 +1,26 @@
-import { copyFileSync, existsSync, mkdirSync, writeFileSync } from 'node:fs'
+import { mkdirSync, writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Page, type PageScreenshotOptions } from '@playwright/test'
 import { installWallet, watchAddresses } from './support/app'
+import { compareShots } from './support/compare-shots'
 import { useRecordedData } from './support/recorded'
 import { layoutAddresses, testAddresses } from './support/wallets'
 
 // Screenshots for the before/after comment on PRs. scripts/agent/ui-shots.sh runs this against the base build
-// (SHOTS_SIDE=before), then against the PR's, on recorded data. No check here: a page that is broken or lacks a
-// button is photographed as it is.
+// (SHOTS_SIDE=before), then against the PR's (after), on recorded data, then compares the two (compare). No check
+// here: a page that is broken or lacks a button is photographed as it is.
 const OUT = fileURLToPath(new URL('../e2e-results/shots/', import.meta.url))
-const SIDE = process.env.SHOTS_SIDE === 'before' ? 'before' : 'after'
+const SIDE = process.env.SHOTS_SIDE ?? 'after'
 const TIMEOUT = 15_000
+const SHOT: PageScreenshotOptions = { animations: 'disabled', caret: 'hide', scale: 'css' }
+// The menu all pages share is compared apart: a change in it must not count as a change of every page. Matched by
+// class name, because the base build must have it too.
+const MENU = '[class*="sidebarContainer"], [class*="bottomBarContainer"]'
+// What a dialog shot compares: the dialog and its backdrop, not the page behind it.
+const HIDE_BEHIND_DIALOG = 'body > :not(:has([role=dialog])) { visibility: hidden !important }'
 
 type Shot = {
-  name: string; // lowercase letters, digits and dashes: it becomes a file name
+  name: string; // lowercase letters, digits and dashes: it becomes a file name. Not 'menu'
   path: string;
   addresses?: string[];
   wallet?: string; // a browser wallet, already connected
@@ -45,8 +52,8 @@ const shots: Shot[] = [
 ]
 
 /** The page once it stops moving (late data, images, chart animations): two identical screenshots in a row. */
-async function stableScreenshot(page: Page) {
-  const take = () => page.screenshot({ fullPage: true, animations: 'disabled', caret: 'hide', scale: 'css' })
+async function stableScreenshot(page: Page, options: PageScreenshotOptions) {
+  const take = () => page.screenshot({ ...SHOT, ...options })
   let last = await take()
   for (let i = 0; i < 20; i++) {
     await page.waitForTimeout(500)
@@ -57,20 +64,13 @@ async function stableScreenshot(page: Page) {
   return last
 }
 
-/**
- * The same page isn't always rendered to the same bytes (anti-aliasing, a few pixels of rounded corners): colors
- * this close count as equal. Playwright's default, 0.2, would also hide a change of shade.
- */
-function looksTheSame(image: Buffer, file: string) {
-  try {
-    expect(image).toMatchSnapshot(file, { threshold: 0.02 }) // against before/<file>: see snapshotPathTemplate
-    return true
-  } catch {
-    return false
-  }
+if (SIDE === 'compare') {
+  test('compare', async ({ page }, testInfo) => {
+    await compareShots(page, testInfo, OUT, testInfo.project.name.replace('shots-', ''), shots.map(shot => shot.name))
+  })
 }
 
-for (const { name, path, addresses, wallet, down, table, open } of shots) {
+for (const { name, path, addresses, wallet, down, table, open } of SIDE === 'compare' ? [] : shots) {
   test(name, async ({ page }, testInfo) => {
     await useRecordedData(page)
     if (down) await page.route(down, route => route.fulfill({ status: 502, json: { error: 'down' } }))
@@ -85,14 +85,17 @@ for (const { name, path, addresses, wallet, down, table, open } of shots) {
     await open?.(page).catch(skip)
     await page.evaluate(() => document.fonts.ready)
 
-    const file = `${name}-${testInfo.project.name.replace('shots-', '')}.png`
-    const image = await stableScreenshot(page)
+    const id = `${name}-${testInfo.project.name.replace('shots-', '')}`
+    const save = (suffix: string, image: Buffer) => writeFileSync(`${OUT}${SIDE}/${id}${suffix}.png`, image)
     mkdirSync(`${OUT}${SIDE}`, { recursive: true })
-    writeFileSync(`${OUT}${SIDE}/${file}`, image)
-    if (SIDE === 'before' || !existsSync(`${OUT}before/${file}`) || looksTheSame(image, file)) return
-    console.log(`Differs: ${file}`)
-    mkdirSync(`${OUT}changed`, { recursive: true })
-    copyFileSync(`${OUT}before/${file}`, `${OUT}changed/${file.replace('.png', '-before.png')}`)
-    copyFileSync(`${OUT}${SIDE}/${file}`, `${OUT}changed/${file.replace('.png', '-after.png')}`)
+    if (await page.getByRole('dialog').count()) {
+      save('', await stableScreenshot(page, { style: HIDE_BEHIND_DIALOG }))
+      save('-screen', await page.screenshot(SHOT))
+      return
+    }
+    save('', await stableScreenshot(page, { fullPage: true, style: `:is(${MENU}) { visibility: hidden !important }` }))
+    const menu = page.locator(MENU).filter({ visible: true })
+    if (await menu.count()) save('-menu', await menu.first().screenshot(SHOT))
+    else console.log(`${name}: no menu found`)
   })
 }
