@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { isAddress } from 'viem';
 
 export const inputClassName = 'w-full min-w-0 rounded border border-[#ccc] bg-[rgb(48,16,99)] p-2.5 text-sm text-white'
@@ -11,13 +11,20 @@ type AddressFormProps = {
   label: string;
   button: string;
   onAddress: (address: EvmAddressInternal) => void;
+  /** Once true, the field takes the cursor and is scrolled into view. */
+  focus?: boolean;
 }
 
 /** An address field and its button. */
-const AddressForm = ({ label, button, onAddress }: AddressFormProps) => {
+const AddressForm = ({ label, button, onAddress, focus = false }: AddressFormProps) => {
   const [value, setValue] = useState('')
   const [isInvalid, setIsInvalid] = useState(false)
   const id = useId()
+  const input = useRef<HTMLInputElement>(null)
+
+  useEffect(() => {
+    if (focus) input.current?.focus()
+  }, [focus])
 
   const submit = (event: React.FormEvent) => {
     event.preventDefault()
@@ -34,6 +41,7 @@ const AddressForm = ({ label, button, onAddress }: AddressFormProps) => {
       <label htmlFor={id} className='block pb-1 text-base'>{label}</label>
       <div className='flex gap-2'>
         <input
+          ref={input}
           id={id}
           className={inputClassName}
           type='text'

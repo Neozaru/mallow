@@ -3,8 +3,9 @@
 import { useEffect, useState } from 'react';
 import { useAccount } from 'wagmi';
 import { useConnectModal } from '@rainbow-me/rainbowkit';
+import { FaUniversity, FaWallet } from 'react-icons/fa';
 import SettingsService, { Exchange, ExchangeId, EXCHANGES } from '@/lib/settingsService';
-import ActionButton from './ActionButton';
+import ActionButton, { linkStyle } from './ActionButton';
 import AddressForm, { inputClassName } from './AddressForm';
 import Modal from './Modal';
 
@@ -135,8 +136,8 @@ const ManualStep = ({ onSaved }: { onSaved: OnSaved }) => {
 }
 
 const steps = {
-  wallet: { label: 'Wallet', Step: WalletStep },
-  exchange: { label: 'Exchange', Step: ExchangeStep },
+  wallet: { label: 'Wallet', icon: <FaWallet />, Step: WalletStep },
+  exchange: { label: 'Exchange', icon: <FaUniversity />, Step: ExchangeStep },
   manual: { label: 'Manual position', Step: ManualStep },
 }
 
@@ -148,8 +149,12 @@ const AddDialog = ({ onClose, onSaved }: { onClose: () => void; onSaved: OnSaved
     <Modal title={step ? `Add: ${steps[step].label.toLowerCase()}` : 'Add to my portfolio'} onClose={onClose}>
       {Step ? <Step onSaved={onSaved} />
         : <div className='flex flex-col gap-2'>
-          {Object.entries(steps).map(([key, { label }]) =>
-            <ActionButton key={key} text={label} callback={() => setStep(key as keyof typeof steps)} />)}
+          {Object.entries(steps).map(([key, option]) => {
+            const select = () => setStep(key as keyof typeof steps)
+            return 'icon' in option
+              ? <ActionButton key={key} text={option.label} icon={option.icon} callback={select} />
+              : <button key={key} type='button' className={`pt-2 ${linkStyle}`} onClick={select}>{option.label}</button>
+          })}
         </div>}
     </Modal>
   )

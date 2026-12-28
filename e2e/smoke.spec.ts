@@ -44,6 +44,14 @@ async function mockBinance(page: Page, usdc: string) {
   }))
 }
 
+/** "Watch another address" leads to an address field, ready to type in. */
+async function watchAnother(page: Page, label: string) {
+  await button(page, 'Watch another address').click()
+  await expect(page).toHaveURL(/\/dashboard\?check$/)
+  await expect(page.getByLabel(label)).toBeFocused({ timeout: TIMEOUT })
+  await expect(page.getByLabel(label)).toBeInViewport()
+}
+
 async function addBinance(page: Page, key: string, secret: string) {
   await button(page, '+ Add').click()
   await button(page, 'Exchange').click()
@@ -128,6 +136,7 @@ test('First visit: check an address, save it, reload', async ({ page }) => {
   await page.goto('/dashboard')
   await expect(page.getByText('Welcome to Mallow')).toBeVisible()
   await expect(button(page, 'Connect wallet')).toBeVisible()
+  await expect(button(page, 'Add an exchange or a manual position')).toHaveCount(0)
   await expectNoHorizontalScroll(page)
   await page.getByLabel('Check any address').fill('0x123')
   await button(page, 'Check').click()
@@ -138,7 +147,10 @@ test('First visit: check an address, save it, reload', async ({ page }) => {
   await expect(page).toHaveURL(new RegExp(`/dashboard/${testAddresses[0]}$`))
   await expect(page.getByText('not saved')).toBeVisible()
   expect(await readSettings(page), 'checking must not save').toBeNull()
+  await watchAnother(page, 'Check any address')
 
+  await page.getByLabel('Check any address').fill(testAddresses[0])
+  await button(page, 'Check').click()
   await button(page, 'Save to my portfolio').click()
   await expect(page).toHaveURL(/\/dashboard$/)
   await page.reload()
@@ -161,9 +173,15 @@ test('Checking an address does not change the saved portfolio', async ({ page })
   await expect(page).toHaveURL(new RegExp(`/dashboard/${testAddresses[1]}$`))
   await expect(page.getByText('not saved')).toBeVisible()
   await expect(button(page, 'Save to my portfolio')).toBeVisible()
-  await button(page, 'Stop watching').click()
+  await watchAnother(page, 'Check another address without saving it')
   await expect(portfolioTitle(page)).toBeVisible()
   expect(await readSettings(page)).toEqual(saved)
+
+  // Opened by its link, the portfolio's positions aren't read yet: they must not push the field off the screen.
+  await page.goto(`/dashboard/${testAddresses[1]}`)
+  await watchAnother(page, 'Check another address without saving it')
+  await waitUntilLoaded(page, TIMEOUT)
+  await expect(page.getByLabel('Check another address without saving it')).toBeInViewport()
 
   // A saved wallet has a way back instead of the Save button.
   await page.goto(`/dashboard/${testAddresses[0]}`)
@@ -198,11 +216,15 @@ test('Add and remove a wallet', async ({ page }) => {
 /** A browser wallet (EIP-6963) that only tells its address: it can't sign or send anything. */
 async function installWallet(page: Page, address: string) {
   await page.addInitScript(account => {
-    let connected = false
+    let connected = sessionStorage.getItem('test-wallet') === 'connected' // kept on reload, as a real wallet does
+    const connect = (value: boolean) => {
+      connected = value
+      sessionStorage.setItem('test-wallet', value ? 'connected' : '')
+    }
     const provider = {
       request: async ({ method }: { method: string }) => {
-        if (method === 'eth_requestAccounts') connected = true
-        if (method === 'wallet_revokePermissions') connected = false
+        if (method === 'eth_requestAccounts') connect(true)
+        if (method === 'wallet_revokePermissions') connect(false)
         if (method === 'eth_chainId') return '0x1'
         return method.endsWith('ccounts') ? (connected ? [account] : []) : null
       },
@@ -227,6 +249,11 @@ test('A connected wallet is shown, and saved only on demand', async ({ page, isM
   await pickTestWallet(page)
   await expect(page.getByText('not saved')).toBeVisible()
   expect(await readSettings(page)).toBeNull()
+
+  // With nothing saved, the connected wallet takes the place of the first visit: the field comes with it.
+  await page.goto(`/dashboard/${testAddresses[1]}`)
+  await watchAnother(page, 'Check another address without saving it')
+  await expect(button(page, 'Disconnect')).toBeVisible()
 
   await button(page, 'Disconnect').click()
   await expect(page.getByText('Welcome to Mallow')).toBeVisible()
@@ -253,14 +280,13 @@ test('Add a wallet by connecting it', async ({ page, isMobile }) => {
 
 test('Add, replace and remove an exchange', async ({ page }) => {
   await mockBinance(page, '1234')
-  await watchAddresses(page, [])
+  await watchAddresses(page, [testAddresses[0]])
   await page.goto('/dashboard')
-  await button(page, 'Add an exchange or a manual position').click()
-  await button(page, 'Exchange').click()
-  await button(page, 'Binance').click()
-  await page.getByLabel('Binance API Key').fill('first-key')
-  await page.getByLabel('Binance API Secret').fill('first-secret')
-  await button(page, 'Save').click()
+  await addBinance(page, 'first-key', 'first-secret')
+  // The exchange alone, so that the total is its balance.
+  await button(page, 'Sources (2)').click()
+  await button(page, `Remove wallet ${testAddresses[0]}`).click()
+  await button(page, 'Close').click()
   await expect(page.getByTestId('total-balance')).toHaveText('$1,234', { timeout: TIMEOUT })
 
   await button(page, '+ Add').click()
@@ -295,14 +321,20 @@ test('Add, replace and remove an exchange', async ({ page }) => {
 })
 
 test('Add and remove a manual position with a decimal amount', async ({ page }) => {
+  await watchAddresses(page, [testAddresses[0]])
   await page.goto('/dashboard')
-  await button(page, 'Add an exchange or a manual position').click()
+  await button(page, '+ Add').click()
   await button(page, 'Manual position').click()
   await page.getByLabel('Name').fill('RealT')
   await page.getByLabel('Value (USD)').fill('15630.75')
   await page.getByLabel('APY').fill('0.0925')
   await expect(dialog(page)).toContainText('9.25 % APY')
   await button(page, 'Save').click()
+  await expect(dialog(page)).toHaveCount(0)
+  // The position alone, so that the total and the APY are its own.
+  await button(page, 'Sources (2)').click()
+  await button(page, `Remove wallet ${testAddresses[0]}`).click()
+  await button(page, 'Close').click()
 
   await expect(page.getByTestId('total-balance')).toHaveText('$15,631', { timeout: TIMEOUT })
   await expect(page.getByTestId('total-apy')).toHaveText('9.25% APY')

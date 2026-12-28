@@ -1,7 +1,7 @@
 "use client";
 
 import { pick, sumBy } from 'lodash'
-import React, { useCallback, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import styled from 'styled-components';
 import { createColumnHelper, getCoreRowModel, getExpandedRowModel, getGroupedRowModel, getSortedRowModel, GroupingState, Row, SortingState, useReactTable } from '@tanstack/react-table';
 import PlatformDisplay from './PlatformDisplay';
@@ -27,6 +27,8 @@ type AllBalancesProps = {
   enableSwapLinks?: boolean;
   /** Buttons shown between the total and the positions, also while loading. */
   actions?: React.ReactNode;
+  /** Called once the positions are on screen. */
+  onLoaded?: (isLoaded: true) => void;
 };
 
 const formatUsdBalance = (balance: number, minimumFractionDigits = 0, maximumFractionDigits = 0)  => {
@@ -217,7 +219,8 @@ const AllBalances: React.FC<AllBalancesProps> = ({
   manualPositions = emptyArray,
   displayAccounts = false,
   enableExchanges = false,
-  actions
+  actions,
+  onLoaded
 }) => {
   const { data: allBalances, isLoading, failedSources } = useAllBalances({
     accountAddresses,
@@ -228,6 +231,10 @@ const AllBalances: React.FC<AllBalancesProps> = ({
   const smallBalancesHideAmount = 1
   const hideZeroApy = false
   const [countSpot, setCountSpot] = useState(true)
+
+  useEffect(() => {
+    if (!isLoading) onLoaded?.(true)
+  }, [isLoading, onLoaded])
 
   const [currency, setCurrency] = useState(availableCurrencies[0])
 
