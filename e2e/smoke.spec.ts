@@ -336,6 +336,44 @@ test('A connected wallet can be disconnected from a portfolio', async ({ page })
   expect(await readSettings(page)).toEqual(saved)
 })
 
+// The wallet providers must stay mounted from one page to the next. Mounted again, they reconnect the wallet, and a
+// reconnection that starts while another one runs leaves a connector that "Disconnect" can't use.
+test('A page change does not reconnect the wallet', async ({ page }) => {
+  await installWallet(page, testAddresses[0], { connected: true })
+  // Counts the accounts the app asks the wallet for. Added before the app, so it sees the wallet announced.
+  await page.addInitScript(() => {
+    const counter = window as unknown as { accountCalls: number }
+    counter.accountCalls = 0
+    const wrapped = new WeakSet<object>()
+    window.addEventListener('eip6963:announceProvider', event => {
+      const { provider } = (event as CustomEvent).detail
+      if (wrapped.has(provider)) return
+      wrapped.add(provider)
+      const request = provider.request
+      provider.request = (args: { method: string }) => {
+        if (args.method === 'eth_accounts') counter.accountCalls++
+        return request(args)
+      }
+    })
+  })
+  const accountCalls = () => page.evaluate(() => (window as unknown as { accountCalls: number }).accountCalls)
+  const goTo = (name: string) => page.getByRole('link', { name, exact: true }).click()
+
+  await page.goto('/dashboard')
+  await expect(button(page, 'Disconnect')).toBeVisible()
+  await waitUntilLoaded(page, TIMEOUT)
+  const before = await accountCalls()
+  expect(before, 'the wallet is not watched').toBeGreaterThan(0)
+
+  await goTo('Explore')
+  await expect(page).toHaveURL(/\/explore$/)
+  await waitUntilLoaded(page, TIMEOUT)
+  await goTo('Dashboard')
+  await expect(page).toHaveURL(/\/dashboard$/)
+  await expect(button(page, 'Disconnect')).toBeVisible()
+  expect(await accountCalls()).toBe(before)
+})
+
 test('Add and remove a manual position with a decimal amount', async ({ page }) => {
   await watchAddresses(page, [testAddresses[0]])
   await page.goto('/dashboard')

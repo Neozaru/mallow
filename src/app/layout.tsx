@@ -3,6 +3,7 @@ import localFont from "next/font/local";
 import "./globals.css";
 import '@rainbow-me/rainbowkit/styles.css';
 import { PublicEnvScript } from 'next-runtime-env';
+import ProvidersBundleWrapper from '@/components/ProvidersBundleWrapper';
 
 const geistSans = localFont({
   src: "./fonts/GeistVF.woff",
@@ -35,7 +36,9 @@ export default function RootLayout({
       <body
         className={`${geistSans.variable} ${geistMono.variable} antialiased`}
       >
-        {children}
+        {/* Here only, never in a page: the providers must not mount again when the page changes. Mounted again,
+            wagmi reconnects the wallet, and "Disconnect" can then do nothing until a reload. */}
+        <ProvidersBundleWrapper>{children}</ProvidersBundleWrapper>
       </body>
     </html>
   );
