@@ -166,6 +166,11 @@ check "only small PNG files with a plain name are pushed" test "$(on_branch)" = 
 check "the images are linked by commit" said "raw.githubusercontent.com/o/r/$(git -C "$T/ui.git" rev-parse e2e-screenshots)/pr-5-"
 check "refused files are counted, not named" said '6 file(s) refused'
 check "refused files are not linked" no said 'notes.png'
+check "no note about changes below without its marker" no said 'More changes below'
+echo more > "$S/pro-desktop-more"; ui "$S"
+check "says there are more changes below the screen" said 'More changes below this screen.'
+check "the marker is neither pushed nor refused" test -n "$(grep '6 file(s) refused' "$GH_LOG")" -a "$(on_branch | grep -c more)" -eq 0
+rm "$S/pro-desktop-more"; git -C "$T/ui.git" update-ref -d refs/heads/e2e-screenshots; ui "$S"
 COMMENT_ID=42 ui "$S"
 check "one comment: the earlier one is updated" test -n "$(grep '^gh api -X PATCH repos/o/r/issues/comments/42' "$GH_LOG")" -a -z "$(grep 'api -X POST' "$GH_LOG")"
 check "a second run adds to the branch" test "$(git -C "$T/ui.git" rev-list --count e2e-screenshots)" -eq 2
