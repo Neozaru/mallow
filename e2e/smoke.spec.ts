@@ -699,6 +699,21 @@ test('A stock without a logo, or with a broken one, shows its first letter', asy
   await expectNoHorizontalScroll(page)
 })
 
+test('The mUSD icon is drawn, and a grey disc takes its place if it fails to load', async ({ page }) => {
+  const row = () => page.getByTestId('table-row').filter({ hasText: 'mUSD Vault' })
+  const icon = () => row().getByRole('img', { name: 'mUSD', exact: true })
+  const drawn = () => icon().evaluate((img: HTMLImageElement) => img.naturalWidth)
+
+  await page.goto('/explore')
+  await expect(icon()).toHaveAttribute('src', '/logos/tokens/musd.png', { timeout: TIMEOUT })
+  await expect.poll(drawn).toBeGreaterThan(1)
+
+  await page.route('**/logos/tokens/musd.png', route => route.fulfill({ status: 404 }))
+  await page.reload()
+  await expect(icon()).toHaveAttribute('src', /^data:image\/svg\+xml/, { timeout: TIMEOUT })
+  await expect.poll(drawn).toBeGreaterThan(1)
+})
+
 test('A failed stock read or price is shown, never taken for no stock or $0', async ({ page }) => {
   await page.route('**/api/stocks', route => route.fulfill({ status: 429, json: { error: 'Too many requests' } }))
   await watchAddresses(page, stockAddresses)
