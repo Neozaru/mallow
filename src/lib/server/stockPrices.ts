@@ -93,7 +93,10 @@ export async function fetchIssuerPrice(symbol: string): Promise<number | null> {
 
 type Token = { address: SolanaAddress; symbol: string }
 
-const cache = new LRUCache<string, StockPrice>({
+/** `failed`: there is no price because a read failed. */
+type CachedPrice = { price: StockPrice; failed: boolean }
+
+const cache = new LRUCache<string, CachedPrice>({
   max: STOCK_PRICE_CACHE_MAX_ENTRIES,
   ttl: STOCK_PRICE_CACHE_TTL_MS,
   ttlResolution: 0, // and no allowStale: an old price is never served instead of a failed call
@@ -104,18 +107,27 @@ export function clearStockPriceCache() {
   cache.clear()
 }
 
-/** mint → price. Never throws: a token without a price has `price: null`. `force` refetches. */
-export async function getStockPrices(tokens: Token[], { force = false }: { force?: boolean } = {}): Promise<Map<string, StockPrice>> {
+/**
+ * mint → price. Never throws: a token without a price has `price: null`, and is in `failed` when that is because a read
+ * failed. `force` refetches.
+ */
+export async function getStockPrices(tokens: Token[], { force = false }: { force?: boolean } = {}) {
   const prices = new Map<string, StockPrice>()
+  const failed = new Set<string>()
+  const keep = (address: SolanaAddress, entry: CachedPrice) => {
+    prices.set(address, entry.price)
+    if (entry.failed) failed.add(address)
+  }
   const missing = tokens.filter(token => {
     const cached = force ? undefined : cache.get(token.address)
-    if (cached) prices.set(token.address, cached)
+    if (cached) keep(token.address, cached)
     return !cached
   })
   // After a failed call the result is only kept for a short time, to try again soon.
-  const store = (token: Token, price: StockPrice, failed: boolean) => {
-    cache.set(token.address, price, { ttl: failed ? SHORT_CACHE_TTL_MS : STOCK_PRICE_CACHE_TTL_MS })
-    prices.set(token.address, price)
+  const store = (token: Token, price: StockPrice, readFailed: boolean) => {
+    const entry = { price, failed: readFailed && price.price === null }
+    cache.set(token.address, entry, { ttl: readFailed ? SHORT_CACHE_TTL_MS : STOCK_PRICE_CACHE_TTL_MS })
+    keep(token.address, entry)
   }
 
   const fallbacks: { token: Token; jupiterFailed: boolean }[] = []
@@ -147,5 +159,5 @@ export async function getStockPrices(tokens: Token[], { force = false }: { force
       }
     }))
   }
-  return prices
+  return { prices, failed }
 }

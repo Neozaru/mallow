@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import type { Page } from '@playwright/test'
-import type { StocksResponse } from '@/lib/stocks'
+import type { ListedStock, StockPrice, StocksResponse } from '@/lib/stocks'
 
 /** Real answers of the API routes, saved by `yarn e2e:record`. */
 export type Recorded = {
@@ -24,6 +24,8 @@ export type Recorded = {
     /** The logo of each recorded stock: its URL → the PNG in base64. */
     logos: Record<string, string>;
   };
+  /** Explore's Stocks tab: GET /api/stocks/list cut to its first rows, and what POST /api/stocks/prices says of them. */
+  stockCatalog: { stocks: ListedStock[]; prices: Record<string, StockPrice> };
   /** POST /api/positions/<id>, for the adapters that have it. */
   positions: Record<string, Record<string, unknown>[]>;
   /** The parts of api.beefy.finance/vaults and /boosts that the page reads itself. */
@@ -111,6 +113,14 @@ export async function useRecordedData(page: Page): Promise<string[]> {
           }))),
         },
       })
+    }
+    if (pathname === '/api/stocks/list') {
+      return route.fulfill({ json: { stocks: recorded.stockCatalog.stocks } })
+    }
+    if (pathname === '/api/stocks/prices') {
+      const { mints } = request.postDataJSON() as { mints: string[] }
+      const { prices } = recorded.stockCatalog
+      return route.fulfill({ json: { prices: Object.fromEntries(mints.map(mint => [mint, prices[mint]])), failed: [] } })
     }
     if (pathname === '/api/stocks') {
       const { accounts } = request.postDataJSON() as { accounts: string[] }

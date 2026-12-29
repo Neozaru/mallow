@@ -1,4 +1,4 @@
-/** Tokenized stocks (ADR 0017): the shapes and rules of `POST /api/stocks`. No server import: the browser can use it. */
+/** Tokenized stocks (ADR 0017, 0018): the shapes and rules of the stock routes. No server import: the browser can use it. */
 
 export type StockVersion = {
   issuer: 'xstocks'; chain: 'solana'; address: SolanaAddress; symbol: string;
@@ -25,6 +25,23 @@ export type StocksResponse = {
   /** What the answer may be missing. `list`: the stock list couldn't be read, so nothing is known. */
   failures: { list: boolean; wallets: SolanaAddress[]; prices: string[] /* symbols */ };
   fetchedAt: number;
+}
+
+/** One xStock of the Explore list (ADR 0018), without its price. */
+export type ListedStock = Pick<StockVersion, 'address' | 'symbol' | 'logo'> & Pick<Stock, 'name' | 'ticker'>
+/** `GET /api/stocks/list`. */
+export type StockListResponse = { stocks: ListedStock[] }
+/** `POST /api/stocks/prices`. `failed`: symbols without a price because a read failed, not because there is none. */
+export type StockPricesResponse = { prices: Record<string, StockPrice>; failed: string[] }
+
+/** Rows Explore shows at a time, and the most mints a price request takes: it bounds the issuer's calls (ADR 0018). */
+export const STOCK_PAGE_SIZE = 10
+
+/** By name or symbol, ignoring case. An empty search matches everything. */
+export function searchStocks<T extends Pick<ListedStock, 'name' | 'symbol'>>(stocks: T[], search: string): T[] {
+  const text = search.trim().toLocaleLowerCase()
+  if (!text) return stocks
+  return stocks.filter(stock => [stock.name, stock.symbol].some(value => value.toLocaleLowerCase().includes(text)))
 }
 
 const MIN_HELD_VALUE_USD = 1

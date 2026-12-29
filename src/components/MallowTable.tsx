@@ -70,7 +70,7 @@ const MallowTable = ({ table, rowTestId = 'table-row' }) => {
               <TableCell
                 key={header.id}
                 onClick={header.column.getToggleSortingHandler()}
-                style={{ cursor: 'pointer' }}
+                style={{ cursor: header.column.getCanSort() ? 'pointer' : 'default' }}
               >
                 {flexRender(
                   header.column.columnDef.header,

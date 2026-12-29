@@ -1,8 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { NextApiRequest, NextApiResponse } from 'next'
 import handler from '@/pages/api/stocks'
+import listHandler from '@/pages/api/stocks/list'
+import pricesHandler from '@/pages/api/stocks/prices'
 import { solanaAddress } from '@/lib/solana'
-import { isHeld, type StocksResponse } from '@/lib/stocks'
+import { isHeld, type StockListResponse, type StockPricesResponse, type StocksResponse } from '@/lib/stocks'
 import { FORCE_RATE_LIMITS, RATE_LIMITS, SHORT_CACHE_TTL_MS, STOCK_LIST_CACHE_TTL_MS, STOCK_PRICE_CACHE_TTL_MS } from './limits'
 import { resetRateLimits } from './rateLimit'
 import { clearSolanaBalancesCache } from './solanaBalancesCache'
@@ -22,10 +24,11 @@ const asset = (symbol: string, name: string, ticker: string, isin: string, addre
   name: `${name} xStock`, symbol, isin: `CH-${symbol}`, underlying: { symbol: ticker, isin }, logo,
   deployments: [{ network: 'Ethereum', address: '0x1' }, { network: 'Solana', address }],
 })
-const PAGES = [
+const SAMPLE_PAGES = [
   [asset('AAPLx', 'Apple', 'AAPL', 'US0378331005', AAPLX, LOGO), asset('NFLXx', 'Netflix', 'NFLX', 'US64110L1061', NFLXX)],
   [asset('WMSx', 'Williams-Sonoma', 'WSM', 'US9699041011', WMSX)],
 ]
+let PAGES = SAMPLE_PAGES
 
 const JUPITER: Record<string, object> = {
   [AAPLX]: {
@@ -91,6 +94,7 @@ beforeEach(() => {
   fetchMock.mockClear()
   failing = []
   upcoming = []
+  PAGES = SAMPLE_PAGES
   clearStockListCache()
   clearStockPriceCache()
   clearSolanaBalancesCache()
@@ -272,5 +276,112 @@ describe('POST /api/stocks', () => {
       expect((await call(accounts)).statusCode).toBe(200)
     }
     expect((await call(accounts)).statusCode).toBe(429)
+  })
+})
+
+async function callRoute<T>(route: typeof listHandler, method: string, body?: unknown, ip = '1.2.3.4') {
+  const res = { statusCode: 0, body: undefined as unknown, setHeader: vi.fn() } as Record<string, unknown>
+  res.status = (code: number) => { res.statusCode = code; return res }
+  res.json = (answer: unknown) => { res.body = answer; return res }
+  const req = { method, body, query: {}, headers: {}, socket: { remoteAddress: ip } }
+  await route(req as unknown as NextApiRequest, res as unknown as NextApiResponse)
+  return res as { statusCode: number; body: T }
+}
+const getList = () => callRoute<StockListResponse>(listHandler, 'GET')
+const getPrices = (mints: unknown, ip?: string) => callRoute<StockPricesResponse>(pricesHandler, 'POST', { mints }, ip)
+
+describe('GET /api/stocks/list', () => {
+  it('lists every stock without a price, in the issuer\'s order reversed', async () => {
+    const answer = await getList()
+    expect(answer.statusCode).toBe(200)
+    expect(answer.body.stocks.map(s => s.symbol)).toEqual(['WMSx', 'NFLXx', 'AAPLx'])
+    expect(answer.body.stocks[2]).toEqual({ address: AAPLX, symbol: 'AAPLx', name: 'Apple', ticker: 'AAPL', logo: LOGO })
+    expect(calls('api.jup.ag') + calls('/price-data')).toBe(0)
+  })
+
+  it('answers 502, never an empty list, when the list was never read', async () => {
+    failing = ['/assets?page=']
+    const answer = await getList()
+    expect(answer.statusCode).toBe(502)
+    expect(answer.body).not.toHaveProperty('stocks')
+  })
+
+  it('takes GET only, and limits each visitor', async () => {
+    expect((await callRoute(listHandler, 'POST')).statusCode).toBe(405)
+    for (let i = 0; i < RATE_LIMITS['stock-list']; i++) expect((await getList()).statusCode).toBe(200)
+    expect((await getList()).statusCode).toBe(429)
+  })
+})
+
+describe('POST /api/stocks/prices', () => {
+  it('prices the listed mints, with the rules of the Dashboard', async () => {
+    const answer = await getPrices([AAPLX, WMSX, AAPLX])
+    expect(answer.statusCode).toBe(200)
+    expect(Object.keys(answer.body.prices).sort()).toEqual([AAPLX, WMSX].sort())
+    expect(answer.body.prices[AAPLX]).toMatchObject({ price: 343.5559888949208, priceSource: 'jupiter' })
+    expect(answer.body.prices[WMSX]).toEqual({ price: 114.5, priceSource: 'issuer', change24h: null })
+    expect(answer.body.failed).toEqual([])
+  })
+
+  it('refuses a mint that is not listed, more than 10, and anything but a POST of mints', async () => {
+    for (const mints of ['nope', ['0x833589fcd6edb6e08f4c7c32d4f71b54bda02913'], Array(11).fill(AAPLX)]) {
+      expect((await getPrices(mints)).statusCode).toBe(400)
+    }
+    expect((await callRoute(pricesHandler, 'GET')).statusCode).toBe(405)
+    expect(fetchMock).not.toHaveBeenCalled()
+    expect((await getPrices([AAPLX, WALLET])).statusCode).toBe(400)
+    expect(calls('api.jup.ag') + calls('/price-data')).toBe(0)
+  })
+
+  it('answers 502 when the list cannot be read', async () => {
+    failing = ['/assets?page=']
+    expect((await getPrices([AAPLX])).statusCode).toBe(502)
+  })
+
+  it('names a price missing because a read failed, also from the cache, not a stock that has none', async () => {
+    // A split is close: there is no price, and nothing failed.
+    upcoming = [{ caType: 'ForwardSplit', status: 'Scheduled', effectiveTimeUtc: '2026-12-30T00:00:00Z' }]
+    let answer = await getPrices([WMSX])
+    expect(answer.body.prices[WMSX].price).toBeNull()
+    expect(answer.body.failed).toEqual([])
+
+    clearStockPriceCache()
+    upcoming = []
+    failing = ['/price-data']
+    fetchMock.mockClear()
+    for (let i = 0; i < 2; i++) {
+      answer = await getPrices([AAPLX, WMSX])
+      expect(answer.body.failed).toEqual(['WMSx'])
+    }
+    expect(calls('/assets/WMSx/price-data')).toBe(1) // the failure is cached
+
+    // Jupiter fails and the issuer answers: there is a price, so no warning.
+    clearStockPriceCache()
+    failing = ['api.jup.ag']
+    answer = await getPrices([AAPLX])
+    expect(answer.body.prices[AAPLX].priceSource).toBe('issuer')
+    expect(answer.body.failed).toEqual([])
+  })
+
+  it('makes one Jupiter call for the first page of a visit, none for the same page again, one per "Show more"', async () => {
+    const mints = [...'23456789ABCDEFGHJKLMNPQRS'].map(digit => solanaAddress('1'.repeat(31) + digit))
+    PAGES = [mints.map((mint, i) => asset(`S${i}x`, `Stock ${i}`, `S${i}`, `US${i}`, mint))]
+    const listed = (await getList()).body.stocks.map(s => s.address)
+    expect(calls('api.jup.ag')).toBe(0)
+    await getPrices(listed.slice(0, 10))
+    expect(calls('api.jup.ag')).toBe(1)
+    await getPrices(listed.slice(0, 10))
+    expect(calls('api.jup.ag')).toBe(1)
+    await getPrices(listed.slice(10, 20))
+    expect(calls('api.jup.ag')).toBe(2)
+    // Without any Jupiter price, at most 2 issuer calls a row.
+    expect(calls('/price-data') + calls('/corporate-actions/upcoming')).toBe(40)
+  })
+
+  it('limits each visitor by the number of tokens', async () => {
+    const page = Array(10).fill(AAPLX)
+    for (let used = 0; used < RATE_LIMITS['stock-prices']; used += 10) expect((await getPrices(page)).statusCode).toBe(200)
+    expect((await getPrices([AAPLX])).statusCode).toBe(429)
+    expect((await getPrices([AAPLX], '5.6.7.8')).statusCode).toBe(200)
   })
 })

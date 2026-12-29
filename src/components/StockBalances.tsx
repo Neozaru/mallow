@@ -3,53 +3,25 @@ import { createColumnHelper, getCoreRowModel, getSortedRowModel, SortingState, u
 import type { DisplayCurrency } from '@/hooks/useDisplayCurrency'
 import type { Stocks } from '@/hooks/useStocks'
 import { stockTotals, type StockRow } from '@/lib/stocks'
-import { ComponentHeader, FailedSources, Total } from './AllBalances'
+import { ComponentHeader, Total } from './AllBalances'
+import FailedSources from './FailedSources'
 import LoadingSpinner from './LoadingSpinner'
 import MallowTable from './MallowTable'
+import { changeColor, formatPercent, IssuerPriceMark, sign, StockName, StockPriceNotes, useBrokenLogos } from './StockCells'
 
 const formatAmount = (amount: number) => new Intl.NumberFormat('en-US', amount < 1
   ? { maximumSignificantDigits: 4 }
   : { maximumFractionDigits: 2 }).format(amount)
 
-const sign = (value: number) => value > 0 ? '+' : value < 0 ? '−' : ''
-const color = (value: number | null) => !value ? 'text-grayTxt' : value > 0 ? 'text-[#34d399]' : 'text-error'
-
-/** `ratio`: a decimal fraction. */
-const formatPercent = (ratio: number | null) => ratio === null ? '—' : `${sign(ratio)}${Math.abs(ratio * 100).toFixed(2)}%`
-
 const formatChange = (usd: number | null, currency: DisplayCurrency) =>
   usd === null ? '—' : `${sign(usd)}${currency.format(Math.abs(usd))}`
-
-type StockLogoProps = { src: string | null; ticker: string; onError: () => void }
-
-/** Sized and shaped like the token logos of the Stable tab. Without a logo, or a broken one: the ticker's first letter. */
-function StockLogo({ src, ticker, onError }: StockLogoProps) {
-  if (!src) {
-    return <span aria-hidden data-testid='stock-logo-placeholder'
-      className='flex h-8 w-8 flex-none items-center justify-center rounded-full bg-[rgb(50,15,105)] text-sm text-[#b4b0c4]'>
-      {ticker.charAt(0)}
-    </span>
-  }
-  // Decorative: the name is next to it. No referrer: the issuer needn't know which site asks.
-  return <img src={src} alt='' referrerPolicy='no-referrer' onError={onError} className='h-8 w-8 flex-none rounded-full object-cover' />
-}
 
 const columnHelper = createColumnHelper<StockRow>()
 
 const columns = (currency: DisplayCurrency, brokenLogos: ReadonlySet<string>, onBrokenLogo: (url: string) => void) => [
   columnHelper.accessor('name', {
     header: () => <span>Stock</span>,
-    cell: info => {
-      const { symbol, ticker, logo } = info.row.original
-      return <div className='flex items-center gap-3'>
-        <StockLogo src={logo && !brokenLogos.has(logo) ? logo : null} ticker={ticker} onError={() => logo && onBrokenLogo(logo)} />
-        {/* `w-0`: a long name is cut, instead of widening its column or taking a third line. */}
-        <div className='w-0 flex-1'>
-          <div className='truncate' title={info.getValue()}>{info.getValue()}</div>
-          <div className='truncate text-[13px] text-grayTxt'>{symbol}</div>
-        </div>
-      </div>
-    },
+    cell: info => <StockName stock={info.row.original} brokenLogos={brokenLogos} onBrokenLogo={onBrokenLogo} />,
     enableGrouping: false,
   }),
   columnHelper.accessor(row => row.price ?? -1, {
@@ -60,7 +32,7 @@ const columns = (currency: DisplayCurrency, brokenLogos: ReadonlySet<string>, on
       return <div className='flex flex-col'>
         <span>
           {price === null ? 'no price' : currency.format(price, { isPrice: true })}
-          {priceSource === 'issuer' && <abbr title='issuer price' className='text-grayTxt no-underline'>*</abbr>}
+          {priceSource === 'issuer' && <IssuerPriceMark />}
         </span>
         <span className='text-[13px] text-[#b4b0c4]'>{formatAmount(amount)}</span>
       </div>
@@ -74,7 +46,7 @@ const columns = (currency: DisplayCurrency, brokenLogos: ReadonlySet<string>, on
       const { value, change24h } = info.row.original
       return <div className='flex flex-col text-right'>
         <span>{value === null ? '—' : currency.format(value)}</span>
-        <span className={`text-[13px] ${color(change24h)}`}>{formatPercent(change24h)}</span>
+        <span className={`text-[13px] ${changeColor(change24h)}`}>{formatPercent(change24h)}</span>
       </div>
     },
     enableGrouping: false,
@@ -94,9 +66,7 @@ const StockBalances = ({ stocks: { status, rows, failedSources }, currency, titl
   const isPartial = failedSources.length > 0
   const { total, change, changeRatio, withoutChange } = stockTotals(rows)
   const [sorting, setSorting] = useState<SortingState>([{ id: 'total', desc: true }])
-  // Kept here: the cells are mounted again on each render.
-  const [brokenLogos, setBrokenLogos] = useState<ReadonlySet<string>>(new Set())
-  const onBrokenLogo = (url: string) => setBrokenLogos(broken => new Set(broken).add(url))
+  const { brokenLogos, onBrokenLogo } = useBrokenLogos()
 
   const table = useReactTable({
     data: rows,
@@ -115,7 +85,7 @@ const StockBalances = ({ stocks: { status, rows, failedSources }, currency, titl
         {isLoading ? '…' : total === null ? '—' : currency.format(total)}
       </Total>
       <div className='text-2xl font-semibold text-[#b4b0c4]' data-testid={isLoading ? undefined : 'stocks-change'}>
-        {isLoading ? '…' : <><span className={color(change)}>
+        {isLoading ? '…' : <><span className={changeColor(change)}>
           {formatChange(change, currency)}{changeRatio !== null && ` (${formatPercent(changeRatio)})`}
         </span> 24h</>}
       </div>
@@ -129,10 +99,7 @@ const StockBalances = ({ stocks: { status, rows, failedSources }, currency, titl
     <div className='pt-3'>{actions}</div>
     {isLoading ? <LoadingSpinner /> : rows.length > 0 && <>
       <MallowTable table={table} rowTestId='stock-row' />
-      {rows.some(row => row.priceSource === 'issuer') && <p className='px-3 pt-3 text-center text-sm text-grayTxt'>* issuer price</p>}
-      <p className='p-3 text-center text-sm text-grayTxt'>
-        On-chain prices. They can differ from the stock market, mostly when it is closed.
-      </p>
+      <StockPriceNotes hasIssuerPrice={rows.some(row => row.priceSource === 'issuer')} />
     </>}
   </>
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { failedStockSources, stocksStatus, stockTotals, type StocksResponse } from './stocks'
+import { failedStockSources, searchStocks, stocksStatus, stockTotals, type StocksResponse } from './stocks'
 
 const wallet = 'B3q4P4XSmycvoHLaiEjchsGDafFPhKokvHvNRuW29N1y' as SolanaAddress
 
@@ -49,6 +49,14 @@ describe('stocksStatus', () => {
     expect(stocksStatus({ ...read, answer: answer({ list: true }) })).toBe('failed')
     expect(stocksStatus({ ...read, answer: answer({ wallets: [wallet] }, 1) })).toBe('failed')
   })
+})
+
+it('searchStocks matches the name or the symbol, ignoring case', () => {
+  const stocks = [{ name: 'Apple', symbol: 'AAPLx' }, { name: 'NVIDIA', symbol: 'NVDAx' }]
+  expect(searchStocks(stocks, ' nvid ')).toEqual([stocks[1]])
+  expect(searchStocks(stocks, 'aaplX')).toEqual([stocks[0]])
+  expect(searchStocks(stocks, '  ')).toEqual(stocks)
+  expect(searchStocks(stocks, 'tesla')).toEqual([])
 })
 
 it('failedStockSources names what could not be read', () => {

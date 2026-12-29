@@ -30,8 +30,8 @@ export const RATE_LIMIT_WINDOW_SECONDS = 60
 
 /**
  * Budget per IP per window, per route. Unit = requests, except `balances` where unit = balanceOf
- * calls (accounts x tokens), `positions`, `solana-balances` and `stocks` where unit = accounts. 0 = no limit for that
- * route.
+ * calls (accounts x tokens), `positions`, `solana-balances` and `stocks` where unit = accounts, `stock-prices` where
+ * unit = tokens. 0 = no limit for that route.
  */
 export const RATE_LIMITS = {
   adapters: 120, // the Dashboard loads every adapter once, plus react-query refetches
@@ -39,6 +39,8 @@ export const RATE_LIMITS = {
   positions: 300, // accounts, not cached: e.g. 15 full requests of 20 accounts per minute
   'solana-balances': 120, // accounts: 2 RPC calls each
   stocks: 120, // accounts: 2 RPC calls each, and prices
+  'stock-list': 60, // the whole list, from the 6 h cache
+  'stock-prices': 150, // tokens: 15 pages of Explore (ADR 0018)
   'sexydai-assets': 60,
   allowance: 60,
   'swap-quote': 60,
