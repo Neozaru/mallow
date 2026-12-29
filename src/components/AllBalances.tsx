@@ -17,6 +17,7 @@ import sortApyCell from '@/lib/sortApyCell';
 import type { DisplayCurrency } from '@/hooks/useDisplayCurrency';
 import useAllBalances from '@/hooks/balances/useAllbalances';
 import CurrencyExposureChart from './CurrencyExposureChart';
+import FailedSources from './FailedSources';
 
 type AllBalancesProps = {
   currency: DisplayCurrency;
@@ -104,14 +105,6 @@ const NothingToShowWrapper = styled.div`
 const NothingToShow = styled.div`
   font-size: 32px;
   text-align: center;
-`;
-
-export const FailedSources = styled.div`
-  margin: 10px;
-  padding: 10px;
-  border: 1px solid #d98e04;
-  border-radius: 8px;
-  color: #d98e04;
 `;
 
 const columnHelper = createColumnHelper<YieldPositionAnyWithCurrencyInfo>()

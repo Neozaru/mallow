@@ -2,21 +2,19 @@ import { useMemo, useState } from 'react'
 import { createColumnHelper, getCoreRowModel, useReactTable } from '@tanstack/react-table'
 import { chunk } from 'lodash'
 import { useDebounce } from 'use-debounce'
-import { useStockList, useStockPrices, type StockQuote } from '@/hooks/useStockCatalog'
+import { useStockList, useStockPrices } from '@/hooks/useStockCatalog'
 import { searchStocks, STOCK_PAGE_SIZE, type ListedStock } from '@/lib/stocks'
 import ActionButton from './ActionButton'
-import { FailedSources } from './AllBalances'
+import FailedSources from './FailedSources'
 import LoadingSpinner from './LoadingSpinner'
 import MallowTable from './MallowTable'
 import SearchBar from './SearchBar'
 import { changeColor, formatPercent, IssuerPriceMark, StockName, StockPriceNotes, useBrokenLogos } from './StockCells'
 
-type Row = ListedStock & { quote: StockQuote }
-
 /** USD: Explore has no currency switch. */
 const usd = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' })
 
-const columnHelper = createColumnHelper<Row>()
+const columnHelper = createColumnHelper<ListedStock>()
 
 /**
  * The Stocks tab of Explore (ADR 0018): every listed stock, priced only for the rows on screen. No sorting: a sort by
@@ -31,24 +29,27 @@ const ExploreStocks = () => {
   if (shown.search !== search) setShown({ search, pages: 1 })
 
   const matches = useMemo(() => searchStocks(data?.stocks ?? [], search), [data, search])
-  const visible = matches.slice(0, shown.pages * STOCK_PAGE_SIZE)
+  // The same array until the list changes: a table given new data on every render renders without end.
+  const visible = useMemo(() => matches.slice(0, shown.pages * STOCK_PAGE_SIZE), [matches, shown.pages])
   const quotes = useStockPrices(chunk(visible, STOCK_PAGE_SIZE))
-  const rows = visible.map((stock): Row => ({ ...stock, quote: quotes.get(stock.address)! }))
-  const failed = rows.filter(row => row.quote.failed).map(row => `price of ${row.symbol}`)
+  const quoteOf = (stock: ListedStock) => quotes.get(stock.address)!
+  const failed = visible.filter(stock => quoteOf(stock).failed).map(stock => `price of ${stock.symbol}`)
 
   const { brokenLogos, onBrokenLogo } = useBrokenLogos()
   const table = useReactTable({
-    data: rows,
+    data: visible,
+    // Display columns: none can be sorted or grouped.
     columns: [
-      columnHelper.accessor('name', {
+      columnHelper.display({
+        id: 'name',
         header: () => <span>Stock</span>,
         cell: info => <StockName stock={info.row.original} brokenLogos={brokenLogos} onBrokenLogo={onBrokenLogo} />,
       }),
-      columnHelper.accessor(row => row.quote.price, {
+      columnHelper.display({
         id: 'price',
         header: () => <span>Price</span>,
         cell: info => {
-          const { isLoading, price, priceSource } = info.row.original.quote
+          const { isLoading, price, priceSource } = quoteOf(info.row.original)
           if (isLoading) return '…'
           return <>
             {price === null ? '—' : usd.format(price)}
@@ -56,18 +57,16 @@ const ExploreStocks = () => {
           </>
         },
       }),
-      columnHelper.accessor(row => row.quote.change24h, {
+      columnHelper.display({
         id: 'change',
         header: () => <span>24h</span>,
         cell: info => {
-          const { isLoading, change24h } = info.row.original.quote
+          const { isLoading, change24h } = quoteOf(info.row.original)
           return <div className={`text-right ${changeColor(change24h)}`}>{isLoading ? '…' : formatPercent(change24h)}</div>
         },
       }),
     ],
     getCoreRowModel: getCoreRowModel(),
-    enableSorting: false,
-    enableGrouping: false,
   })
 
   if (isPending) return <LoadingSpinner />
@@ -80,12 +79,12 @@ const ExploreStocks = () => {
     {failed.length > 0 && <FailedSources role='alert' data-testid='failed-stocks'>
       ⚠️ Could not load: {failed.join(', ')}.
     </FailedSources>}
-    {!rows.length ? <p className='p-6 text-center text-grayTxt'>No stock matches.</p> : <>
+    {!visible.length ? <p className='p-6 text-center text-grayTxt'>No stock matches.</p> : <>
       <MallowTable table={table} rowTestId='stock-row' />
       {visible.length < matches.length && <div className='p-2'>
         <ActionButton variant='secondary' text='Show more' callback={() => setShown({ search, pages: shown.pages + 1 })} />
       </div>}
-      <StockPriceNotes hasIssuerPrice={rows.some(row => row.quote.priceSource === 'issuer')} />
+      <StockPriceNotes hasIssuerPrice={visible.some(stock => quoteOf(stock).priceSource === 'issuer')} />
     </>}
   </div>
 }

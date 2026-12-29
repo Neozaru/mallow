@@ -232,7 +232,10 @@ Lands with the tab. Nothing gets longer (characters).
 A stock already holds a list of versions keyed by ISIN, so another issuer (Ondo...) is one more list source that adds
 versions, and grouping them into one expandable row is a UI change. Another chain adds a `chain` value, its own balance
 read (`balanceOf`, plus that token's share ratio) and a price per share. Each issuer and chain needs its own proof of
-what its price is per. Also not designed: buy price, PnL, trading, Explore, exchange accounts.
+what its price is per. Also not designed: buy price, PnL, trading, exchange accounts.
+
+**Update (issue #111):** Explore, left out here, now has a Stocks tab listing every xStock, with the price rules, caches
+and sources above: [ADR 0018](0018-stocks-in-explore.md).
 
 ## Code steps
 

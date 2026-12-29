@@ -738,6 +738,118 @@ test('Explore lists every protocol, sorts and filters', async ({ page }) => {
   await expectNoHorizontalScroll(page)
 })
 
+const { stocks: catalog, prices: catalogPrices } = recorded.stockCatalog
+
+/** What a row of Explore's Stocks tab reads: name and symbol, price, 24h change. */
+function expectedStockCells({ name, symbol, address }: typeof catalog[number]) {
+  const { price, priceSource, change24h } = catalogPrices[address]
+  const usdPrice = price!.toLocaleString('en-US', { style: 'currency', currency: 'USD' })
+  const change = change24h === null ? '—' : `${change24h ? signOf(change24h) : ''}${Math.abs(change24h * 100).toFixed(2)}%`
+  return [[name, symbol], [`${usdPrice}${priceSource === 'issuer' ? '*' : ''}`], [change]]
+}
+
+const readStockCells = (page: Page) => page.getByTestId('stock-row')
+  .evaluateAll(rows => rows.map(row => [...row.children].map(cell => (cell as HTMLElement).innerText.split('\n'))))
+
+/** The mints of each price request of the page, filled while it runs. */
+function collectPriceRequests(page: Page) {
+  const asked: string[][] = []
+  page.on('request', request => {
+    if (new URL(request.url()).pathname === '/api/stocks/prices') asked.push(request.postDataJSON().mints)
+  })
+  return asked
+}
+
+test('Explore Stocks tab: search and "Show more", pricing only the rows shown', async ({ page }) => {
+  const asked = collectPriceRequests(page)
+  const mints = catalog.map(stock => stock.address)
+  const rows = page.getByTestId('stock-row')
+  const search = page.getByRole('textbox')
+  const expectRows = (stocks: typeof catalog) => expect(async () => {
+    expect(await readStockCells(page)).toEqual(stocks.map(expectedStockCells))
+  }).toPass({ timeout: TIMEOUT })
+
+  await page.goto('/explore')
+  await waitUntilLoaded(page, TIMEOUT)
+  expect(asked, 'the Stable tab asks no stock price').toEqual([])
+  await tab(page, 'Stocks').click()
+  await expectRows(catalog.slice(0, 10))
+  await expect(page.getByTestId('table-row').first()).toBeHidden()
+  // The whole price traffic of a visit: one request for the first page (one Jupiter call, see the unit test).
+  expect(asked).toEqual([mints.slice(0, 10)])
+  await expectNoBrokenText(page)
+  await expectNoHorizontalScroll(page)
+
+  // The search covers the whole list, not only the rows shown.
+  const last = catalog[catalog.length - 1]
+  await search.fill(last.symbol.toLowerCase())
+  await expectRows([last])
+  expect(asked.slice(1)).toEqual([[last.address]])
+  await expect(button(page, 'Show more')).toHaveCount(0)
+  await search.fill('no such stock')
+  await expect(page.getByText('No stock matches.')).toBeVisible()
+  await search.fill('')
+  await expect(rows).toHaveCount(10)
+  expect(asked, 'the first page is not asked again').toHaveLength(2)
+
+  await button(page, 'Show more').click()
+  await expectRows(catalog.slice(0, 20))
+  await button(page, 'Show more').click()
+  await expectRows(catalog)
+  await expect(button(page, 'Show more')).toHaveCount(0)
+  expect(asked.slice(2), 'one request for each page added').toEqual([mints.slice(10, 20), mints.slice(20, 30)])
+  await expect(page.getByText('* issuer price')).toBeVisible()
+  await expect(page.getByText('On-chain prices.')).toBeVisible()
+  await expect(page.getByTestId('failed-stocks')).toHaveCount(0)
+  await expectNoBrokenText(page)
+  await expectNoHorizontalScroll(page)
+
+  await page.reload()
+  await expect(tab(page, 'Stable')).toHaveAttribute('aria-selected', 'true')
+})
+
+test('Explore warns when the stock list cannot be read, instead of showing no stock', async ({ page }) => {
+  await page.route('**/api/stocks/list', route => route.fulfill({ status: 502, json: { error: 'down' } }))
+  await page.goto('/explore')
+  await tab(page, 'Stocks').click()
+  await expect(page.getByTestId('failed-stocks')).toHaveText('⚠️ Could not load: xStocks list.', { timeout: TIMEOUT }) // after the retries
+  await expect(page.getByTestId('stock-row')).toHaveCount(0)
+  await expect(page.getByText('No stock matches.')).toHaveCount(0)
+  await expectNoHorizontalScroll(page)
+})
+
+test('Explore shows a missing price as such, and warns when its read failed', async ({ page }) => {
+  const [none, failed, noChange] = catalog
+  const noPrice = { price: null, priceSource: null, change24h: null }
+  await page.route('**/api/stocks/prices', route => route.fulfill({
+    json: {
+      prices: {
+        ...catalogPrices,
+        [none.address]: noPrice,
+        [failed.address]: noPrice,
+        [noChange.address]: { ...catalogPrices[noChange.address], change24h: null },
+      },
+      failed: [failed.symbol],
+    },
+  }))
+  await page.goto('/explore')
+  await tab(page, 'Stocks').click()
+  await expect(page.getByTestId('failed-stocks')).toHaveText(`⚠️ Could not load: price of ${failed.symbol}.`, { timeout: TIMEOUT })
+  const cells = await readStockCells(page)
+  expect(cells[0].slice(1)).toEqual([['—'], ['—']])
+  expect(cells[1].slice(1)).toEqual([['—'], ['—']])
+  expect(cells[2][2]).toEqual(['—'])
+
+  // The route refuses: the list stays, without any price.
+  await page.route('**/api/stocks/prices', route => route.fulfill({ status: 429, json: { error: 'Too many requests' } }))
+  await page.reload()
+  await tab(page, 'Stocks').click()
+  await expect(page.getByTestId('failed-stocks')).toContainText(`price of ${none.symbol}`, { timeout: TIMEOUT })
+  expect((await readStockCells(page)).map(row => row.slice(1))).toEqual(Array(10).fill([['—'], ['—']]))
+  await expectNoBrokenText(page)
+  await expectNoHorizontalScroll(page)
+})
+
 test('Swap page opens', async ({ page }) => {
   await page.goto('/swap')
   await expect(page.locator('body')).toContainText(/Zap|Connect/i)
@@ -752,4 +864,6 @@ test('API routes answer', async ({ request }) => {
   expect((await request.post('/api/solana/balances', { data: { accounts: [testAddresses[0]], tokens: [] } })).status()).toBe(400)
   expect((await request.post('/api/positions/kamino-lend', { data: { accounts: [testAddresses[0]] } })).status()).toBe(400)
   expect((await request.post('/api/positions/aave-app', { data: { accounts: [solanaWallet.address] } })).status()).toBe(400)
+  expect((await request.post('/api/stocks/prices', { data: { mints: ['nope'] } })).status()).toBe(400)
+  expect((await request.post('/api/stocks/list')).status()).toBe(405)
 })

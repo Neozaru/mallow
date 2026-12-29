@@ -53,6 +53,7 @@ const shots: Shot[] = [
     open: page => page.getByRole('button', { name: /^Sources/ }).click(),
   },
   { name: 'explore', path: '/explore', table: true },
+  { name: 'explore-stocks', path: '/explore', table: true, open: page => page.getByRole('tab', { name: 'Stocks' }).click() },
   { name: 'swap', path: '/swap' },
 ]
 

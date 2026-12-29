@@ -70,7 +70,7 @@ export async function useOwnVisitorIp(page: Page) {
     route.continue({ headers: { ...route.request().headers(), 'x-forwarded-for': ip } }))
 }
 
-const isSourceRoute = (url: URL) => /^\/api\/(adapters|positions)\//.test(url.pathname)
+const isSourceRoute = (url: URL) => /^\/api\/(adapters|positions|stocks)\//.test(url.pathname)
 
 const sourceName = (url: URL) => url.hostname === 'localhost' ? url.pathname.split('/').pop()! : url.hostname
 

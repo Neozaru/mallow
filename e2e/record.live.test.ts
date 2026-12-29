@@ -24,6 +24,7 @@ import sexyDaiAbi from '@/abis/sexyDaiAbi'
 import { readHolding } from './support/chain'
 import type { Recorded } from './support/recorded'
 import { readSolanaHolding } from './support/solana'
+import { recordStockCatalog, recordStockLogos } from './support/stockRecording'
 import { solanaWallets, stockAddresses, stockWallets, testAddresses, testWallets } from './support/wallets'
 import { readStocks } from '@/pages/api/stocks'
 
@@ -120,13 +121,8 @@ it('records the answers of the API routes', async () => {
     expect(stocks.answer.stocks.map(s => s.symbol), `no ${symbol} left: pick another wallet (docs/agent/e2e.md)`).toContain(symbol)
   }
 
-  // The browser loads these from the issuer: the screenshots need the real images.
-  for (const { symbol, logo } of stocks.answer.stocks) {
-    expect(logo, `${symbol} has no logo`).toBeTruthy()
-    const response = await fetch(logo!)
-    expect(response.ok && response.headers.get('content-type'), `${symbol}: logo`).toBe('image/png')
-    stocks.logos[logo!] = Buffer.from(await response.arrayBuffer()).toString('base64')
-  }
+  await recordStockLogos(stocks.answer.stocks, stocks.logos)
+  const stockCatalog = await recordStockCatalog(stocks.logos) // Explore (ADR 0018)
 
   const beefyIds = new Set(recordedAdapters.beefy.opportunities.map(o => o.id))
   type BeefyItem = { id: string; poolId?: string }
@@ -150,6 +146,7 @@ it('records the answers of the API routes', async () => {
     sexyDaiAssets,
     solana,
     stocks,
+    stockCatalog,
     positions,
     beefy: { vaults, boosts },
     rates: { EUR: await usd('EUR'), JPY: await usd('JPY'), BTC: btc },
