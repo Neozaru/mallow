@@ -1,0 +1,258 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type { NextApiRequest, NextApiResponse } from 'next'
+import handler from '@/pages/api/stocks'
+import { solanaAddress } from '@/lib/solana'
+import { isHeld, type StocksResponse } from '@/lib/stocks'
+import { FORCE_RATE_LIMITS, RATE_LIMITS, SHORT_CACHE_TTL_MS, STOCK_LIST_CACHE_TTL_MS, STOCK_PRICE_CACHE_TTL_MS } from './limits'
+import { resetRateLimits } from './rateLimit'
+import { clearSolanaBalancesCache } from './solanaBalancesCache'
+import { clearStockListCache, fetchStockList, getStockList } from './stockList'
+import { clearStockPriceCache, hasSplitAround, jupiterPrice } from './stockPrices'
+
+// Samples: live answers of 2026-12-29 (ADR 0017), trimmed.
+const AAPLX = solanaAddress('XsbEhLAtcf6HdfpFZ5xEMdqW8nfAvcsP5bdudRLJzJp')
+const NFLXX = solanaAddress('XsEH7wWfJJu2ZT3UCFeVfALnVA6CP5ur7Ee11KmzVpL')
+const WMSX = solanaAddress('Xs6debZjNw2y4JX8ryFWUhZgXCSjfbWdWe9r72jNjU1')
+const WALLET = solanaAddress('11111111111111111111111111111112')
+const OTHER_WALLET = solanaAddress('11111111111111111111111111111113')
+const NOW = Date.parse('2026-12-29T01:15:00Z')
+
+const asset = (symbol: string, name: string, ticker: string, isin: string, address: string) => ({
+  name: `${name} xStock`, symbol, isin: `CH-${symbol}`, underlying: { symbol: ticker, isin },
+  deployments: [{ network: 'Ethereum', address: '0x1' }, { network: 'Solana', address }],
+})
+const PAGES = [
+  [asset('AAPLx', 'Apple', 'AAPL', 'US0378331005', AAPLX), asset('NFLXx', 'Netflix', 'NFLX', 'US64110L1061', NFLXX)],
+  [asset('WMSx', 'Williams-Sonoma', 'WSM', 'US9699041011', WMSX)],
+]
+
+const JUPITER: Record<string, object> = {
+  [AAPLX]: {
+    usdPrice: 343.5559888949208, priceChange24h: -0.3063242898152656, liquidity: 524744.208927502,
+    scaledUiConfig: { multiplier: 1.0032690125398187, newMultiplierEffectiveAt: '2026-11-12T01:30:00Z' },
+  },
+  // Multiplier 10 since a split: the price is per share.
+  [NFLXX]: { usdPrice: 64.18, priceChange24h: -1.33, liquidity: 3502, scaledUiConfig: { newMultiplierEffectiveAt: '2025-11-16T23:55:00Z' } },
+  [WMSX]: {},
+}
+
+/** Raw balances with 8 decimals, and what the RPC shows: raw × multiplier. */
+const HOLDINGS: Record<string, [mint: string, amount: string, uiAmountString: string][]> = {
+  [WALLET]: [[AAPLX, '33266799437', '333.9328989'], [NFLXX, '1406400000', '140.64'], [WMSX, '200000000', '2']],
+  [OTHER_WALLET]: [[NFLXX, '100000000', '10']],
+}
+
+let failing: string[] = [] // parts of URLs, or wallets, that answer 500
+let upcoming: object[] = []
+
+const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status })
+
+const fetchMock = vi.fn(async (url: string, init?: { body?: string }) => {
+  if (failing.some(part => url.includes(part))) return json({}, 500)
+  if (init?.body) {
+    const { params: [account, { programId }] } = JSON.parse(init.body)
+    if (failing.includes(account)) return json({ error: { code: 429 } }, 429)
+    const value = programId.startsWith('Tokenz')
+      ? (HOLDINGS[account] ?? []).map(([mint, amount, uiAmountString]) =>
+        ({ account: { data: { parsed: { info: { mint, tokenAmount: { amount, decimals: 8, uiAmountString } } } } } }))
+      : []
+    return json({ result: { value } })
+  }
+  const { pathname, searchParams, hostname } = new URL(url)
+  if (hostname === 'api.jup.ag') {
+    return json(Object.fromEntries(searchParams.get('ids')!.split(',').flatMap(id => JUPITER[id] ? [[id, JUPITER[id]]] : [])))
+  }
+  if (pathname.endsWith('/corporate-actions/upcoming')) return json({ nodes: upcoming })
+  if (pathname.endsWith('/price-data')) return json({ quote: 114.5 })
+  const page = Number(searchParams.get('page'))
+  return json({ nodes: PAGES[page], page: { currentPage: page, hasNextPage: page < PAGES.length - 1 } })
+})
+
+const calls = (part: string) => fetchMock.mock.calls.filter(([url]) => url.includes(part)).length
+
+async function call(accounts: unknown, query: Record<string, string> = {}, method = 'POST') {
+  const res = { statusCode: 0, body: undefined as unknown, setHeader: vi.fn() } as Record<string, unknown>
+  res.status = (code: number) => { res.statusCode = code; return res }
+  res.json = (body: unknown) => { res.body = body; return res }
+  const req = { method, body: { accounts }, query, headers: {}, socket: { remoteAddress: '1.2.3.4' } }
+  await handler(req as unknown as NextApiRequest, res as unknown as NextApiResponse)
+  return res as { statusCode: number; body: StocksResponse }
+}
+const row = (answer: { body: StocksResponse }, symbol: string) => answer.body.stocks.find(s => s.symbol === symbol)!
+
+/** lru-cache reads performance.now(), which fake timers don't move: make it follow the faked Date. */
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'] })
+  vi.setSystemTime(NOW)
+  vi.spyOn(performance, 'now').mockImplementation(() => Date.now())
+  vi.spyOn(console, 'error').mockImplementation(() => {})
+  vi.stubGlobal('fetch', fetchMock)
+  fetchMock.mockClear()
+  failing = []
+  upcoming = []
+  clearStockListCache()
+  clearStockPriceCache()
+  clearSolanaBalancesCache()
+  resetRateLimits()
+})
+afterEach(() => {
+  vi.useRealTimers()
+  vi.unstubAllGlobals()
+  vi.restoreAllMocks()
+})
+
+describe('stock list', () => {
+  it('reads every page and keeps the Solana address of each listing, by underlying ISIN', async () => {
+    const list = await fetchStockList()
+    expect(list.map(s => s.ticker)).toEqual(['AAPL', 'NFLX', 'WSM'])
+    expect(list[0]).toEqual({
+      isin: 'US0378331005', ticker: 'AAPL', name: 'Apple',
+      versions: [{ issuer: 'xstocks', chain: 'solana', address: AAPLX, symbol: 'AAPLx' }],
+    })
+  })
+
+  it('fails on a missing page, and on a list with no asset', async () => {
+    failing = ['page=1']
+    await expect(fetchStockList()).rejects.toThrow('HTTP 500')
+    fetchMock.mockImplementationOnce(async () => json({ nodes: [], page: { hasNextPage: false } }))
+    await expect(fetchStockList()).rejects.toThrow('no asset')
+    fetchMock.mockImplementationOnce(async () => json({ nodes: PAGES[0] }))
+    await expect(fetchStockList()).rejects.toThrow('hasNextPage')
+  })
+
+  it('is cached 6 h, and a failed refresh keeps the last list', async () => {
+    const first = await getStockList()
+    await getStockList()
+    expect(calls('/assets?page=')).toBe(2)
+    vi.advanceTimersByTime(STOCK_LIST_CACHE_TTL_MS + 1)
+    failing = ['/assets?page=']
+    expect(await getStockList()).toEqual(first)
+    failing = []
+    await getStockList()
+    expect(calls('/assets?page=')).toBe(5) // 2, the failed one, then both pages again
+  })
+})
+
+describe('stock price rules', () => {
+  const entry = { usdPrice: 10, priceChange24h: 2, liquidity: 5000 }
+
+  it('takes Jupiter only with a price and at least $1,000 of liquidity, the change as a fraction', () => {
+    expect(jupiterPrice(entry, NOW)).toEqual({ price: 10, priceSource: 'jupiter', change24h: 0.02 })
+    expect(jupiterPrice({ ...entry, liquidity: 999 }, NOW)).toBeNull()
+    expect(jupiterPrice({ ...entry, liquidity: undefined }, NOW)).toBeNull()
+    expect(jupiterPrice({ liquidity: 5000 }, NOW)).toBeNull()
+    expect(jupiterPrice(undefined, NOW)).toBeNull()
+    expect(jupiterPrice({ ...entry, priceChange24h: undefined }, NOW)?.change24h).toBeNull()
+  })
+
+  it('hides the change for 25 h after a multiplier change', () => {
+    const at = (hoursAgo: number) => ({ ...entry, scaledUiConfig: { newMultiplierEffectiveAt: new Date(NOW - hoursAgo * 3_600_000).toISOString() } })
+    expect(jupiterPrice(at(24), NOW)?.change24h).toBeNull()
+    expect(jupiterPrice(at(26), NOW)?.change24h).toBe(0.02)
+    expect(jupiterPrice(at(-24), NOW)?.change24h).toBe(0.02) // not in force yet
+  })
+
+  it('sees a split announced within 2 days, not a dividend or a cancelled one', () => {
+    const split = (days: number, more: object = {}) =>
+      ({ nodes: [{ caType: 'ForwardSplit', status: 'Scheduled', effectiveTimeUtc: new Date(NOW + days * 86_400_000).toISOString(), ...more }] })
+    expect(hasSplitAround(split(1), 'AAPLx', NOW)).toBe(true)
+    expect(hasSplitAround(split(3), 'AAPLx', NOW)).toBe(false)
+    expect(hasSplitAround(split(1, { effectiveTimeUtc: null }), 'AAPLx', NOW)).toBe(true)
+    expect(hasSplitAround(split(1, { status: 'Cancelled' }), 'AAPLx', NOW)).toBe(false)
+    expect(hasSplitAround(split(1, { caType: 'CashDividend' }), 'AAPLx', NOW)).toBe(false)
+    expect(() => hasSplitAround({}, 'AAPLx', NOW)).toThrow()
+  })
+
+  it('holds a stock worth $1, or without a price at least 0.001 share', () => {
+    expect(isHeld({ amount: 1, value: 1 })).toBe(true)
+    expect(isHeld({ amount: 1, value: 0.99 })).toBe(false)
+    expect(isHeld({ amount: 0.001, value: null })).toBe(true)
+    expect(isHeld({ amount: 0.0009, value: null })).toBe(false)
+  })
+})
+
+describe('POST /api/stocks', () => {
+  it('sums the wallets, and values the adjusted amount at the price per share', async () => {
+    const answer = await call([WALLET, OTHER_WALLET, WALLET]) // sent twice, counted once
+    expect(answer.statusCode).toBe(200)
+    expect(answer.body.failures).toEqual({ list: false, wallets: [], prices: [] })
+    expect(answer.body.stocks.map(s => s.symbol)).toEqual(['AAPLx', 'NFLXx', 'WMSx'])
+    expect(row(answer, 'AAPLx')).toMatchObject({
+      isin: 'US0378331005', name: 'Apple', ticker: 'AAPL', address: AAPLX, amount: 333.9328989, priceSource: 'jupiter',
+    })
+    expect(row(answer, 'AAPLx').value).toBeCloseTo(114_724.64, 0)
+    expect(row(answer, 'AAPLx').change24h).toBeCloseTo(-0.003063, 6)
+    // NFLXx: 15.064 raw tokens × 10 = 150.64 shares, × the price per share. The multiplier is counted once.
+    expect(row(answer, 'NFLXx').amount).toBe(150.64)
+    expect(row(answer, 'NFLXx').value).toBeCloseTo(150.64 * 64.18, 6)
+    // No Jupiter price: the issuer's quote, without a change.
+    expect(row(answer, 'WMSx')).toMatchObject({ price: 114.5, priceSource: 'issuer', change24h: null, value: 229 })
+  })
+
+  it('gives no price rather than an issuer quote close to a split, or when splits cannot be checked', async () => {
+    upcoming = [{ caType: 'ReverseSplit', status: 'Scheduled', effectiveTimeUtc: '2026-12-30T00:00:00Z' }]
+    let answer = await call([WALLET])
+    expect(row(answer, 'WMSx')).toMatchObject({ amount: 2, price: null, value: null })
+    expect(answer.body.failures.prices).toEqual(['WMSx'])
+
+    clearStockPriceCache()
+    upcoming = []
+    failing = ['corporate-actions']
+    answer = await call([WALLET])
+    expect(row(answer, 'WMSx').price).toBeNull()
+  })
+
+  it('falls back to the issuer when Jupiter fails, and tries again soon', async () => {
+    failing = ['api.jup.ag']
+    let answer = await call([WALLET])
+    expect(row(answer, 'AAPLx')).toMatchObject({ price: 114.5, priceSource: 'issuer', change24h: null })
+    failing = []
+    vi.advanceTimersByTime(SHORT_CACHE_TTL_MS + 1)
+    answer = await call([WALLET])
+    expect(row(answer, 'AAPLx').priceSource).toBe('jupiter')
+  })
+
+  it('caches prices 60 s, never serves an old one after a failed call, and refetches on force', async () => {
+    await call([WALLET])
+    await call([WALLET])
+    expect(calls('api.jup.ag')).toBe(1)
+    await call([WALLET], { force: '1' })
+    expect(calls('api.jup.ag')).toBe(2)
+    vi.advanceTimersByTime(STOCK_PRICE_CACHE_TTL_MS + 1)
+    failing = ['api.jup.ag', '/price-data']
+    const answer = await call([WALLET])
+    expect(row(answer, 'AAPLx').price).toBeNull()
+    expect(answer.body.failures.prices).toEqual(['AAPLx', 'NFLXx', 'WMSx'])
+  })
+
+  it('names what it could not read, never as "nothing held"', async () => {
+    failing = [OTHER_WALLET]
+    let answer = await call([WALLET, OTHER_WALLET])
+    expect(answer.body.failures.wallets).toEqual([OTHER_WALLET])
+    expect(row(answer, 'NFLXx').amount).toBe(140.64)
+
+    clearStockListCache()
+    failing = ['/assets?page=']
+    answer = await call([WALLET])
+    expect(answer.statusCode).toBe(200)
+    expect(answer.body).toMatchObject({ stocks: [], failures: { list: true } })
+  })
+
+  it('refuses bad input, and limits each visitor', async () => {
+    expect((await call([WALLET], {}, 'GET')).statusCode).toBe(405)
+    expect((await call('nope')).statusCode).toBe(400)
+    expect((await call(['0x833589fcd6edb6e08f4c7c32d4f71b54bda02913'])).statusCode).toBe(400)
+    expect((await call(Array(21).fill(WALLET))).statusCode).toBe(400)
+    expect(fetchMock).not.toHaveBeenCalled()
+
+    const accounts = Array(20).fill(WALLET)
+    for (let used = 0; used < FORCE_RATE_LIMITS.stocks; used += 20) {
+      expect((await call(accounts, { force: '1' })).statusCode).toBe(200)
+    }
+    expect((await call(accounts, { force: '1' })).statusCode).toBe(429)
+    for (let used = FORCE_RATE_LIMITS.stocks; used < RATE_LIMITS.stocks; used += 20) {
+      expect((await call(accounts)).statusCode).toBe(200)
+    }
+    expect((await call(accounts)).statusCode).toBe(429)
+  })
+})

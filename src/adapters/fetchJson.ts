@@ -2,7 +2,7 @@ import { AdapterError, kindFromHttpStatus } from './errors'
 import type { FetchJsonInit } from './types'
 
 /** fetch + JSON with failure classification. Works in the browser (relative /api/ URLs) and in Node. */
-export async function fetchJson<T>(url: string, init: FetchJsonInit = {}): Promise<T> {
+export async function fetchJson<T>(url: string, init: FetchJsonInit & { signal?: AbortSignal } = {}): Promise<T> {
   const method = init.method ?? (init.body === undefined ? 'GET' : 'POST')
   let res: Response
   try {
@@ -13,6 +13,7 @@ export async function fetchJson<T>(url: string, init: FetchJsonInit = {}): Promi
         ...init.headers,
       },
       body: init.body === undefined ? undefined : JSON.stringify(init.body),
+      signal: init.signal,
     })
   } catch (error) {
     const code = (error as { cause?: { code?: string } })?.cause?.code
@@ -33,6 +34,8 @@ export async function fetchJson<T>(url: string, init: FetchJsonInit = {}): Promi
   try {
     return (await res.json()) as T
   } catch (error) {
+    // Timed out while reading the body: says nothing about its shape.
+    if (init.signal?.aborted) throw new AdapterError('transient', `${method} ${url}: timed out`, { source: url, cause: error })
     throw new AdapterError('schema_changed', `${method} ${url}: response is not JSON`, { source: url, cause: error })
   }
 }

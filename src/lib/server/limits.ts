@@ -16,18 +16,29 @@ export const BALANCES_CACHE_TTL_MS = 60_000
 /** Max cached balance entries (one per chain per distinct accounts/tokens set). */
 export const BALANCES_CACHE_MAX_ENTRIES = 500
 
+/** Tokenized stock list (ADR 0017): a new listing shows within this time. A failed refresh keeps the last list. */
+export const STOCK_LIST_CACHE_TTL_MS = 6 * 3_600_000
+/** Stock price per token. After a failed source call: SHORT_CACHE_TTL_MS. */
+export const STOCK_PRICE_CACHE_TTL_MS = 60_000
+/** Max cached stock prices (about 1,500 listings on 2026-12-29). */
+export const STOCK_PRICE_CACHE_MAX_ENTRIES = 2_000
+/** A stock list page, Jupiter or the issuer's quote: give up after this time. */
+export const STOCK_SOURCE_TIMEOUT_MS = 10_000
+
 /** Rate limit: window length. */
 export const RATE_LIMIT_WINDOW_SECONDS = 60
 
 /**
  * Budget per IP per window, per route. Unit = requests, except `balances` where unit = balanceOf
- * calls (accounts x tokens), `positions` and `solana-balances` where unit = accounts. 0 = no limit for that route.
+ * calls (accounts x tokens), `positions`, `solana-balances` and `stocks` where unit = accounts. 0 = no limit for that
+ * route.
  */
 export const RATE_LIMITS = {
   adapters: 120, // the Dashboard loads every adapter once, plus react-query refetches
   balances: 100_000, // e.g. 10 full requests of 20 accounts x 500 tokens per minute
   positions: 300, // accounts, not cached: e.g. 15 full requests of 20 accounts per minute
   'solana-balances': 120, // accounts: 2 RPC calls each
+  stocks: 120, // accounts: 2 RPC calls each, and prices
   'sexydai-assets': 60,
   allowance: 60,
   'swap-quote': 60,
@@ -44,6 +55,7 @@ export const FORCE_RATE_LIMITS = {
   adapters: 10, // one forced refresh = one call per adapter
   balances: 5_000, // balanceOf calls (accounts x tokens)
   'solana-balances': 20, // accounts
+  stocks: 20, // accounts
 } as const
 
 export type RateLimitedRoute = keyof typeof RATE_LIMITS

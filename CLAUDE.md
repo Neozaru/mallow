@@ -13,9 +13,10 @@ The repo folder is `stabledancer` (old name): don't rename anything.
   (ADR 0003). The browser makes **no RPC call**: ESLint forbids `useReadContract(s)`, `useBalance`,
   `usePublicClient`, `useWaitForTransactionReceipt`, `getPublicClient` outside `src/pages/api` and `src/adapters`.
   Routes validate their inputs; **no generic RPC proxy**. Still no NestJS, no database, no separate
-  service, no external cache or job. The only server state is in-memory: an adapter-result cache (10 min) and
-  a balances cache (60 s) built on `lru-cache`, and a per-IP rate limit on the read routes built on
-  `rate-limiter-flexible` (no hand-rolled Maps/counters). Their limits live in `src/lib/server/limits.ts`;
+  service, no external cache or job. The only server state is in-memory: an adapter-result cache (10 min), a
+  balances cache (60 s), a tokenized stock list cache (6 h) and a stock price cache (60 s, ADR 0017) built on
+  `lru-cache`, and a per-IP rate limit on the read routes built on `rate-limiter-flexible` (no hand-rolled
+  Maps/counters). Their limits live in `src/lib/server/limits.ts`;
   `await rateLimited(req, res, route, weight)` (`src/lib/server/rateLimit.ts`): **every new read route must
   call it**. Client IP = socket address (`x-forwarded-for` only when env `TRUST_PROXY` is set). `force=1`
   bypasses the caches (stricter limit).
@@ -23,6 +24,10 @@ The repo folder is `stabledancer` (old name): don't rename anything.
   **case-sensitive**: never lowercase one. No Solana library. Chain reads are fixed, read-only JSON-RPC calls, server
   side (`getSolanaRpcUrls`). Protocol adapter for Solana: its id in `SolanaAdapterId`, an explicit list of mints, and
   the contract test checks every mint's decimals. Stablecoins known only there: `solanaOnlyStablecoins`.
+- **Tokenized stocks** (ADR 0017, `POST /api/stocks`): a token is a stock only if its address is in the issuer's own
+  list, never by name or symbol. Amount = the RPC's `uiAmount` (multiplier included), so the price is **per share**,
+  never a DEX pool's (per raw token). A missing price or failed read is reported, never `0`. Their sources are
+  checked by `yarn test:adapters`.
 - **No secrets in the repo.** The only RPC env var is `ALCHEMY_API_KEY` (server-only, read with
   `process.env`; never `NEXT_PUBLIC_*`, which is sent to every visitor). See `.env.example`. Exchange API
   keys live in the user's browser only.
