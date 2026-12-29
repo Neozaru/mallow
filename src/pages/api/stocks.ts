@@ -1,37 +1,45 @@
 import type { NextApiRequest, NextApiResponse } from 'next'
+import { formatUnits } from 'viem'
+import mallowConfig from '@/mallow.config'
+import { readEvmStockHoldings } from '@/lib/server/evmStockBalances'
 import { isForceRequest, rateLimited } from '@/lib/server/rateLimit'
 import { getSolanaWalletBalances } from '@/lib/server/solanaBalancesCache'
 import { getStockList } from '@/lib/server/stockList'
-import { getStockPrices } from '@/lib/server/stockPrices'
-import { BadRequestError, parseArray, parseSolanaAddress } from '@/lib/server/validate'
-import { isHeld, type Stock, type StockRow, type StocksResponse } from '@/lib/stocks'
+import { getCoinbaseStockPrices, getStockPrices } from '@/lib/server/stockPrices'
+import { BadRequestError, parseArray, parseWalletAddress } from '@/lib/server/validate'
+import { isSolanaAddress } from '@/lib/solana'
+import {
+  isHeld, mergeStockLists, valueHolding, type CoinbaseStockVersion, type Holding, type Quote, type Stock, type StockIssuer,
+  type StockRow, type StocksResponse, type StockVersion, type XStockVersion,
+} from '@/lib/stocks'
+import { isEvmAddress } from '@/lib/walletAddress'
 
+/** Of each kind: EVM and Solana. */
 const MAX_ACCOUNTS = 20
 
-/** The answer of this route. Exported for `yarn e2e:record`. */
-export async function readStocks(accounts: SolanaAddress[], force: boolean): Promise<StocksResponse> {
-  const answer: StocksResponse = { stocks: [], failures: { list: false, wallets: [], prices: [] }, fetchedAt: Date.now() }
-  if (!accounts.length) return answer
+type Token<V extends StockVersion> = Omit<Stock, 'versions'> & V
 
-  let list: Stock[]
-  try {
-    list = await getStockList()
-  } catch (error) {
-    console.error('stock list failed:', (error as Error).message.slice(0, 200))
-    answer.failures.list = true
-    return answer
-  }
-  const tokens = new Map(list.flatMap(({ versions, ...stock }) => versions.map(v => [v.address, { ...stock, ...v }] as const)))
+function toRow(token: Token<StockVersion>, holding: Holding, quote: Quote): StockRow {
+  const { price, value } = valueHolding(holding, quote)
+  return { ...token, priceSource: quote.priceSource, change24h: quote.change24h, price, amount: holding.shares, value }
+}
+
+/** The xStocks of these Solana wallets. A wallet that can't be read is added to `failures`. */
+async function readXStocks(accounts: SolanaAddress[], list: Token<XStockVersion>[], force: boolean, answer: StocksResponse) {
+  if (!accounts.length || !list.length) return []
+  const tokens = new Map(list.map(token => [token.address, token]))
   const mints = [...tokens.keys()]
 
-  const amounts = new Map<SolanaAddress, number>()
+  const balances = new Map<SolanaAddress, { balance: bigint; decimals: number; uiAmount: number }>()
   await Promise.all(accounts.map(async account => {
     try {
       // The read and cache of /api/solana/balances (ADR 0016).
       const wallet = await getSolanaWalletBalances(account, mints, { force })
       answer.fetchedAt = Math.min(answer.fetchedAt, wallet.fetchedAt)
-      for (const [mint, { uiAmount }] of wallet.balances) {
-        if (uiAmount > 0) amounts.set(mint as SolanaAddress, (amounts.get(mint as SolanaAddress) ?? 0) + uiAmount)
+      for (const [mint, { balance, decimals, uiAmount }] of wallet.balances) {
+        if (!(uiAmount > 0)) continue
+        const sum = balances.get(mint as SolanaAddress) ?? { balance: BigInt(0), decimals, uiAmount: 0 }
+        balances.set(mint as SolanaAddress, { balance: sum.balance + balance, decimals, uiAmount: sum.uiAmount + uiAmount })
       }
     } catch (error) {
       answer.failures.wallets.push(account)
@@ -39,14 +47,51 @@ export async function readStocks(accounts: SolanaAddress[], force: boolean): Pro
     }
   }))
 
-  const held = [...amounts.keys()].map(mint => tokens.get(mint)!)
+  const held = [...balances.keys()].map(mint => tokens.get(mint)!)
   const { prices } = await getStockPrices(held, { force })
-  answer.stocks = held
-    .map((token): StockRow => {
-      const amount = amounts.get(token.address)!
-      const price = prices.get(token.address)!
-      return { ...token, ...price, amount, value: price.price === null ? null : amount * price.price }
-    })
+  return held.map(token => {
+    const { balance, decimals, uiAmount } = balances.get(token.address)!
+    // `shares` is the RPC's `uiAmount`: the multiplier is in it (ADR 0017).
+    const holding = { tokens: Number(formatUnits(balance, decimals)), shares: uiAmount }
+    return toRow(token, holding, { ...prices.get(token.address)!, per: 'share' })
+  })
+}
+
+/** Coinbase's stocks of these EVM wallets (ADR 0019). */
+async function readCoinbaseStocks(accounts: EvmAddressInternal[], list: Token<CoinbaseStockVersion>[], force: boolean, answer: StocksResponse) {
+  if (!accounts.length || !list.length) return []
+  const { holdings, failedWallets, fetchedAt } =
+    await readEvmStockHoldings(mallowConfig.stockIssuers.coinbase.chainId, accounts, list, { force })
+  answer.fetchedAt = Math.min(answer.fetchedAt, fetchedAt)
+  answer.failures.wallets.push(...failedWallets)
+
+  const held = list.filter(token => holdings.has(token.address))
+  const quotes = await getCoinbaseStockPrices(held, { force })
+  return held.map(token => toRow(token, holdings.get(token.address)!, quotes.get(token.address)!))
+}
+
+/** The answer of this route. Exported for `yarn e2e:record`. */
+export async function readStocks(accounts: WalletAddress[], force: boolean): Promise<StocksResponse> {
+  const answer: StocksResponse = { stocks: [], failures: { lists: [], wallets: [], prices: [] }, fetchedAt: Date.now() }
+  const solana = accounts.filter(isSolanaAddress)
+  const evm = accounts.filter(isEvmAddress)
+
+  // Only the lists these wallets can hold something of. Each fails on its own.
+  const issuers: StockIssuer[] = [...(solana.length ? ['xstocks' as const] : []), ...(evm.length ? ['coinbase' as const] : [])]
+  const lists = await Promise.allSettled(issuers.map(getStockList))
+  lists.forEach((list, i) => {
+    if (list.status === 'fulfilled') return
+    console.error(`stock list failed (${issuers[i]}):`, (list.reason as Error).message.slice(0, 200))
+    answer.failures.lists.push(issuers[i])
+  })
+  const tokens: Token<StockVersion>[] = mergeStockLists(lists.flatMap(list => list.status === 'fulfilled' ? [list.value] : []))
+    .flatMap(({ versions, ...stock }) => versions.map(version => ({ ...stock, ...version })))
+
+  const rows = await Promise.all([
+    readXStocks(solana, tokens.filter(token => token.issuer === 'xstocks'), force, answer),
+    readCoinbaseStocks(evm, tokens.filter(token => token.issuer === 'coinbase'), force, answer),
+  ])
+  answer.stocks = rows.flat()
     .filter(isHeld)
     .sort((a, b) => (b.value ?? -1) - (a.value ?? -1) || a.symbol.localeCompare(b.symbol))
   answer.failures.prices = answer.stocks.filter(s => s.price === null).map(s => s.symbol)
@@ -54,8 +99,8 @@ export async function readStocks(accounts: SolanaAddress[], force: boolean): Pro
 }
 
 /**
- * POST { accounts: SolanaAddress[] } → the tokenized stocks of these wallets, one row per token, with prices in USD
- * (ADR 0017). Fixed reads of fixed sources: not a proxy.
+ * POST { accounts: WalletAddress[] } (at most 20 EVM and 20 Solana) → the tokenized stocks of these wallets, one row
+ * per token, with prices in USD (ADR 0017, 0019). Fixed reads of fixed sources: not a proxy.
  */
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
   if (req.method !== 'POST') {
@@ -63,11 +108,15 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     return res.status(405).json({ error: 'Method not allowed' })
   }
   try {
-    const accounts = parseArray(req.body?.accounts, 'accounts', MAX_ACCOUNTS).map(a => parseSolanaAddress(a, 'account'))
+    const accounts = parseArray(req.body?.accounts, 'accounts', 2 * MAX_ACCOUNTS).map(a => parseWalletAddress(a, 'account'))
+    if (accounts.filter(isEvmAddress).length > MAX_ACCOUNTS || accounts.filter(isSolanaAddress).length > MAX_ACCOUNTS) {
+      throw new BadRequestError('Invalid accounts')
+    }
     // Weighted by the number of accounts (validated first: invalid requests cost nothing).
     if (await rateLimited(req, res, 'stocks', Math.max(1, accounts.length))) return
-    // A wallet sent twice is counted once.
-    return res.status(200).json(await readStocks([...new Set(accounts)], isForceRequest(req)))
+    // A wallet sent twice is counted once. Only EVM addresses ignore case.
+    const unique = new Map(accounts.map(a => [isEvmAddress(a) ? a.toLowerCase() : a, a]))
+    return res.status(200).json(await readStocks([...unique.values()], isForceRequest(req)))
   } catch (error) {
     if (error instanceof BadRequestError) {
       return res.status(400).json({ error: error.message })

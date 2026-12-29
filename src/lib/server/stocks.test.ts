@@ -112,7 +112,7 @@ describe('stock list', () => {
     expect(list.map(s => s.ticker)).toEqual(['AAPL', 'NFLX', 'WSM'])
     expect(list[0]).toEqual({
       isin: 'US0378331005', ticker: 'AAPL', name: 'Apple',
-      versions: [{ issuer: 'xstocks', chain: 'solana', address: AAPLX, symbol: 'AAPLx', logo: LOGO }],
+      versions: [{ issuer: 'xstocks', chainId: 'solana', address: AAPLX, symbol: 'AAPLx', logo: LOGO }],
     })
   })
 
@@ -142,14 +142,14 @@ describe('stock list', () => {
   })
 
   it('is cached 6 h, and a failed refresh keeps the last list', async () => {
-    const first = await getStockList()
-    await getStockList()
+    const first = await getStockList('xstocks')
+    await getStockList('xstocks')
     expect(calls('/assets?page=')).toBe(2)
     vi.advanceTimersByTime(STOCK_LIST_CACHE_TTL_MS + 1)
     failing = ['/assets?page=']
-    expect(await getStockList()).toEqual(first)
+    expect(await getStockList('xstocks')).toEqual(first)
     failing = []
-    await getStockList()
+    await getStockList('xstocks')
     expect(calls('/assets?page=')).toBe(5) // 2, the failed one, then both pages again
   })
 })
@@ -196,7 +196,7 @@ describe('POST /api/stocks', () => {
   it('sums the wallets, and values the adjusted amount at the price per share', async () => {
     const answer = await call([WALLET, OTHER_WALLET, WALLET]) // sent twice, counted once
     expect(answer.statusCode).toBe(200)
-    expect(answer.body.failures).toEqual({ list: false, wallets: [], prices: [] })
+    expect(answer.body.failures).toEqual({ lists: [], wallets: [], prices: [] })
     expect(answer.body.stocks.map(s => s.symbol)).toEqual(['AAPLx', 'NFLXx', 'WMSx'])
     expect(row(answer, 'AAPLx')).toMatchObject({
       isin: 'US0378331005', name: 'Apple', ticker: 'AAPL', address: AAPLX, amount: 333.9328989, priceSource: 'jupiter', logo: LOGO,
@@ -257,14 +257,15 @@ describe('POST /api/stocks', () => {
     failing = ['/assets?page=']
     answer = await call([WALLET])
     expect(answer.statusCode).toBe(200)
-    expect(answer.body).toMatchObject({ stocks: [], failures: { list: true } })
+    expect(answer.body).toMatchObject({ stocks: [], failures: { lists: ['xstocks'] } })
   })
 
   it('refuses bad input, and limits each visitor', async () => {
     expect((await call([WALLET], {}, 'GET')).statusCode).toBe(405)
     expect((await call('nope')).statusCode).toBe(400)
-    expect((await call(['0x833589fcd6edb6e08f4c7c32d4f71b54bda02913'])).statusCode).toBe(400)
+    expect((await call(['0x833589fcd6edb6e08f4c7c32d4f71b54bda0291'])).statusCode).toBe(400)
     expect((await call(Array(21).fill(WALLET))).statusCode).toBe(400)
+    expect((await call(Array(21).fill('0x833589fcd6edb6e08f4c7c32d4f71b54bda02913'))).statusCode).toBe(400)
     expect(fetchMock).not.toHaveBeenCalled()
 
     const accounts = Array(20).fill(WALLET)

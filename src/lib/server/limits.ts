@@ -20,9 +20,11 @@ export const BALANCES_CACHE_MAX_ENTRIES = 500
 export const STOCK_LIST_CACHE_TTL_MS = 6 * 3_600_000
 /** Stock price per token. After a failed source call: SHORT_CACHE_TTL_MS. */
 export const STOCK_PRICE_CACHE_TTL_MS = 60_000
-/** Max cached stock prices (about 1,500 listings on 2026-12-29). */
-export const STOCK_PRICE_CACHE_MAX_ENTRIES = 2_000
-/** A stock list page, Jupiter or the issuer's quote: give up after this time. */
+/** Max cached stock prices (about 1,500 xStocks and 569 Coinbase stocks on 2026-12-29). */
+export const STOCK_PRICE_CACHE_MAX_ENTRIES = 3_000
+/** Multicall bytes per eth_call to read a wallet's Base stocks (ADR 0019): 569 tokens in 3 calls, not 41. */
+export const STOCK_BALANCES_BATCH_BYTES = 8_192
+/** A stock list page or a price source: give up after this time. */
 export const STOCK_SOURCE_TIMEOUT_MS = 10_000
 
 /** Rate limit: window length. */
@@ -38,7 +40,7 @@ export const RATE_LIMITS = {
   balances: 100_000, // e.g. 10 full requests of 20 accounts x 500 tokens per minute
   positions: 300, // accounts, not cached: e.g. 15 full requests of 20 accounts per minute
   'solana-balances': 120, // accounts: 2 RPC calls each
-  stocks: 120, // accounts: 2 RPC calls each, and prices
+  stocks: 120, // accounts: 2 RPC calls each (Solana) or 3 (Base), and prices
   'stock-list': 60, // the whole list, from the 6 h cache
   'stock-prices': 150, // tokens: 15 pages of Explore (ADR 0018)
   'sexydai-assets': 60,

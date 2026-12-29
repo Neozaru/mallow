@@ -1,5 +1,7 @@
 /** How a tokenized stock is drawn, on the Dashboard and in Explore. */
 import { useState } from 'react'
+import { base } from 'viem/chains'
+import type { StockIssuer, StockVersion } from '@/lib/stocks'
 
 export const sign = (value: number) => value > 0 ? '+' : value < 0 ? '−' : ''
 
@@ -31,18 +33,28 @@ function StockLogo({ src, ticker, onError }: StockLogoProps) {
 
 type StockNameProps = {
   stock: { name: string; symbol: string; ticker: string; logo: string | null };
+  /** A third line: who issued the token, and on which chain. */
+  origin?: string;
   brokenLogos: ReadonlySet<string>;
   onBrokenLogo: (url: string) => void;
 }
 
-/** The first cell of a stock's row: logo, name and symbol. */
-export function StockName({ stock: { name, symbol, ticker, logo }, brokenLogos, onBrokenLogo }: StockNameProps) {
+const ISSUER_NAMES: Record<StockIssuer, string> = { xstocks: 'xStocks', coinbase: 'Coinbase' }
+const CHAIN_NAMES: Record<string, string> = { solana: 'Solana', [base.id]: 'Base' }
+
+/** "Coinbase · Base": tells apart the same stock from two issuers (ADR 0019). */
+export const stockOrigin = ({ issuer, chainId }: Pick<StockVersion, 'issuer' | 'chainId'>) =>
+  `${ISSUER_NAMES[issuer]} · ${CHAIN_NAMES[chainId]}`
+
+/** The first cell of a stock's row: logo, name, symbol and, if given, its origin. */
+export function StockName({ stock: { name, symbol, ticker, logo }, origin, brokenLogos, onBrokenLogo }: StockNameProps) {
   return <div className='flex items-center gap-3'>
     <StockLogo src={logo && !brokenLogos.has(logo) ? logo : null} ticker={ticker} onError={() => logo && onBrokenLogo(logo)} />
-    {/* `w-0`: a long name is cut, instead of widening its column or taking a third line. */}
+    {/* `w-0`: a long name is cut, instead of widening its column or wrapping. */}
     <div className='w-0 flex-1'>
       <div className='truncate' title={name}>{name}</div>
       <div className='truncate text-[13px] text-grayTxt'>{symbol}</div>
+      {origin && <div className='truncate text-[11px] text-grayTxt' title={origin}>{origin}</div>}
     </div>
   </div>
 }
@@ -56,7 +68,7 @@ export function StockPriceNotes({ hasIssuerPrice }: { hasIssuerPrice: boolean })
   return <>
     {hasIssuerPrice && <p className='px-3 pt-3 text-center text-sm text-grayTxt'>* issuer price</p>}
     <p className='p-3 text-center text-sm text-grayTxt'>
-      On-chain prices. They can differ from the stock market, mostly when it is closed.
+      Prices can differ from the stock market, mostly when it is closed.
     </p>
   </>
 }

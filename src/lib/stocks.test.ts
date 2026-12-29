@@ -1,12 +1,46 @@
 import { describe, expect, it } from 'vitest'
-import { failedStockSources, searchStocks, stocksStatus, stockTotals, type StocksResponse } from './stocks'
+import {
+  failedStockSources, mergeStockLists, searchStocks, stocksStatus, stockTotals, valueHolding, type Stock, type StocksResponse,
+} from './stocks'
 
 const wallet = 'B3q4P4XSmycvoHLaiEjchsGDafFPhKokvHvNRuW29N1y' as SolanaAddress
+const evmWallet = '0xF5FCB9CDAFcE67d50AfEf298F88E709d2B946BA6'
 
 const answer = (failures: Partial<StocksResponse['failures']> = {}, held = 0): StocksResponse => ({
   stocks: Array(held).fill({}),
-  failures: { list: false, wallets: [], prices: [], ...failures },
+  failures: { lists: [], wallets: [], prices: [], ...failures },
   fetchedAt: 0,
+})
+
+describe('valueHolding', () => {
+  // SNDKc after its 8-for-1 split (ADR 0019, worked example).
+  const holding = { tokens: 1125.90903526, shares: 9007.27228208 }
+  const quote = { price: 705.2109, priceSource: 'defillama', change24h: 0.06 } as const
+
+  it('multiplies a price per token by tokens, and shows the price per share', () => {
+    const { value, price } = valueHolding(holding, { ...quote, per: 'token' })
+    expect(value).toBeCloseTo(794_003, 0)
+    expect(price).toBeCloseTo(88.15, 2)
+  })
+
+  it('multiplies a price per share by shares', () => {
+    expect(valueHolding(holding, { ...quote, price: 88.175, per: 'share' })).toEqual({ value: 9007.27228208 * 88.175, price: 88.175 })
+  })
+
+  it('gives no value without a price, never 0', () => {
+    expect(valueHolding(holding, { price: null, priceSource: null, change24h: null, per: 'token' })).toEqual({ value: null, price: null })
+  })
+})
+
+it('mergeStockLists keeps one stock per ISIN, named by the first list', () => {
+  const stock = (name: string, isin: string, symbol: string) =>
+    ({ isin, ticker: symbol, name, versions: [{ symbol }] }) as unknown as Stock
+  const merged = mergeStockLists([
+    [stock('Apple', 'US0378331005', 'AAPLx')],
+    [stock('Apple Inc.', 'US0378331005', 'AAPLc'), stock('Rocket Companies, Inc.', 'US77311W1018', 'RKTc')],
+  ])
+  expect(merged.map(s => [s.name, s.versions.map(v => v.symbol)]))
+    .toEqual([['Apple', ['AAPLx', 'AAPLc']], ['Rocket Companies, Inc.', ['RKTc']]])
 })
 
 describe('stockTotals', () => {
@@ -31,10 +65,10 @@ describe('stockTotals', () => {
 })
 
 describe('stocksStatus', () => {
-  const read = { hasSolanaWallet: true, isPending: false, isError: false }
+  const read = { hasWallet: true, isPending: false, isError: false }
 
-  it('is empty without a Solana wallet or a held stock', () => {
-    expect(stocksStatus({ ...read, hasSolanaWallet: false, isPending: true })).toBe('empty')
+  it('is empty without a wallet or a held stock', () => {
+    expect(stocksStatus({ ...read, hasWallet: false, isPending: true })).toBe('empty')
     expect(stocksStatus({ ...read, answer: answer() })).toBe('empty')
   })
 
@@ -46,7 +80,7 @@ describe('stocksStatus', () => {
 
   it('never takes a failed read for no stock', () => {
     expect(stocksStatus({ ...read, isError: true })).toBe('failed')
-    expect(stocksStatus({ ...read, answer: answer({ list: true }) })).toBe('failed')
+    expect(stocksStatus({ ...read, answer: answer({ lists: ['coinbase'] }, 1) })).toBe('failed')
     expect(stocksStatus({ ...read, answer: answer({ wallets: [wallet] }, 1) })).toBe('failed')
   })
 })
@@ -60,6 +94,6 @@ it('searchStocks matches the name or the symbol, ignoring case', () => {
 })
 
 it('failedStockSources names what could not be read', () => {
-  expect(failedStockSources(answer({ list: true, wallets: [wallet], prices: ['WMSx'] }).failures))
-    .toEqual(['xStocks list', 'wallet B3q4P...9N1y', 'price of WMSx'])
+  expect(failedStockSources(answer({ lists: ['xstocks', 'coinbase'], wallets: [wallet, evmWallet], prices: ['WMSx'] }).failures))
+    .toEqual(['xStocks list', 'Coinbase stocks list', 'wallet B3q4P...9N1y', 'wallet 0xF5FC...6BA6 (Base)', 'price of WMSx'])
 })
