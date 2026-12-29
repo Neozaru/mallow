@@ -12,14 +12,19 @@ The repo folder is `stabledancer` (old name): don't rename anything.
   read (balances, allowance, swap quote, tx receipt) goes through a route in `src/pages/api/*`
   (ADR 0003). The browser makes **no RPC call**: ESLint forbids `useReadContract(s)`, `useBalance`,
   `usePublicClient`, `useWaitForTransactionReceipt`, `getPublicClient` outside `src/pages/api` and `src/adapters`.
-  Routes validate their inputs; **no generic RPC proxy**. Still no NestJS, no database, no separate
-  service, no external cache or job. The only server state is in-memory: an adapter-result cache (10 min), a
+  Routes validate their inputs; **no generic RPC proxy**. Still no NestJS, no separate service, no external cache,
+  and no database or job except for accounts (below). Otherwise the only server state is in-memory: an adapter-result cache (10 min), a
   balances cache (60 s), a tokenized stock list cache (6 h) and a stock price cache (60 s, ADR 0017) built on
   `lru-cache`, and a per-IP rate limit on the read routes built on `rate-limiter-flexible` (no hand-rolled
   Maps/counters). Their limits live in `src/lib/server/limits.ts`;
   `await rateLimited(req, res, route, weight)` (`src/lib/server/rateLimit.ts`): **every new read route must
   call it**. Client IP = socket address (`x-forwarded-for` only when env `TRUST_PROXY` is set). `force=1`
   bypasses the caches (stricter limit).
+- **Accounts** (ADR 0021): optional, mallow works fully without one. **Off, with nothing visible, unless every setting
+  of `src/lib/server/accounts/config.ts` is set**; PR previews never get them. One SQLite file (`node:sqlite`) holds
+  emails, sessions and, encrypted, wallets and manual positions: **never exchange API keys**. No IP, browser name, email,
+  code or settings in logs or sessions. Every account route that changes something checks `Origin` (`accountRoute`).
+  The one server job is the backup timer (`deploy/accounts/`). Better Auth's catch-all handler is not mounted.
 - **Solana** (ADR 0016): `chainId` is `'solana'` and addresses are `SolanaAddress` (made only by `src/lib/solana.ts`),
   **case-sensitive**: never lowercase one. No Solana library. Chain reads are fixed, read-only JSON-RPC calls, server
   side (`getSolanaRpcUrls`). Protocol adapter for Solana: its id in `SolanaAdapterId`, an explicit list of mints, and

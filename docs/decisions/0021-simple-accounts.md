@@ -1,8 +1,9 @@
-# ADR 0019: simple accounts, to find your settings on another device
+# ADR 0021: simple accounts, to find your settings on another device
 
-- Status: **Proposed**
+- Status: **Accepted**: Neozaru asked for the first version, with the recommended options, on 2026-12-29
 - Date: 2026-12-29
-- Scope: issue #117. Plan only. Would amend ADR 0003 ("no database") and `CLAUDE.md`.
+- Scope: issue #117, step 1 (sections 8 and 9). Amends ADR 0003 ("no database") and `CLAUDE.md`. Against ADR 0007's
+  order, the record and the code are in the same PR, as Neozaru asked.
 
 **In plain words**
 
@@ -31,7 +32,10 @@ system only needs the email list, and people sign in by code again.
 - Cost of the choice: security is now our update job. It has had
   [several advisories](https://github.com/better-auth/better-auth/security/advisories) in 2026. Pin the exact version
   (1.7.32 or later) and read that page at each update and in the code audit (ADR 0013).
-- New dependency: `better-auth`, nothing else. Its telemetry is [off by default](https://better-auth.com/docs/reference/telemetry); keep it off.
+- New dependency: `better-auth` (pinned to 1.7.32), nothing else at run time; `@types/node` moves to 24 for the
+  `node:sqlite` types. Its telemetry is [off by default](https://better-auth.com/docs/reference/telemetry); we also turn it off.
+- Its catch-all handler is **not** mounted: fixed routes under `/api/account` call the few functions used (send a code,
+  sign in, sign out, delete). Its many other endpoints (passwords, profile, email change) don't exist on the site.
 - Rejected: Auth.js (NextAuth), now [maintained by the Better Auth team, which points new projects to Better Auth](https://github.com/nextauthjs/next-auth/discussions/13252);
   hosted services (Clerk, Auth0: not self-hosted open source); writing it ourselves.
 
@@ -78,8 +82,8 @@ Send from a subdomain (`signin@mail.mallow.money`) with:
 |---|---|
 | Where | A volume per environment: `/opt/mallow/data/staging`, `/opt/mallow/data/prod`. Never shared |
 | Backup | Host timer, nightly: [`VACUUM INTO`](https://sqlite.org/lang_vacuum.html) a dated file (safe while the app runs), encrypted, copied off the server, kept 30 days |
-| Restore | Stop the container, put the file back, delete again the accounts listed in the deletion log (ids and dates, kept with the backups), start. Tried once on staging before launch |
-| Migrate | At server start: [`getMigrations`](https://better-auth.com/docs/concepts/database) for its tables, numbered SQL for ours |
+| Restore | Stop the container, put the file back, start: the app deletes again the accounts listed in the deletion log (`deletions.log`, ids and dates, copied with the backups). Tried once on staging before launch |
+| Migrate | When the database is first opened: [`getMigrations`](https://better-auth.com/docs/concepts/database) for its tables, `CREATE TABLE IF NOT EXISTS` for our one table (numbered SQL from the first change) |
 | Rollback | Migrations only add (tables, columns), so the previous image still runs. Staging migrates on merge, prod on promote, after a fresh backup |
 
 ## 4. What is saved
@@ -149,14 +153,18 @@ In the account dialog, from the first version:
 - **Delete account**: removes every row at once; asks a new code if the sign-in is older than a day. Backups forget it
   within 30 days. The browser keeps its local data.
 
-A `/privacy` page, linked from the sign-in dialog, with what [GDPR art. 13](https://www.cnil.fr/fr/reglement-europeen-protection-donnees/chapitre3) asks:
+A `/privacy` page, linked from the sign-in dialog, with what [GDPR art. 13](https://www.cnil.fr/fr/reglement-europeen-protection-donnees/chapitre3) asks.
+It is **the same page as in ADR 0020** (usage counters): one `/privacy` for the site. This step creates it; the counters
+add their section and "Don't count me" to it, and then it also shows with accounts off (today it is a 404 then). The
+name and contact address are server settings (`PRIVACY_CONTACT_NAME`, `PRIVACY_CONTACT_EMAIL`), never written in the
+repo; without them accounts stay off. ADR 0020 recommends the project name and `privacy@mallow.money`: set those.
 
-| Item | Proposed text |
+| Item | Text |
 |---|---|
-| Who | **Your name or company, and a contact address** (question 2) |
+| Who | The name and contact address from the server settings |
 | What | Email, wallet addresses, manual positions, sign-in dates. Server logs: IP address and pages asked |
 | Why, on what basis | To save and sync your settings, at your request (contract) |
-| Who receives it | OVH (server), the backup host, Scaleway (email), Google (only if you use it), the RPC providers (wallet addresses, to read balances, as today) |
+| Who receives it | OVH (server), the backup host, Scaleway (email), Google (added with step 2), the RPC providers and data services (wallet addresses, to read balances, as today) |
 | Kept | Until you delete the account. Unused for 2 years: a warning email, then deleted ([CNIL's advised delay](https://www.cnil.fr/fr/questions-reponses-sur-les-referentiels-relatifs-la-gestion-des-activites-commerciales-et-des)). Backups 30 days |
 | Rights | Access, correction, deletion, export, and a complaint to the CNIL |
 | Cookie | One, to stay signed in. [No consent banner needed](https://www.cnil.fr/fr/cookies-et-autres-traceurs/regles/cookies/lignes-directrices-modificatives-et-recommandation) |
@@ -168,7 +176,7 @@ This is a plan, not legal advice.
 
 ## 7. Security
 
-**Sessions.** Stored in the database, 30 days, renewed by use. "Sign out everywhere" ends them all.
+**Sessions.** Stored in the database, 30 days, renewed by use. "Sign out everywhere" is not in the first version.
 
 **Cookie.** `__Host-`, `HttpOnly`, `Secure`, `SameSite=Lax`. PR previews (`preview-N.mallow.money`) are the
 [same site](https://developer.mozilla.org/en-US/docs/Glossary/Site) as `mallow.money`, so:
@@ -201,7 +209,7 @@ Whoever controls your mailbox controls the account, as with most sites.
 
 | Step | In the app | What you do by hand |
 |---|---|---|
-| **1. Email accounts** (one or two PRs) | Code sign-in, save and load, merge question, sign out, export, delete, privacy and legal pages. Off until configured | Scaleway account, sending domain, DNS records, API key. A contact mailbox. On the server: new `compose.yaml`, data folders, secrets in `staging.env` and `prod.env` (different ones), backup timer and off-site copy, one restore test |
+| **1. Email accounts** (this PR) | Code sign-in, save and load, merge question, sign out, export, delete, privacy page. Off until configured | Scaleway account, sending domain, DNS records, API key. A contact mailbox. On the server: new `compose.yaml`, data folders, secrets in `staging.env` and `prod.env` (different ones), backup timer and off-site copy, one restore test |
 | **2. Google** | Google button, "Link Google" | Google Cloud project and consent screen (only `openid email profile`), one client for staging and one for prod, redirect `/api/auth/callback/google`, two env values each |
 | **3. Wallet limit** | About 3 saved wallets without an account. Existing lists are kept, only adding is stopped. A nudge, not a lock | Set it in `prod.env`, not on staging |
 | **4. Cleanup** | The 2-year warning and deletion, before the first account is that old | Nothing |
@@ -210,25 +218,32 @@ Others (GitHub, Apple) are one more entry each, later. Out: payments, teams, wal
 
 **What step 1 changes:**
 
-- Code: `src/lib/server/` (auth, database, mail), `src/pages/api/auth/[...all].ts`, `src/pages/api/account/`,
-  `limits.ts`, `src/lib/settingsService.ts` (sync), an Account button and dialogs, `src/app/privacy/`.
-- Deploy: `Dockerfile`, `.nvmrc`, `deploy/compose.yaml`, `deploy/README.md`, a backup script and timer, `.env.example`.
-- New server env: `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, the database path, the settings key, the mail key.
+- Code: `src/lib/server/accounts/`, `src/pages/api/account/`, `limits.ts`, `src/lib/accountSettings.ts` and
+  `src/hooks/useAccountSync.ts` (sync), an Account button and dialog on the Dashboard, `src/app/privacy/`.
+- Deploy: `Dockerfile` and `.nvmrc` (Node 24, **applies on merge even with accounts off**), `deploy/compose.yaml` (data
+  volumes), `deploy/accounts/` (backup script and timer), `deploy/README.md` (section 4), `.env.example`.
+- **The switch:** accounts are on only when all of these server settings are set and valid: `BETTER_AUTH_URL`,
+  `BETTER_AUTH_SECRET`, `ACCOUNTS_DB`, `ACCOUNTS_KEY`, `ACCOUNTS_MAIL_FROM`, `SCALEWAY_SECRET_KEY`,
+  `SCALEWAY_PROJECT_ID`, `PRIVACY_CONTACT_NAME`, `PRIVACY_CONTACT_EMAIL`. Else the account routes answer 404,
+  `/api/account` says `enabled: false`, and nothing shows.
 - `CLAUDE.md`: "no database" becomes "one SQLite file, only for accounts"; the backup timer is the one job; account
   routes check `Origin`. Read-only stays: nothing signs or moves money.
-- Tests: temporary database and fake mailer (merge rules, refused fields, `Origin`, limits, delete), sign-in shots in
-  `e2e/shots.spec.ts`.
+- Tests: temporary database and fake mailer (refused fields, `Origin`, limits, delete and restore), merge rules, backup
+  script, browser tests and screenshots with a fake account API.
 
-## Questions for Neozaru
+**Not in this version:** Google (step 2), the wallet limit (3), the 2-year warning and deletion (4, promised on the
+privacy page, so due before the first account is 2 years old), "Sign out everywhere", a separate legal notice with the
+host's address and phone, the one-page record of processing.
 
-Merging accepts the recommendations; edit this file to change one.
+## 9. Answers to the questions
 
-1. **Code, or a password?** Recommend **code**.
-2. **What name and contact address go on the privacy page?** GDPR requires both, even if the legal notice stays
-   anonymous. Recommend your name (or company) and `privacy@mallow.money`, forwarded to you.
-3. **Does mallow earn money, or will it (fees, links, ads)?** Recommend: if yes, ask someone who knows French law what
-   the legal notice needs; if no, name only the host.
-4. **Scaleway or Brevo?** Recommend **Scaleway**, unless you already have a Brevo account.
-5. **Where do the off-server backups go?** Recommend object storage at another provider than the server's, encrypted
-   with a key that isn't on the server ([age](https://github.com/FiloSottile/age) public key).
-6. **Save manual positions too, or wallets only?** Recommend **both**: otherwise a new device is still incomplete.
+The recommended options, taken on 2026-12-29:
+
+1. **A 6-digit code**, no password.
+2. **Name and contact address:** server settings; recommended values `mallow` and `privacy@mallow.money`.
+3. **Money:** nothing in the code depends on it. If mallow earns money, ask someone who knows French law what the legal
+   notice needs.
+4. **Scaleway.**
+5. **Backups:** another provider than the server's (any `rclone` remote), encrypted with an
+   [age](https://github.com/FiloSottile/age) public key.
+6. **Wallets and manual positions.**
