@@ -1,6 +1,9 @@
 import type { NextApiRequest, NextApiResponse } from 'next'
 import { RateLimiterMemory, type RateLimiterRes } from 'rate-limiter-flexible'
-import { FORCE_RATE_LIMITS, RATE_LIMITS, RATE_LIMIT_WINDOW_SECONDS, type RateLimitedRoute } from './limits'
+import {
+  CODES_PER_EMAIL, CODES_PER_EMAIL_WINDOW_SECONDS, FORCE_RATE_LIMITS, MAILS_PER_DAY, RATE_LIMITS, RATE_LIMIT_WINDOW_SECONDS,
+  type RateLimitedRoute,
+} from './limits'
 
 /**
  * IPv6 clients usually own a whole /64: group them by it, or one client could use 2^64 keys.
@@ -47,10 +50,10 @@ export function isForceRequest(req: Pick<NextApiRequest, 'query'>): boolean {
 
 const limiters = new Map<string, RateLimiterMemory>()
 
-function limiterFor(name: string, points: number): RateLimiterMemory {
+function limiterFor(name: string, points: number, duration: number): RateLimiterMemory {
   let limiter = limiters.get(name)
   if (!limiter) {
-    limiter = new RateLimiterMemory({ keyPrefix: name, points, duration: RATE_LIMIT_WINDOW_SECONDS })
+    limiter = new RateLimiterMemory({ keyPrefix: name, points, duration })
     limiters.set(name, limiter)
   }
   return limiter
@@ -62,11 +65,11 @@ export function resetRateLimits() {
 }
 
 /** Consumes `weight` points; returns the seconds to wait when over budget, else 0. */
-async function consume(name: string, limit: number, key: string, weight: number): Promise<number> {
+async function consume(name: string, limit: number, key: string, weight: number, duration = RATE_LIMIT_WINDOW_SECONDS): Promise<number> {
   if (limit <= 0) return 0
   try {
     // A request heavier than the whole budget would never pass: cap it at one full window.
-    await limiterFor(name, limit).consume(key, Math.min(weight, limit))
+    await limiterFor(name, limit, duration).consume(key, Math.min(weight, limit))
     return 0
   } catch (rejection) {
     return Math.max(1, Math.ceil((rejection as RateLimiterRes).msBeforeNext / 1000))
@@ -85,6 +88,15 @@ export async function checkRequest(req: NextApiRequest, route: RateLimitedRoute,
     if (wait > 0) return wait
   }
   return consume(route, RATE_LIMITS[route], ip, weight)
+}
+
+/**
+ * Limit of the sign-in mails, whoever asks (ADR 0021): per address, then per day. Resolves to the seconds to wait,
+ * 0 = send it. The address is asked first, so that hammering one doesn't use up the day.
+ */
+export async function checkMail(email: string): Promise<number> {
+  return await consume('mail:address', CODES_PER_EMAIL, email, 1, CODES_PER_EMAIL_WINDOW_SECONDS)
+    || consume('mail:day', MAILS_PER_DAY, 'all', 1, 86_400)
 }
 
 /** API route guard (every read route must call it): answers 429 + Retry-After and returns true when over budget. */

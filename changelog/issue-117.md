@@ -1,1 +1,1 @@
-No change in the app: a plan for optional accounts (email sign-in, to find your wallets on another device), for review.
+Optional accounts: sign in with a code sent by email to find your wallets and manual positions on another device (exchange keys never leave your browser), with export, deletion and a privacy page. Switched off until the server is set up, so nothing shows yet.

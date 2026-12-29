@@ -1,6 +1,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { expect, test, type Page, type PageScreenshotOptions } from '@playwright/test'
+import { useFakeAccount } from './support/account'
 import { installWallet, watchAddresses } from './support/app'
 import { compareShots } from './support/compare-shots'
 import { useRecordedData } from './support/recorded'
@@ -25,6 +26,7 @@ type Shot = {
   addresses?: string[];
   wallet?: string; // a browser wallet, already connected
   down?: string; // URL of a source that answers with an error
+  account?: Parameters<typeof useFakeAccount>[1]; // a server with accounts (ADR 0021); unset: without
   table?: boolean; // wait for its rows
   open?: (page: Page) => Promise<void>; // for what only shows after a click: a dialog, a warning
 }
@@ -52,6 +54,15 @@ const shots: Shot[] = [
     name: 'sources-dialog-connected', path: '/dashboard', addresses: layoutAddresses, wallet: layoutAddresses[0], table: true,
     open: page => page.getByRole('button', { name: /^Sources/ }).click(),
   },
+  {
+    name: 'account-sign-in', path: '/dashboard', addresses: layoutAddresses, account: {}, table: true,
+    open: page => page.getByRole('button', { name: 'Sign in' }).click(),
+  },
+  {
+    // Opens by itself: the account and the browser hold different lists.
+    name: 'account-two-lists', path: '/dashboard', addresses: layoutAddresses, table: true,
+    account: { signedIn: true, settings: { onChainAccounts: [{ address: testAddresses[0] as `0x${string}`, chainType: 'evm' }], manualPositions: [] } },
+  },
   { name: 'explore', path: '/explore', table: true },
   { name: 'explore-stocks', path: '/explore', table: true, open: page => page.getByRole('tab', { name: 'Stocks' }).click() },
   { name: 'swap', path: '/swap' },
@@ -76,9 +87,10 @@ if (SIDE === 'compare') {
   })
 }
 
-for (const { name, path, addresses, wallet, down, table, open } of SIDE === 'compare' ? [] : shots) {
+for (const { name, path, addresses, wallet, down, account, table, open } of SIDE === 'compare' ? [] : shots) {
   test(name, async ({ page }, testInfo) => {
     await useRecordedData(page)
+    if (account) await useFakeAccount(page, account)
     if (down) await page.route(down, route => route.fulfill({ status: 502, json: { error: 'down' } }))
     if (addresses) await watchAddresses(page, addresses)
     if (wallet) await installWallet(page, wallet, { connected: true })

@@ -10,6 +10,8 @@ const smallButton = 'rounded border border-[#B89F7D] px-2 py-1 text-sm cursor-po
 
 type SourcesDialogProps = {
   settings: Settings;
+  /** Signed in: wallets and manual positions are in the account too. */
+  isSynced?: boolean;
   onClose: () => void;
   onReplace: (exchange: ExchangeId) => void;
   /** Called after each change, with the exchanges whose keys changed. */
@@ -31,7 +33,7 @@ const Source = ({ children, actions }: { children: React.ReactNode; actions: Rea
 )
 
 /** What the portfolio is made of. Saved keys are never shown. */
-const SourcesDialog = ({ settings, onClose, onReplace, onChange }: SourcesDialogProps) => {
+const SourcesDialog = ({ settings, isSynced, onClose, onReplace, onChange }: SourcesDialogProps) => {
   const [importError, setImportError] = useState<string>()
   const { address: connectedAddress } = useAccount()
   const { disconnect } = useDisconnect()
@@ -50,7 +52,10 @@ const SourcesDialog = ({ settings, onClose, onReplace, onChange }: SourcesDialog
 
   return (
     <Modal title='Sources' onClose={onClose}>
-      <p className='pb-4 text-sm text-grayTxt'>Saved only in this browser. Export to keep a copy: the file holds your exchange keys.</p>
+      <p className='pb-4 text-sm text-grayTxt'>
+        {isSynced ? 'Saved in this browser; wallets and manual positions also in your account.' : 'Saved only in this browser.'}
+        {' '}Export to keep a copy: the file holds your exchange keys.
+      </p>
 
       <Section title='Wallets'>
         {settings.onChainAccounts.map(({ address }) =>

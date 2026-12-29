@@ -131,6 +131,10 @@ export async function useRecordedData(page: Page): Promise<string[]> {
           : { stocks: [], failures: { list: false, wallets: [], prices: [] }, fetchedAt: Date.parse(recorded.recordedAt) },
       })
     }
+    // No accounts, as a server without their settings. A test that wants them routes /api/account itself.
+    if (pathname === '/api/account') {
+      return route.fulfill({ json: { enabled: false } })
+    }
     if (pathname === '/api/sexydai-assets') {
       const { items } = request.postDataJSON() as { items: { address: string; shares: string }[] }
       return route.fulfill({

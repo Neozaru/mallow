@@ -4,6 +4,7 @@ import {
   collectErrors, expectNoBrokenText, expectNoHorizontalScroll, installWallet, parseNumber, readRows, readSettings, waitUntilLoaded,
   watchAddresses,
 } from './support/app'
+import { ACCOUNT_EMAIL, useFakeAccount } from './support/account'
 import { expectPosition, expectTotals, isShown } from './support/expected'
 import { recorded, useRecordedData } from './support/recorded'
 import { layoutAddresses, solanaWallets, stockAddresses, testAddresses } from './support/wallets'
@@ -866,4 +867,53 @@ test('API routes answer', async ({ request }) => {
   expect((await request.post('/api/positions/aave-app', { data: { accounts: [solanaWallet.address] } })).status()).toBe(400)
   expect((await request.post('/api/stocks/prices', { data: { mints: ['nope'] } })).status()).toBe(400)
   expect((await request.post('/api/stocks/list')).status()).toBe(405)
+})
+
+test('Without accounts on the server, nothing shows of them', async ({ page, request }) => {
+  await watchAddresses(page, [testAddresses[0]])
+  await page.goto('/dashboard')
+  await expect(portfolioView(page)).toBeVisible()
+  await expect(button(page, 'Sign in')).toHaveCount(0)
+  // The real server, started without any account setting.
+  expect(await (await request.get('/api/account')).json()).toEqual({ enabled: false })
+  expect((await request.post('/api/account/code', { data: { email: ACCOUNT_EMAIL } })).status()).toBe(404)
+  expect((await request.get('/privacy')).status()).toBe(404)
+})
+
+test('Sign in, choose what to do with two different lists, sign out', async ({ page }) => {
+  const account = await useFakeAccount(page, {
+    settings: { onChainAccounts: [{ address: testAddresses[1] as `0x${string}`, chainType: 'evm' }], manualPositions: [] },
+  })
+  await watchAddresses(page, [testAddresses[0]])
+  await page.goto('/dashboard')
+  await button(page, 'Sign in').click()
+  await dialog(page).getByLabel('Email').fill(ACCOUNT_EMAIL)
+  await button(page, 'Email me a code').click()
+  await dialog(page).getByLabel('6-digit code').fill('123456')
+  await expectNoHorizontalScroll(page)
+  await dialog(page).getByRole('button', { name: 'Sign in', exact: true }).click()
+
+  await expect(dialog(page)).toContainText('Account: 1 wallet')
+  expect(account.sent, 'nothing is sent before the answer').toEqual([])
+  await button(page, 'Merge both').click()
+  await expect(dialog(page)).toContainText(`Signed in as ${ACCOUNT_EMAIL}`)
+  await button(page, 'Close').click()
+  await expect(button(page, 'Sources (2)')).toBeVisible()
+  const merged = [testAddresses[1], testAddresses[0]].map(address => ({ address, chainType: 'evm' }))
+  expect(account.sent).toEqual([{ version: 1, settings: { onChainAccounts: merged, manualPositions: [] } }])
+
+  // A change is sent to the account, without the exchange keys.
+  await button(page, 'Sources (2)').click()
+  await button(page, `Remove wallet ${testAddresses[0]}`).click()
+  await button(page, 'Close').click()
+  await expect.poll(() => account.sent.length).toBe(2)
+  expect(account.sent[1]).toEqual({ version: 2, settings: { onChainAccounts: [merged[0]], manualPositions: [] } })
+
+  // Removing the list from the browser at sign out must not remove it from the account.
+  await button(page, 'Account').click()
+  await dialog(page).getByLabel('Also remove').check()
+  await button(page, 'Sign out').click()
+  await expect(page.getByText('Welcome to Mallow')).toBeVisible()
+  expect((await readSettings(page)).onChainAccounts).toEqual([])
+  expect(account.sent).toHaveLength(2)
 })

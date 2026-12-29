@@ -25,6 +25,17 @@ export const STOCK_PRICE_CACHE_MAX_ENTRIES = 2_000
 /** A stock list page, Jupiter or the issuer's quote: give up after this time. */
 export const STOCK_SOURCE_TIMEOUT_MS = 10_000
 
+/** Accounts (ADR 0021). A session is renewed by use. */
+export const SESSION_TTL_SECONDS = 30 * 86_400
+export const CODE_TTL_SECONDS = 300
+export const CODE_ATTEMPTS = 3
+/** Codes sent to one address per window: 3 per 15 minutes. */
+export const CODES_PER_EMAIL = 3
+export const CODES_PER_EMAIL_WINDOW_SECONDS = 900
+/** Mails per day, all addresses: bounds the bill and the abuse. */
+export const MAILS_PER_DAY = 200
+export const MAIL_TIMEOUT_MS = 10_000
+
 /** Rate limit: window length. */
 export const RATE_LIMIT_WINDOW_SECONDS = 60
 
@@ -46,6 +57,9 @@ export const RATE_LIMITS = {
   'swap-quote': 60,
   'tx-receipt': 90, // polled every 2 s after a swap (30/min)
   exchanges: 60, // exchange proxies: a few calls per exchange per dashboard load
+  account: 120, // status, saved settings, export, sign out, delete
+  'account-code': 5, // emails asked; also CODES_PER_EMAIL and MAILS_PER_DAY
+  'account-sign-in': 10, // a code is also tried CODE_ATTEMPTS times at most
 } as const
 
 /**
