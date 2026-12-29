@@ -13,12 +13,13 @@ import SearchBar from './SearchBar';
 import styled from 'styled-components';
 import { useDebounce } from 'use-debounce';
 import sortApyCell from '@/lib/sortApyCell';
+import getChainName from '@/utils/getChainName';
 
 const Container = styled.div`
   padding-top: 10px;
 `
 
-const columnHelper = createColumnHelper<YieldOpportunityOnChain>()
+const columnHelper = createColumnHelper<YieldOpportunityOnChain | YieldOpportunitySolana>()
 
 const columns = [
   columnHelper.accessor(row => pick(row, ['metadata', 'platform', 'poolName', 'symbol', 'chainId', 'type']), {
@@ -66,7 +67,7 @@ const ExploreComponent = () => {
       return opportunities
     }
     return opportunities.filter(
-      op => op.poolName.toLocaleLowerCase().includes(trimmedTextFilter) || op.platform.toLocaleLowerCase().includes(trimmedTextFilter)
+      op => [op.poolName, op.platform, getChainName(op.chainId)].some(text => text.toLocaleLowerCase().includes(trimmedTextFilter))
     )
   }, [opportunities, debouncedTextFilter])
 

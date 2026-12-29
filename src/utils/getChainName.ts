@@ -24,7 +24,8 @@ const chainIdToName = {
   8453: 'Base',
   100: 'Gnosis',
   324: 'ZkSync',
-  143: 'Monad'
+  143: 'Monad',
+  solana: 'Solana',
   // Add more chains as needed
 }
 

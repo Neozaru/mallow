@@ -26,6 +26,14 @@ describe('getOpportunityRisk', () => {
     expect(risk('beefy', 'USDC', mainnet.id, 'morpho-steakhouse-usdc')).toBe(2)
   })
 
+  it('rates Kamino M, Jupiter Lend H and unreviewed Solana tokens H', () => {
+    const solana = (platform: string, symbol: string) => getOpportunityRisk({ id: 'unlisted', platform, symbol, chainId: 'solana' })
+    expect(solana('kamino', 'USDC')).toBe(2)
+    expect(solana('kamino', 'PYUSD')).toBe(3)
+    expect(solana('jupiter', 'USDC')).toBe(3)
+    expect(solana('aave', 'USDC')).toBe(2) // chain
+  })
+
   it('rates anything unreviewed H, and an unlisted chain at least M', () => {
     expect(risk('aave', 'FOO')).toBe(3)
     expect(risk('newprotocol', 'USDC')).toBe(3)

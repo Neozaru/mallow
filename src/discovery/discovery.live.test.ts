@@ -31,9 +31,9 @@ describe('protocol discovery (DefiLlama, live)', () => {
     const existing = existingFile ? JSON.parse(readFileSync(existingFile, 'utf8')) as ExistingItem[] : null
     if (!existing) console.warn('DISCOVERY_EXISTING not set: candidates already proposed are not dropped.')
 
-    const chainIdByName = new Map<string, number>()
-    for (const chain of mallowConfig.enabledChains) {
-      for (const name of defillamaChainNames[chain.id] ?? []) chainIdByName.set(name, chain.id)
+    const chainIdByName = new Map<string, ChainIdAny>()
+    for (const chainId of [...mallowConfig.enabledChains.map(c => c.id), 'solana' as const]) {
+      for (const name of defillamaChainNames[chainId] ?? []) chainIdByName.set(name, chainId)
     }
     const report = buildReport(pools, protocols, {
       minPoolTvlUsd: discoveryConfig.minPoolTvlUsd,

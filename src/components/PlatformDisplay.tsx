@@ -21,7 +21,9 @@ const platformIcons = {
   fluid: "https://coin-images.coingecko.com/coins/images/14688/large/Frame_1686566116_%281%29_%281%29.png",
   metamask: "https://raw.githubusercontent.com/MetaMask/metamask-extension/main/app/images/icon-128.png",
   spiko: "https://coin-images.coingecko.com/coins/images/39666/large/USTB.png",
-  superstate: "https://github.com/superstateinc.png"
+  superstate: "https://github.com/superstateinc.png",
+  kamino: "https://coin-images.coingecko.com/coins/images/35801/large/Kamino_200x200.png",
+  jupiter: "https://coin-images.coingecko.com/coins/images/34188/large/jup.png",
 }
 
 // TODO: Proper icons based on underlying asset
@@ -59,6 +61,9 @@ const tokenIcons = {
   mUSD: "https://coin-images.coingecko.com/coins/images/68451/large/MetaMask-mUSD-Icon-200x200.png",
   USTBL: "https://coin-images.coingecko.com/coins/images/39666/large/USTB.png",
   USTB: "https://coin-images.coingecko.com/coins/images/35012/large/Invesco_icon_lg.png",
+  PYUSD: "https://coin-images.coingecko.com/coins/images/31212/large/PYUSD_Token_Logo_2x.png",
+  USDG: "https://coin-images.coingecko.com/coins/images/51281/large/GDN_USDG_Token_200x200.png",
+  JupUSD: "https://coin-images.coingecko.com/coins/images/70636/large/icon.png",
 
 }
 
@@ -78,6 +83,7 @@ const chainIcons = {
   [sei.id]: networkLogo('sei.png'),
   [plasma.id]: networkLogo('plasma.png'),
   [monad.id]: "https://coin-images.coingecko.com/coins/images/38927/large/mon.png",
+  solana: "https://coin-images.coingecko.com/coins/images/4128/large/solana.png",
 }
 
 const platformNames = {
@@ -97,6 +103,8 @@ const platformNames = {
   metamask: "MetaMask",
   spiko: "Spiko",
   superstate: "Superstate",
+  kamino: "Kamino",
+  jupiter: "Jupiter",
 }
 
 const PlatformWrapper = styled.div`
@@ -191,7 +199,7 @@ interface PlatformParameters {
   symbol: string;
   type: string | undefined;
   poolName: string;
-  chainId?: number;
+  chainId?: ChainIdAny;
   link?: string;
   platform?: string;
 }

@@ -1,5 +1,6 @@
+import { isEvmOpportunity } from '@/lib/solana'
 import { AdapterError, toAdapterError } from './errors'
-import type { AdapterId, AdapterResult, BaseAdapterContext, Opportunity, ProtocolAdapter } from './types'
+import type { AdapterId, AdapterResult, AnyOpportunity, BaseAdapterContext, Opportunity, ProtocolAdapter } from './types'
 
 /**
  * Run one adapter: resolve its dependencies with `getDep`, then call fetchOpportunities.
@@ -9,13 +10,13 @@ import type { AdapterId, AdapterResult, BaseAdapterContext, Opportunity, Protoco
 export async function runAdapter(
   adapter: ProtocolAdapter,
   base: BaseAdapterContext,
-  getDep: (id: AdapterId) => Promise<Opportunity[]>
+  getDep: (id: AdapterId) => Promise<AnyOpportunity[]>
 ): Promise<AdapterResult> {
   let transientDep: AdapterId | undefined
   const deps: Partial<Record<AdapterId, Opportunity[]>> = {}
   await Promise.all((adapter.dependsOn ?? []).map(async depId => {
     try {
-      deps[depId] = await getDep(depId)
+      deps[depId] = (await getDep(depId)).filter(isEvmOpportunity)
     } catch (error) {
       console.warn(`Adapter ${adapter.id}: dependency ${depId} failed, using fallback`, error)
       if (toAdapterError(error).kind === 'transient') transientDep = depId

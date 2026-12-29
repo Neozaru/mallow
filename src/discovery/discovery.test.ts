@@ -14,7 +14,8 @@ const run = (pools: LlamaPool[], protocols = new Map(), existing: ExistingItem[]
 const item = (o: Partial<ExistingItem>): ExistingItem => ({ number: 1, kind: 'issue', state: 'open', reason: null, keys: [], ...o })
 
 describe('protocol discovery', () => {
-  it('maps every adapter and every enabled chain', () => {
+  it('maps every adapter, every enabled chain and Solana', () => {
+    expect(defillamaChainNames.solana).toContain('Solana')
     for (const a of adapters) expect(coveredDefillamaProjects[a.id], a.id).toBeDefined()
     for (const c of mallowConfig.enabledChains) expect(defillamaChainNames[c.id]?.length, c.name).toBeGreaterThan(0)
   })
@@ -24,7 +25,7 @@ describe('protocol discovery', () => {
       pool({}),
       pool({ pool: 'b', chain: 'Base', symbol: 'USDT', tvlUsd: 30e6, apy: 7 }),
       pool({ pool: 'c', tvlUsd: 5e6 }), // below threshold
-      pool({ pool: 'd', chain: 'Solana' }), // not our chain
+      pool({ pool: 'd', chain: 'Fantom' }), // not our chain
       pool({ pool: 'e', stablecoin: false }),
       pool({ pool: 'h', exposure: 'multi', project: 'lp' }), // LP
       pool({ pool: 'f', project: 'aave-v3' }), // covered

@@ -19,4 +19,14 @@ const stablecoins = [
   'mUSD',
 ]
 
+/**
+ * Known on Solana only for now (ADR 0016). Not in the list above: the EVM adapters and exchange reads would start
+ * showing them, and `getTokenDecimals` would read them with 18 decimals.
+ */
+export const solanaOnlyStablecoins = [
+  'PYUSD',
+  'USDG',
+  'JupUSD',
+]
+
 export default stablecoins

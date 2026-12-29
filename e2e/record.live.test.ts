@@ -14,6 +14,7 @@ import { adapters } from '@/adapters/registry'
 import { redactSecrets, serializeAdapterResult } from '@/adapters/serialize'
 import { runAdapterOnServer } from '@/adapters/serverRun'
 import mallowConfig from '@/mallow.config'
+import { isEvmOpportunity } from '@/lib/solana'
 import stablecoinAddresses from '@/constants/stablecoinAddresses'
 import { balanceKey, getChainBalances } from '@/lib/server/balancesCache'
 import { createServerContext, getServerClient } from '@/adapters/context/server'
@@ -41,7 +42,7 @@ it('records the answers of the API routes', async () => {
 
   // Balances of every pool, plus the stablecoins held as is.
   const tokens = [
-    ...results.flatMap(({ result }) => result.opportunities.map(({ chainId, poolTokenAddress }) => ({ chainId, poolTokenAddress }))),
+    ...results.flatMap(({ result }) => result.opportunities.filter(isEvmOpportunity).map(({ chainId, poolTokenAddress }) => ({ chainId, poolTokenAddress }))),
     ...stablecoinAddresses.flatMap(({ addresses }) => Object.entries(addresses)
       .map(([chainId, address]) => ({ chainId: Number(chainId), poolTokenAddress: address as Address }))),
   ].filter(t => CHAINS.includes(t.chainId)) satisfies Pool[]
@@ -64,7 +65,7 @@ it('records the answers of the API routes', async () => {
   const recordedAdapters: Recorded['adapters'] = {}
   for (const { id, result, fetchedAt } of results) {
     let others = 0
-    const opportunities = result.opportunities.filter(o => isHeld(o) || others++ < MAX_OTHER_POOLS)
+    const opportunities = result.opportunities.filter(o => (isEvmOpportunity(o) && isHeld(o)) || others++ < MAX_OTHER_POOLS)
     recordedAdapters[id] = JSON.parse(serializeAdapterResult({ ...result, opportunities, partialFailures: [] }, fetchedAt))
   }
 

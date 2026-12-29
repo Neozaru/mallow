@@ -42,13 +42,17 @@ export const coveredDefillamaProjects: Record<AdapterId, string[]> = {
   'aave-app': [], // Aave App Stable Vault: positions only, no opportunity rows
   'spiko': ['spiko'], // USTBL only: the euro funds are not covered (docs/protocols/spiko.md)
   'superstate': ['invesco-ustb'], // Superstate's other funds are not covered
+  // Hides the other Kamino and Jupiter markets and vaults on DefiLlama too.
+  'jupiter-lend': ['jupiter-lend'],
+  'kamino-lend': ['kamino-lend'],
 }
 
 /**
- * DefiLlama `chain` names for every chain of mallowConfig.enabledChains (a unit test checks that none
+ * DefiLlama `chain` names for every chain of mallowConfig.enabledChains, and Solana (a unit test checks that none
  * is missing). Pools on other chains are ignored.
  */
-export const defillamaChainNames: Record<number, string[]> = {
+export const defillamaChainNames: Record<number | 'solana', string[]> = {
+  solana: ['Solana'],
   [mainnet.id]: ['Ethereum'],
   [optimism.id]: ['OP Mainnet', 'Optimism'],
   [arbitrum.id]: ['Arbitrum'],
