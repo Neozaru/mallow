@@ -40,8 +40,10 @@ sudo curl -fsSLO https://raw.githubusercontent.com/Neozaru/mallow/main/deploy/co
 sudo cp /PATH/TO/CURRENT/.env.local staging.env      # current prod env as a base
 echo 'TRUST_PROXY=1' | sudo tee -a staging.env       # Apache mod_proxy appends X-Forwarded-For
 sudo chmod 600 staging.env
+# Database passwords: compose.yaml needs both files. Then add DATABASE_URL to staging.env (section 4, step 3).
+sudo bash -c 'umask 077; for e in staging prod; do [ -f db-$e.env ] || printf "POSTGRES_USER=mallow_$e\nPOSTGRES_DB=mallow_$e\nPOSTGRES_PASSWORD=%s\n" "$(openssl rand -hex 24)" > db-$e.env; done'
 
-# 3. Start staging + watchtower (prod is behind the "prod" profile, not started)
+# 3. Start staging, its database + watchtower (prod is behind the "prod" profile, not started)
 sudo docker compose pull && sudo docker compose up -d
 sudo docker compose ps
 curl -sI http://127.0.0.1:3001/ | head -1
@@ -126,6 +128,50 @@ curl -fsSL https://github.com/Neozaru/mallow/archive/main.tar.gz | tar xz -C /tm
 Test of the script, offline (fake GitHub and Docker), and of the vhosts with a local Apache: `yarn test:previews`.
 
 Why and security: `docs/decisions/0011-pr-previews.md`.
+
+## 4. Database (one time)
+
+mallow keeps the opportunities in PostgreSQL (ADR 0022), one server per environment, next to the app in
+`compose.yaml`. Without it the app works from memory: nothing changes until these commands are run. They are safe to run
+again, and the app is only stopped while its container is recreated (a few seconds).
+
+Staging, once the version with the database is on `:staging`:
+
+```bash
+cd /opt/mallow
+# 1. New compose.yaml (the old one is kept, once)
+sudo cp -n compose.yaml compose.yaml.before-db
+sudo curl -fsSL -o compose.yaml https://raw.githubusercontent.com/Neozaru/mallow/main/deploy/compose.yaml
+# 2. One password per environment, readable by root only. An existing file is left as it is.
+#    Both files now: compose.yaml names both.
+sudo bash -c 'umask 077; for e in staging prod; do [ -f db-$e.env ] || printf "POSTGRES_USER=mallow_$e\nPOSTGRES_DB=mallow_$e\nPOSTGRES_PASSWORD=%s\n" "$(openssl rand -hex 24)" > db-$e.env; done'
+# 3. Tell staging where its database is (only if staging.env doesn't say already)
+sudo bash -c 'grep -q "^DATABASE_URL=." staging.env || printf "\nDATABASE_URL=postgres://mallow_staging:%s@db-staging:5432/mallow_staging\n" "$(sed -n "s/^POSTGRES_PASSWORD=//p" db-staging.env)" >> staging.env'
+# 4. Database first, then the app
+sudo docker compose up -d --wait db-staging
+sudo docker compose up -d staging
+# 5. Check: the start line, no "Database unavailable", and about 16 rows after a minute
+sudo docker logs mallow-staging 2>&1 | grep -E 'Opportunities|Database'
+sudo docker compose exec db-staging psql -U mallow_staging -d mallow_staging -c 'SELECT adapter_id, fetched_at FROM opportunity_results ORDER BY 1'
+```
+
+Prod, after *Promote staging to prod* (step 2 above already made `db-prod.env`):
+
+```bash
+cd /opt/mallow
+sudo bash -c 'grep -q "^DATABASE_URL=." prod.env || printf "\nDATABASE_URL=postgres://mallow_prod:%s@db-prod:5432/mallow_prod\n" "$(sed -n "s/^POSTGRES_PASSWORD=//p" db-prod.env)" >> prod.env'
+sudo docker compose --profile prod up -d --wait db-prod
+sudo docker compose --profile prod up -d prod
+sudo docker logs mallow-prod 2>&1 | grep -E 'Opportunities|Database'
+sudo docker compose --profile prod exec db-prod psql -U mallow_prod -d mallow_prod -c 'SELECT adapter_id, fetched_at FROM opportunity_results ORDER BY 1'
+```
+
+- Data: Docker volumes `mallow-deploy_db-staging-data` and `mallow-deploy_db-prod-data`. No backup: everything in them
+  is fetched again. Never `docker compose down -v` once something that isn't is kept there.
+- The password is set when the volume is first created. Changing it later: `ALTER USER` in `psql`, then both env files.
+- Watchtower does not update PostgreSQL. A minor version: change the tag in `compose.yaml`, then `up -d --wait`.
+  A major one needs a dump and restore.
+- Off: remove the `DATABASE_URL` line and run `up -d` again: the app works from memory.
 
 ## Features on / off
 

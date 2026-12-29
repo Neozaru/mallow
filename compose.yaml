@@ -8,3 +8,20 @@ services:
       - ${RUNTIME_ENV_FILE:-.env.local}
     ports:
       - "3000:3000"
+
+  # Optional local database (ADR 0022): `docker compose up -d db`, then in .env.local
+  # DATABASE_URL=postgres://mallow:mallow@localhost:5432/mallow (`yarn dev`), or ...@db:5432/mallow (the web service).
+  db:
+    image: postgres:18.7-alpine3.25
+    profiles: [db] # not started by a plain `docker compose up`
+    environment:
+      POSTGRES_USER: mallow
+      POSTGRES_PASSWORD: mallow # local only: the port is open to this machine alone
+      POSTGRES_DB: mallow
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - db-data:/var/lib/postgresql
+
+volumes:
+  db-data:
