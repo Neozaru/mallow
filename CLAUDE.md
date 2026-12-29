@@ -12,8 +12,11 @@ The repo folder is `stabledancer` (old name): don't rename anything.
   read (balances, allowance, swap quote, tx receipt) goes through a route in `src/pages/api/*`
   (ADR 0003). The browser makes **no RPC call**: ESLint forbids `useReadContract(s)`, `useBalance`,
   `usePublicClient`, `useWaitForTransactionReceipt`, `getPublicClient` outside `src/pages/api` and `src/adapters`.
-  Routes validate their inputs; **no generic RPC proxy**. Still no NestJS, no database, no separate
-  service, no external cache or job. The only server state is in-memory: an adapter-result cache (10 min), a
+  Routes validate their inputs; **no generic RPC proxy**. Still no NestJS, no separate
+  backend service, no external cache or job. One database, PostgreSQL (ADR 0022): optional (`DATABASE_URL`, server-only; the app
+  must work without it or with it down), reached only through `src/lib/server/db` with numbered migrations, and it only
+  keeps the last good result of each adapter, refreshed by the app itself about every hour. Anything else in it needs an
+  ADR. The rest of the server state is in-memory: an adapter-result cache (10 min without a database), a
   balances cache (60 s), a tokenized stock list cache (6 h) and a stock price cache (60 s, ADR 0017) built on
   `lru-cache`, and a per-IP rate limit on the read routes built on `rate-limiter-flexible` (no hand-rolled
   Maps/counters). Their limits live in `src/lib/server/limits.ts`;
@@ -62,7 +65,7 @@ Yarn 4 is the package manager, through Corepack (`corepack enable`; version pinn
 |---|---|
 | `yarn test:adapters` | Live contract test of every protocol adapter + per-adapter report (`adapter-report.json`) |
 | `yarn discover:protocols` | DefiLlama stablecoin protocols not covered by an adapter → shortlist for the weekly Claude pick (`discovery-shortlist.json`) |
-| `yarn test:unit` | Unit tests (no network): server cache, balances cache, rate limit |
+| `yarn test:unit` | Unit tests (no network): server cache, balances cache, rate limit, saved opportunities (those needing PostgreSQL run when `TEST_DATABASE_URL` is set, as in CI) |
 | `yarn test:agent` | Offline tests of the agent scripts (`scripts/agent/`) |
 | `yarn test:e2e:smoke` | Browser tests on recorded data, after `yarn build` (`--headed` to watch). Run it after a UI change: `docs/agent/e2e.md` |
 | `yarn test:e2e:nightly` | Browser tests on live data, after `yarn build` |

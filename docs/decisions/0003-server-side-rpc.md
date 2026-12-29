@@ -1,6 +1,8 @@
 # ADR 0003: adapters and chain reads run on the Next.js server
 
 Status: accepted (owner decision on issue #8). Amends the "everything runs in the browser" part of ADR 0001.
+Amended by ADR 0022: with a database, adapter results are kept in it and refreshed in the background (no longer "no
+database, no job").
 
 ## Problem
 

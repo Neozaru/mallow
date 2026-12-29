@@ -18,6 +18,7 @@ import type { DisplayCurrency } from '@/hooks/useDisplayCurrency';
 import useAllBalances from '@/hooks/balances/useAllbalances';
 import CurrencyExposureChart from './CurrencyExposureChart';
 import FailedSources from './FailedSources';
+import StaleSources from './StaleSources';
 
 type AllBalancesProps = {
   currency: DisplayCurrency;
@@ -318,6 +319,7 @@ const AllBalances: React.FC<AllBalancesProps> = ({
     {isPartial && <FailedSources role='alert' data-testid='failed-sources'>
       ⚠️ Partial total. Could not load: {failedSources.join(', ')}. Positions may be missing, so the total, APY and earnings are incomplete.
     </FailedSources>}
+    <StaleSources />
     {actions && <div className='pt-3'>{actions}</div>}
     {isLoading ? <LoadingSpinner/> : <>
       <div className='flex flex-row items-center justify-between px-2 pb-2'>
