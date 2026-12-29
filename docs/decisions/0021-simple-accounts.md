@@ -58,7 +58,9 @@ Sending:
 | Resend | [100 a day, 3,000 a month](https://resend.com/pricing) | [Processes data in the US](https://resend.com/legal/privacy-policy): one more thing to declare |
 | Our own mail server | free | OVH [leaves port 25 open on dedicated servers](https://docs.ovhcloud.com/en/guides/bare-metal-cloud/dedicated-servers/mail-sending-optimization) but blocks spam. A new sender has no reputation; we would run it |
 
-Called with `fetch`, no SDK. Changing provider is one function and the DNS records.
+Called with `fetch`, no SDK: `POST https://api.scaleway.com/transactional-email/v1alpha1/regions/fr-par/emails`
+([send guide](https://www.scaleway.com/en/docs/transactional-email/api-cli/send-emails-with-api/)). Changing provider is
+one function and the DNS records.
 
 **Not landing in spam.** On 2026-12-29, `mallow.money` has [no MX](https://dns.google/resolve?name=mallow.money&type=MX),
 [no SPF](https://dns.google/resolve?name=mallow.money&type=TXT) and [no DMARC](https://dns.google/resolve?name=_dmarc.mallow.money&type=TXT).
