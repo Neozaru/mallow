@@ -156,9 +156,10 @@ const Manage = ({ account, onClose }: { account: AccountSync; onClose: () => voi
   return (
     <div className='flex flex-col gap-3 text-sm'>
       <p className='break-words'>Signed in as {account.user?.email}</p>
-      {account.error
+      {/* While a question is pending, nothing is saved yet, and the error is shown under the question. */}
+      {!account.question && (account.error
         ? <Alert>{account.error}</Alert>
-        : <p className='text-grayTxt'>Your wallets and manual positions are saved in your account. Exchange keys stay in this browser: a new device asks for them again.</p>}
+        : <p className='text-grayTxt'>Your wallets and manual positions are saved in your account. Exchange keys stay in this browser: a new device asks for them again.</p>)}
       <a href='/api/account/export' download className={linkStyle}>Export my account data</a>
       {previous && <button type='button' className={`text-left ${linkStyle}`} onClick={() => SettingsService.downloadSettingsToFile(previous)}>
         Export the portfolio this browser had before
@@ -190,12 +191,15 @@ const AccountDialog = ({ account, onClose }: { account: AccountSync; onClose: ()
         ? <Alert>{UNAVAILABLE_MESSAGE}</Alert>
         : !user
         ? <SignIn onSignedIn={account.signedIn} />
-        : question
-          ? <>
+        : <>
+          {/* A question left unanswered must not hide the account: sign out, export and delete stay below it. */}
+          {question && <>
             <Question question={question} onAnswer={account.answer} onLater={onClose} />
             {account.error && <Alert>{account.error}</Alert>}
-          </>
-          : <Manage account={account} onClose={onClose} />}
+            <hr className='my-4 opacity-20' />
+          </>}
+          <Manage account={account} onClose={onClose} />
+        </>}
     </Modal>
   )
 }

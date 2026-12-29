@@ -1029,6 +1029,41 @@ test('Sign in, choose what to do with two different lists, sign out', async ({ p
   expect(account.sent).toHaveLength(2)
 })
 
+test('With a list question pending, one can still sign out, export and delete the account', async ({ page }) => {
+  const account = await useFakeAccount(page, { signedIn: true })
+  await watchAddresses(page, [testAddresses[0]])
+  await page.goto('/dashboard')
+
+  // "Not now": the question comes back with the dialog, and the account is below it.
+  await button(page, 'Not now').click()
+  await expect(dialog(page)).toHaveCount(0)
+  await button(page, 'Account (!)').click()
+  await expect(button(page, 'Save to my account')).toBeVisible()
+  await expect(dialog(page)).not.toContainText('are saved in your account')
+  await expectNoHorizontalScroll(page)
+  await button(page, 'Sign out').click()
+  await expect(dialog(page)).toHaveCount(0)
+  expect(account.signedIn).toBe(false)
+
+  // A list the server refuses: the question stays, and so does the account.
+  account.refuses = true
+  await button(page, 'Sign in').click()
+  await dialog(page).getByLabel('Email').fill(ACCOUNT_EMAIL)
+  await button(page, 'Email me a code').click()
+  await dialog(page).getByLabel('6-digit code').fill('123456')
+  await dialog(page).getByRole('button', { name: 'Sign in', exact: true }).click()
+  await button(page, 'Save to my account').click()
+  await expect(dialog(page).getByRole('alert')).toContainText('Your account refused this list')
+  // Only the link: a faked route can't answer a download.
+  await expect(dialog(page).getByRole('link', { name: 'Export my account data' })).toHaveAttribute('href', '/api/account/export')
+  await button(page, 'Delete my account').click()
+  await button(page, 'Yes, delete my account').click()
+  await expect(dialog(page)).toHaveCount(0)
+  await expect(button(page, 'Sign in')).toBeVisible()
+  expect(account.deleted).toBe(true)
+  expect((await readSettings(page)).onChainAccounts).toEqual([{ address: testAddresses[0], chainType: 'evm' }])
+})
+
 test('With the accounts database down, the browser keeps its list and says why, then syncs when it is back', async ({ page }) => {
   const wallet = (address: string) => ({ address: address as `0x${string}`, chainType: 'evm' as const })
   const both = [wallet(testAddresses[0]), wallet(testAddresses[1])]
