@@ -80,6 +80,8 @@ export async function useRecordedData(page: Page): Promise<string[]> {
   await page.route('**/api/**', async route => {
     const request = route.request()
     const { pathname } = new URL(request.url())
+    // Usage counters: the real route, which stores nothing here. It is the request that the tests check.
+    if (pathname === '/api/stats') return route.continue()
     const adapter = pathname.match(/^\/api\/adapters\/([\w-]+)$/)?.[1]
     if (adapter) {
       const answer = recorded.adapters[adapter]

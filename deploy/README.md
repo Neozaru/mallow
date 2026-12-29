@@ -127,6 +127,35 @@ Test of the script, offline (fake GitHub and Docker), and of the vhosts with a l
 
 Why and security: `docs/decisions/0011-pr-previews.md`.
 
+## 4. Usage counters (prod only)
+
+A few totals per day, no address and no cookie: `docs/decisions/0020-usage-counters.md`. Off until switched on:
+
+1. Create the contact alias shown on the privacy page, for example `privacy@mallow.money`, forwarding to you.
+2. After the merge, wait for the `:staging` build, then run *Promote staging to prod*.
+3. On the server:
+
+```bash
+cd /opt/mallow
+sudo cp compose.yaml compose.yaml.bak
+sudo curl -fsSLO https://raw.githubusercontent.com/Neozaru/mallow/main/deploy/compose.yaml
+sudo curl -fsSLO https://raw.githubusercontent.com/Neozaru/mallow/main/deploy/stats.sh
+diff compose.yaml.bak compose.yaml                  # only your own local changes to put back, if any
+printf '\nPRIVACY_CONTACT=privacy@mallow.money\n' | sudo tee -a prod.env
+sudo docker compose --profile prod up -d
+sudo apt-get install -y jq
+```
+
+4. Check: https://mallow.money/privacy says "This browser is counted." Open the Dashboard, then `sudo bash stats.sh`
+   shows today (the last 30 days and 12 months).
+5. Weekly backup of the one file: `sudo crontab -e`, add
+   `0 4 * * 1 docker cp mallow-prod:/data/stats.json /opt/mallow/stats-backup.json`
+   (restore: `sudo docker cp stats-backup.json mallow-prod:/data/stats.json`).
+
+- Off: remove `PRIVACY_CONTACT` from `prod.env`, then `sudo docker compose --profile prod up -d`. The counts stay.
+- If `sudo docker logs mallow-prod` says `stats not written`, the file is left as it is and nothing is counted: repair
+  or remove it (the app is not affected).
+
 ## Features on / off
 
 Stocks (the Stocks tabs and their routes) are on unless `staging.env` or `prod.env` says `FEATURE_STOCKS=off`. The same

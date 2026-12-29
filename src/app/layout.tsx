@@ -6,6 +6,7 @@ import { connection } from 'next/server';
 import { PublicEnvScript } from 'next-runtime-env';
 import ProvidersBundleWrapper from '@/components/ProvidersBundleWrapper';
 import { getFeatures } from '@/lib/server/features';
+import { statsFile } from '@/lib/server/stats';
 
 const geistSans = localFont({
   src: "./fonts/GeistVF.woff",
@@ -28,10 +29,11 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  // Rendered at each request, never once at build time: the feature flags are those of the running server.
+  // Rendered at each request, never once at build time: the settings and feature flags are those of the running server.
   await connection()
   return (
-    <html lang="en">
+    // data-counters tells the browser that the usage counters are on (ADR 0020). Off: it keeps and sends nothing.
+    <html lang="en" data-counters={statsFile() ? 'on' : undefined}>
       <head>
         <link rel="icon" href="/mallowLogoPurple.svg" type="image/x-icon"/>
         {/* By default, next inlines the .env at build time. This library allows runtime env. */}

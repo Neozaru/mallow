@@ -5,7 +5,8 @@ import MallowTable from './MallowTable'
 import PlatformDisplay from './PlatformDisplay'
 import { pick } from 'lodash'
 import ApyCell from './ApyCell'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
+import { countTab } from '@/lib/countersClient'
 import LoadingSpinner from './LoadingSpinner'
 import { useOpportunities } from '@/hooks/useOpportunities'
 import { useFeatures } from '@/hooks/useFeatures'
@@ -111,6 +112,7 @@ const StableOpportunities = () => {
 const ExploreComponent = () => {
   const { stocks } = useFeatures()
   const [selected, setSelected] = useState<AssetTab>('stable')
+  useEffect(() => countTab('explore', selected), [selected])
 
   if (!stocks) return <StableOpportunities />
   return <>

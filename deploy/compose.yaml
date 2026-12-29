@@ -19,6 +19,8 @@ services:
     image: ghcr.io/neozaru/mallow:staging
     container_name: mallow-staging
     env_file: ./staging.env
+    environment:
+      STATS_FILE: ""   # usage counters (ADR 0020): never on here, even with a copied prod.env
     ports:
       - "127.0.0.1:3001:3000"   # only the host reverse proxy reaches it
 
@@ -28,6 +30,10 @@ services:
     container_name: mallow-prod
     profiles: [prod]
     env_file: ./prod.env
+    environment:
+      STATS_FILE: /data/stats.json   # usage counters (ADR 0020): off until prod.env also has PRIVACY_CONTACT
+    volumes:
+      - stats:/data   # survives the image updates
     ports:
       - "127.0.0.1:3000:3000"
 
@@ -45,3 +51,6 @@ services:
       WATCHTOWER_CLEANUP: "true"           # remove the old image after update
       WATCHTOWER_INCLUDE_RESTARTING: "true"
       TZ: Europe/Paris
+
+volumes:
+  stats:

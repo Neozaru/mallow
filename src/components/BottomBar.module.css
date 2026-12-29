@@ -25,6 +25,11 @@
   color: rgba(255, 255, 255, 0.7);
 }
 
+/* Only when the usage counters are on (ADR 0020). */
+:global(html:not([data-counters='on'])) .privacyLink {
+  display: none;
+}
+
 @media (max-width: 768px) {
   .bottomBarContainer {
     display: flex;

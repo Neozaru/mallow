@@ -1,7 +1,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { expect, test, type Page, type PageScreenshotOptions } from '@playwright/test'
-import { installWallet, watchAddresses } from './support/app'
+import { installWallet, switchCountersOn, watchAddresses } from './support/app'
 import { compareShots } from './support/compare-shots'
 import { useRecordedData } from './support/recorded'
 import { layoutAddresses, solanaWallets, stockAddresses, testAddresses } from './support/wallets'
@@ -25,6 +25,7 @@ type Shot = {
   addresses?: string[];
   wallet?: string; // a browser wallet, already connected
   down?: string; // URL of a source that answers with an error
+  counters?: boolean; // as with the usage counters on (ADR 0020)
   table?: boolean; // wait for its rows
   open?: (page: Page) => Promise<void>; // for what only shows after a click: a dialog, a warning
 }
@@ -55,6 +56,7 @@ const shots: Shot[] = [
   { name: 'explore', path: '/explore', table: true },
   { name: 'explore-stocks', path: '/explore', table: true, open: page => page.getByRole('tab', { name: 'Stocks' }).click() },
   { name: 'swap', path: '/swap' },
+  { name: 'privacy', path: '/privacy', counters: true },
 ]
 
 /** The page once it stops moving (late data, images, chart animations): two identical screenshots in a row. */
@@ -76,9 +78,10 @@ if (SIDE === 'compare') {
   })
 }
 
-for (const { name, path, addresses, wallet, down, table, open } of SIDE === 'compare' ? [] : shots) {
+for (const { name, path, addresses, wallet, down, counters, table, open } of SIDE === 'compare' ? [] : shots) {
   test(name, async ({ page }, testInfo) => {
     await useRecordedData(page)
+    if (counters) await switchCountersOn(page)
     if (down) await page.route(down, route => route.fulfill({ status: 502, json: { error: 'down' } }))
     if (addresses) await watchAddresses(page, addresses)
     if (wallet) await installWallet(page, wallet, { connected: true })

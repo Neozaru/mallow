@@ -1,8 +1,10 @@
 # ADR 0020: basic usage numbers, with a few counters of our own
 
-- Status: **Proposed**
+- Status: **Accepted** (Neozaru, merged in #121, 2026-12-29)
 - Date: 2026-12-29
-- Scope: issue #118. Plan only: no code, no new dependency.
+- Scope: issue #118. No new dependency.
+- Added when it was built (Neozaru, on #118): the counters are on only when `PRIVACY_CONTACT`, the contact shown on
+  `/privacy`, is set as well as `STATS_FILE`. The page names the project, no person.
 
 **In plain words**
 

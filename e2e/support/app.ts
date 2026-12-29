@@ -60,6 +60,19 @@ export async function watchAddresses(page: Page, addresses: string[]) {
 }
 
 /**
+ * The server of the E2E tests never counts usage (no STATS_FILE, ADR 0020): this only makes the pages believe it does,
+ * so that what they send can be checked.
+ */
+export async function switchCountersOn(page: Page) {
+  await page.route(url => url.hostname === 'localhost' && !url.pathname.startsWith('/api/'), async route => {
+    if (route.request().resourceType() !== 'document') return route.fallback()
+    const response = await route.fetch()
+    const body = (await response.text()).replace('<html lang="en"', '<html lang="en" data-counters="on"')
+    await route.fulfill({ response, body })
+  })
+}
+
+/**
  * The API limits requests per visitor and minute, and the tests share one IP: makes this page a visitor of its own.
  * Needs TRUST_PROXY on the server, else it changes nothing.
  */

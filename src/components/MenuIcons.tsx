@@ -32,6 +32,12 @@ export const SettingsIcon = ({ size = 24, color = "currentColor" }: { size?: num
   </svg>
 )
 
+export const PrivacyIcon = ({ size = 24, color = "currentColor" }: { size?: number; color?: string }) => (
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width={size} height={size} fill="none" stroke={color} strokeWidth={2}>
+    <path d="M12 3l8 3v6c0 4.5-3.4 7.8-8 9-4.6-1.2-8-4.5-8-9V6z" strokeLinejoin="round" />
+  </svg>
+)
+
 export const SwapIcon = ({ size = 24, color = "currentColor" }: { size?: number; color?: string }) => (
   <svg
     xmlns="http://www.w3.org/2000/svg"

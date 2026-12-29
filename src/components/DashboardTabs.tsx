@@ -1,7 +1,8 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { DisplayCurrency } from '@/hooks/useDisplayCurrency'
 import { useFeatures } from '@/hooks/useFeatures'
 import useStocks from '@/hooks/useStocks'
+import { countTab } from '@/lib/countersClient'
 import AssetTabs, { type AssetTab } from './AssetTabs'
 import StockBalances from './StockBalances'
 
@@ -22,6 +23,7 @@ const StockTabs = ({ accountAddresses, currency, title, actions, children }: Das
   const [selected, setSelected] = useState<AssetTab>('stable')
   // Nothing held any more (its wallet was removed): back to Stable.
   if (selected === 'stocks' && status === 'empty') setSelected('stable')
+  useEffect(() => countTab('dashboard', selected), [selected])
 
   return <>
     <AssetTabs selected={selected} onSelect={setSelected}
@@ -34,6 +36,13 @@ const StockTabs = ({ accountAddresses, currency, title, actions, children }: Das
 }
 
 /** With stocks off, only the Stable content: no switch, and no stock is asked for. */
-const DashboardTabs = (props: DashboardTabsProps) => useFeatures().stocks ? <StockTabs {...props} /> : <>{props.children}</>
+const DashboardTabs = (props: DashboardTabsProps) => {
+  const { stocks } = useFeatures()
+  // The Stable content still counts without the switch (ADR 0020), as on Explore.
+  useEffect(() => {
+    if (!stocks) countTab('dashboard', 'stable')
+  }, [stocks])
+  return stocks ? <StockTabs {...props} /> : <>{props.children}</>
+}
 
 export default DashboardTabs

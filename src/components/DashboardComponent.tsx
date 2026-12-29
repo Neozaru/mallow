@@ -12,6 +12,7 @@ import { useConnectModal } from '@rainbow-me/rainbowkit';
 import { FaEye, FaSave } from 'react-icons/fa';
 import SettingsService, { ExchangeId, EXCHANGES, Settings } from '@/lib/settingsService';
 import { isWalletAddress } from '@/lib/walletAddress';
+import { countAddressCheck, countWallets } from '@/lib/countersClient';
 import EthereumAddress from './EthereumAddress';
 import LoadingSpinner from './LoadingSpinner';
 import DashboardTabs from './DashboardTabs';
@@ -193,6 +194,16 @@ function DashboardComponent() {
     <WalletView address={address} isSaved={SettingsService.hasWallet(address, settings)} onSave={() => save(address)} {...stop} />
 
   const checkAnother = { onCheck: check, isRequested: isCheckRequested }
+
+  // For the usage counters (ADR 0020): never an address, only how many wallets the Dashboard has. An address opened
+  // without being saved counts apart; a connected wallet with nothing saved is a Dashboard with one.
+  const isCheck = !!watchedAddress && !SettingsService.hasWallet(watchedAddress, settings)
+  const isConnectedOnly = !watchedAddress && SettingsService.countSources(settings) === 0 && !!connected?.address
+  const countedWallets = isCheck ? 0 : isConnectedOnly ? 1 : settings.onChainAccounts.length
+  useEffect(() => countWallets(countedWallets), [countedWallets])
+  useEffect(() => {
+    if (isCheck) countAddressCheck()
+  }, [isCheck, watchedAddress])
 
   const view = () => {
     if (watchedAddress) {
