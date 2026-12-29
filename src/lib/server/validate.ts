@@ -54,6 +54,13 @@ export function parseUint(value: unknown, name = 'amount'): bigint {
   return BigInt(value)
 }
 
+/** One address, lowercased; null when it isn't one. A shape check: the code sent to it is the real one. */
+export function parseEmail(value: unknown): string | null {
+  if (typeof value !== 'string') return null
+  const email = value.trim().toLowerCase()
+  return email.length <= 254 && /^[^\s@<>,;:"()[\]\\]+@[^\s@<>,;:"()[\]\\]+\.[a-z0-9-]{2,}$/.test(email) ? email : null
+}
+
 export function parseArray(value: unknown, name: string, maxLength: number): unknown[] {
   if (!Array.isArray(value) || value.length > maxLength) {
     throw new BadRequestError(`Invalid ${name}`)

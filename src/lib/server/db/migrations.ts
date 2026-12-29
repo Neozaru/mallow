@@ -18,6 +18,66 @@ export const MIGRATIONS: Migration[] = [
       stale jsonb NOT NULL
     )`,
   },
+  {
+    // Accounts (ADR 0021), all named `accounts_*`: that is what the backup dumps. The first four tables are what Better
+    // Auth 1.7.32 asks for (its `getMigrations`, checked by a test). Created also when accounts are off, and empty then.
+    id: 2,
+    sql: `CREATE TABLE accounts_user (
+      id text PRIMARY KEY,
+      name text NOT NULL,
+      email text NOT NULL UNIQUE,
+      "emailVerified" boolean NOT NULL,
+      image text,
+      "createdAt" timestamptz NOT NULL DEFAULT now(),
+      "updatedAt" timestamptz NOT NULL DEFAULT now()
+    );
+    CREATE TABLE accounts_session (
+      id text PRIMARY KEY,
+      "expiresAt" timestamptz NOT NULL,
+      token text NOT NULL UNIQUE,
+      "createdAt" timestamptz NOT NULL DEFAULT now(),
+      "updatedAt" timestamptz NOT NULL,
+      "ipAddress" text,
+      "userAgent" text,
+      "userId" text NOT NULL REFERENCES accounts_user (id) ON DELETE CASCADE
+    );
+    CREATE INDEX "accounts_session_userId_idx" ON accounts_session ("userId");
+    CREATE TABLE accounts_identity (
+      id text PRIMARY KEY,
+      "accountId" text NOT NULL,
+      "providerId" text NOT NULL,
+      "userId" text NOT NULL REFERENCES accounts_user (id) ON DELETE CASCADE,
+      "accessToken" text,
+      "refreshToken" text,
+      "idToken" text,
+      "accessTokenExpiresAt" timestamptz,
+      "refreshTokenExpiresAt" timestamptz,
+      scope text,
+      password text,
+      "createdAt" timestamptz NOT NULL DEFAULT now(),
+      "updatedAt" timestamptz NOT NULL
+    );
+    CREATE INDEX "accounts_identity_userId_idx" ON accounts_identity ("userId");
+    CREATE TABLE accounts_verification (
+      id text PRIMARY KEY,
+      identifier text NOT NULL,
+      value text NOT NULL,
+      "expiresAt" timestamptz NOT NULL,
+      "createdAt" timestamptz NOT NULL DEFAULT now(),
+      "updatedAt" timestamptz NOT NULL DEFAULT now()
+    );
+    CREATE INDEX accounts_verification_identifier_idx ON accounts_verification (identifier);
+    CREATE TABLE accounts_settings (
+      user_id text PRIMARY KEY REFERENCES accounts_user (id) ON DELETE CASCADE,
+      version integer NOT NULL,
+      data text NOT NULL,
+      updated_at timestamptz NOT NULL DEFAULT now()
+    );
+    CREATE TABLE accounts_deletions (
+      user_id text PRIMARY KEY,
+      deleted_at timestamptz NOT NULL DEFAULT now()
+    )`,
+  },
 ]
 
 const LOCK_KEY = 4_712_022 // any number, the same for every process of mallow

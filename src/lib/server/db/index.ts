@@ -62,6 +62,15 @@ export async function queryDatabase<Row extends Record<string, unknown>>(sql: st
   }
 }
 
+/**
+ * The pool itself, checked and migrated: for a library that takes the connection (Better Auth, ADR 0021). Throws
+ * `DatabaseUnavailable` like a query.
+ */
+export async function getDatabasePool(): Promise<Pool> {
+  await queryDatabase('SELECT 1')
+  return state.pool!
+}
+
 /** For tests: forgets the connection, as a restart of the server does. */
 export async function closeDatabase() {
   const { pool } = state

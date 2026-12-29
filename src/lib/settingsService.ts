@@ -1,5 +1,6 @@
 "use client";
 
+import type { SyncedSettings } from './accountSettings'
 import { isSolanaAddress } from './solana'
 import { sameAddress } from './walletAddress'
 
@@ -64,6 +65,9 @@ export const EXCHANGES: Exchange[] = [
 // Define the key name for localStorage
 const SETTINGS_KEY = 'settings';
 
+/** Fired on `window` after every change of the saved settings: the account sync listens to it (ADR 0021). */
+export const SETTINGS_EVENT = 'mallow:settings'
+
 const emptyApiKeys = (): ApiKeys => ({
   coinbaseKeyName: '',
   coinbaseApiSecret: '',
@@ -87,6 +91,10 @@ const isSettings = (value: unknown): value is Settings => {
     && [onChainAccounts, manualPositions].every(list => list === undefined || Array.isArray(list))
 }
 
+/** A manual position's `balance` is a bigint, which JSON has no type for: written as a string. */
+const toJson = (settings: Settings, indent?: number) =>
+  JSON.stringify(settings, (_, v) => typeof v === 'bigint' ? v.toString() : v, indent)
+
 // Create a settings service to abstract localStorage access
 class SettingsService {
   // Helper method to get settings from localStorage
@@ -100,7 +108,21 @@ class SettingsService {
 
   // Helper method to save settings to localStorage
   private static saveSettingsToLocalStorage(settings: Settings): void {
-    localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings, (_, v) => typeof v === 'bigint' ? v.toString() : v));
+    localStorage.setItem(SETTINGS_KEY, toJson(settings));
+    if (typeof window !== 'undefined') window.dispatchEvent(new Event(SETTINGS_EVENT))
+  }
+
+  /** False in a browser that never saved anything, or whose storage was cleared. */
+  static hasSaved(): boolean {
+    return localStorage.getItem(SETTINGS_KEY) !== null
+  }
+
+  /** Replaces the wallets and manual positions, never the exchange keys. */
+  static replacePortfolio({ onChainAccounts, manualPositions }: SyncedSettings): void {
+    this.updateSettings({
+      onChainAccounts,
+      manualPositions: manualPositions.map(position => ({ ...position, balance: BigInt(position.balance) })),
+    })
   }
 
   // Method to get all settings
@@ -186,12 +208,11 @@ class SettingsService {
     this.updateSettings({ manualPositions: this.getSettings().manualPositions.filter(position => position.id !== id) })
   }
 
-  static async downloadSettingsToFile(): Promise<void> {
-    const settings = this.getSettings()
+  static async downloadSettingsToFile(settings = this.getSettings()): Promise<void> {
     const date = new Date().toISOString().split('T')[0]
     const fileName = `mallow-pro-settings-${date}.json`
 
-    const blob = new Blob([JSON.stringify(settings, null, 2)], {
+    const blob = new Blob([toJson(settings, 2)], {
       type: 'application/json',
     })
 

@@ -13,16 +13,25 @@ The repo folder is `stabledancer` (old name): don't rename anything.
   (ADR 0003). The browser makes **no RPC call**: ESLint forbids `useReadContract(s)`, `useBalance`,
   `usePublicClient`, `useWaitForTransactionReceipt`, `getPublicClient` outside `src/pages/api` and `src/adapters`.
   Routes validate their inputs; **no generic RPC proxy**. Still no NestJS, no separate
-  backend service, no external cache or job. One database, PostgreSQL (ADR 0022): optional (`DATABASE_URL`, server-only; the app
-  must work without it or with it down), reached only through `src/lib/server/db` with numbered migrations, and it only
-  keeps the last good result of each adapter, refreshed by the app itself about every hour. Anything else in it needs an
-  ADR. The rest of the server state is in-memory: an adapter-result cache (10 min without a database), a
+  backend service, no external cache or job (but the accounts backup, below). One database, PostgreSQL (ADR 0022):
+  optional (`DATABASE_URL`, server-only; the app must work without it or with it down), reached only through
+  `src/lib/server/db` with numbered migrations, and it only keeps the last good result of each adapter, refreshed by the
+  app itself about every hour, and the accounts (ADR 0021). Anything else in it needs an ADR. The rest of the server
+  state is in-memory: an adapter-result cache (10 min without a database), a
   balances cache (60 s), a tokenized stock list cache (6 h) and a stock price cache (60 s, ADR 0017) built on
   `lru-cache`, and a per-IP rate limit on the read routes built on `rate-limiter-flexible` (no hand-rolled
   Maps/counters). Their limits live in `src/lib/server/limits.ts`;
   `await rateLimited(req, res, route, weight)` (`src/lib/server/rateLimit.ts`): **every new read route must
   call it**. Client IP = socket address (`x-forwarded-for` only when env `TRUST_PROXY` is set). `force=1`
   bypasses the caches (stricter limit).
+- **Accounts** (ADR 0021): optional, mallow works fully without one. **Off, with nothing visible, unless every setting
+  of `src/lib/server/accounts/config.ts`, `DATABASE_URL` included, is set**; PR previews never get them. The `accounts_*`
+  tables of that PostgreSQL hold emails, sessions, codes and, encrypted with `ACCOUNTS_KEY`, wallets and manual
+  positions: **never exchange API keys**. Better Auth gets the pool of `src/lib/server/db`; its tables are created by our
+  migrations, never by itself. No IP, browser name, email, code or settings in logs, no IP or browser name in sessions.
+  Every account route that changes something checks `Origin` (`accountRoute`). Database down: accounts say so, and the
+  browser's list is never removed or replaced because of it. The one server job is the backup timer
+  (`deploy/accounts/`). Better Auth's catch-all handler is not mounted.
 - **Solana** (ADR 0016): `chainId` is `'solana'` and addresses are `SolanaAddress` (made only by `src/lib/solana.ts`),
   **case-sensitive**: never lowercase one. No Solana library. Chain reads are fixed, read-only JSON-RPC calls, server
   side (`getSolanaRpcUrls`). Protocol adapter for Solana: its id in `SolanaAdapterId`, an explicit list of mints, and

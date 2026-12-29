@@ -166,12 +166,110 @@ sudo docker logs mallow-prod 2>&1 | grep -E 'Opportunities|Database'
 sudo docker compose --profile prod exec db-prod psql -U mallow_prod -d mallow_prod -c 'SELECT adapter_id, fetched_at FROM opportunity_results ORDER BY 1'
 ```
 
-- Data: Docker volumes `mallow-deploy_db-staging-data` and `mallow-deploy_db-prod-data`. No backup: everything in them
-  is fetched again. Never `docker compose down -v` once something that isn't is kept there.
+- Data: Docker volumes `mallow-deploy_db-staging-data` and `mallow-deploy_db-prod-data`. The opportunities are fetched
+  again, so they need no backup. The accounts (section 5) can't be: back them up (5.D), and **never
+  `docker compose down -v`**, which deletes the volumes, so every account.
 - The password is set when the volume is first created. Changing it later: `ALTER USER` in `psql`, then both env files.
 - Watchtower does not update PostgreSQL. A minor version: change the tag in `compose.yaml`, then `up -d --wait`.
   A major one needs a dump and restore.
-- Off: remove the `DATABASE_URL` line and run `up -d` again: the app works from memory.
+- Off: remove the `DATABASE_URL` line and run `up -d` again: the app works from memory, and accounts are off.
+
+## 5. Accounts (off until all of this is done)
+
+Sign-in by email code (ADR 0021), kept in the database of section 4: do that one first. Without all the settings of step
+C, nothing shows and the accounts tables stay empty. Do staging first, then prod. PR previews never have accounts: never
+add these settings to them.
+
+**A. Email (Scaleway), once**
+
+1. Create a [Scaleway](https://console.scaleway.com/) account, then *Transactional Email* (region Paris) ▸ add the
+   domain `mail.mallow.money`.
+2. In the DNS of `mallow.money`, add what its *DNS records* tab shows: SPF, DKIM, MX and DMARC (start with `p=none`).
+   [Guide](https://www.scaleway.com/en/docs/transactional-email/how-to/authenticate-domain/). Wait until it says
+   verified (up to 48 h).
+3. Create an API key that can only send these emails (IAM application + policy on the project,
+   [guide](https://www.scaleway.com/en/docs/transactional-email/how-to/generate-api-keys-for-tem-with-iam/)). Note its
+   **secret key** and the **project id**.
+
+**B. Contact address, once.** Create `privacy@mallow.money`, forwarded to you (your registrar's email forwarding is
+enough). It is shown on `/privacy`.
+
+**C. Server, per environment** (`staging`, later `prod`). `DATABASE_URL` is already in the env file (section 4).
+
+```bash
+cd /opt/mallow
+# Two new secrets per environment. Keep a copy of both in your password manager.
+openssl rand -base64 32   # BETTER_AUTH_SECRET
+openssl rand -base64 32   # ACCOUNTS_KEY: without it, the saved settings can't be read
+
+sudo nano staging.env
+```
+
+```ini
+BETTER_AUTH_URL=https://staging.mallow.money
+BETTER_AUTH_SECRET=...
+ACCOUNTS_KEY=...
+ACCOUNTS_MAIL_FROM=signin@mail.mallow.money
+SCALEWAY_SECRET_KEY=...
+SCALEWAY_PROJECT_ID=...
+PRIVACY_CONTACT_NAME=mallow
+PRIVACY_CONTACT_EMAIL=privacy@mallow.money
+```
+
+```bash
+sudo docker compose up -d staging                          # prod: sudo docker compose --profile prod up -d prod
+sudo docker logs mallow-staging 2>&1 | grep -iE 'accounts|database'   # "Accounts are off: ..." names what is missing
+```
+
+Then on the site: Dashboard ▸ *Sign in*, with a Gmail and an Outlook address (check the spam folders), save, sign in
+from a second browser, export, delete. For prod, run *Promote staging to prod* first, then the same in `prod.env` with
+`BETTER_AUTH_URL=https://mallow.money` and **other** secrets.
+
+**D. Backups** (before the first real user of prod). Every night: `pg_dump` of the accounts tables only, encrypted,
+sent off the server, kept 30 days.
+
+```bash
+# On your computer, not the server: the private key never goes there. Keep key.txt safe.
+age-keygen -o key.txt     # prints the public key: age1...
+
+# On the server
+sudo apt-get install -y age rclone
+sudo rclone config        # a remote at ANOTHER provider than the server's, e.g. named "off"
+printf 'AGE_RECIPIENT=age1...\nBACKUP_REMOTE=off:mallow-backups\nENVIRONMENTS=staging\n' | sudo tee /opt/mallow/backup.env
+curl -fsSL https://github.com/Neozaru/mallow/archive/main.tar.gz | tar xz -C /tmp
+sudo install -m 755 /tmp/mallow-main/deploy/accounts/backup.sh /usr/local/sbin/mallow-accounts-backup
+sudo install -m 644 /tmp/mallow-main/deploy/accounts/mallow-accounts-backup.{service,timer} /etc/systemd/system/
+sudo systemctl daemon-reload && sudo systemctl enable --now mallow-accounts-backup.timer
+sudo systemctl start mallow-accounts-backup && sudo journalctl -u mallow-accounts-backup -n 20
+```
+
+`ENVIRONMENTS` in `backup.env` says what is backed up (`"staging prod"` once prod has accounts; default: `prod`).
+
+**Restore** (try it once on staging). On the server, download the day you want and the list of deleted accounts:
+
+```bash
+sudo rclone copyto off:mallow-backups/staging/accounts-<day>.sql.age accounts.sql.age
+sudo rclone copyto off:mallow-backups/staging/deletions.sql.age deletions.sql.age
+```
+
+Decrypt both where the private key is (`age -d -i key.txt -o accounts.sql accounts.sql.age`, the same for
+`deletions.sql`), put `accounts.sql` and `deletions.sql` in `/opt/mallow`, then:
+
+```bash
+cd /opt/mallow
+# On a new, empty database only: start the app once before, it creates the tables (sudo docker compose up -d staging).
+sudo docker compose stop staging
+db() { sudo docker compose exec -T db-staging psql -q -v ON_ERROR_STOP=1 --single-transaction -U mallow_staging -d mallow_staging; }
+# All or nothing: empties the accounts tables, then loads the backup. The list of deleted accounts is not emptied.
+{ echo 'TRUNCATE accounts_user, accounts_verification CASCADE;'; cat accounts.sql; } | db
+db < deletions.sql                 # adds what the database doesn't know; the app then deletes those accounts again
+sudo docker compose start staging
+sudo rm accounts.sql accounts.sql.age deletions.sql deletions.sql.age
+```
+
+Prod: `--profile prod`, `prod`, `db-prod`, `mallow_prod`. `ACCOUNTS_KEY` must be the one of the day of the backup.
+
+**Off again:** remove `BETTER_AUTH_URL` from the env file and `up -d` again. The data stays in the database.
 
 ## Features on / off
 

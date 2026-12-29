@@ -10,7 +10,8 @@ import { useQueryClient } from '@tanstack/react-query';
 import dynamic from 'next/dynamic';
 import { useConnectModal } from '@rainbow-me/rainbowkit';
 import { FaEye, FaSave } from 'react-icons/fa';
-import SettingsService, { ExchangeId, EXCHANGES, Settings } from '@/lib/settingsService';
+import SettingsService, { ExchangeId, EXCHANGES, Settings, SETTINGS_EVENT } from '@/lib/settingsService';
+import useAccountSync from '@/hooks/useAccountSync';
 import { isWalletAddress } from '@/lib/walletAddress';
 import EthereumAddress from './EthereumAddress';
 import LoadingSpinner from './LoadingSpinner';
@@ -21,6 +22,7 @@ import ActionButton, { linkStyle } from './ActionButton';
 import AddressForm from './AddressForm';
 import AddDialog, { ExchangeForm } from './AddDialog';
 import SourcesDialog from './SourcesDialog';
+import AccountDialog from './AccountDialog';
 import Modal from './Modal';
 
 const mobileScreenWidthBreakPoint = 768
@@ -100,10 +102,12 @@ type PortfolioViewProps = {
   settings: Settings;
   onAdd: () => void;
   onSources: () => void;
+  /** Unset: no accounts on this server. */
+  accountButton?: { text: string; onClick: () => void };
   checkAnother: CheckAnotherProps;
 }
 
-const PortfolioView = ({ settings, onAdd, onSources, checkAnother }: PortfolioViewProps) => {
+const PortfolioView = ({ settings, onAdd, onSources, accountButton, checkAnother }: PortfolioViewProps) => {
   const isMobile = useIsMobile()
   const [isLoaded, setIsLoaded] = useState(false)
   const accountAddresses = useMemo(() => settings.onChainAccounts.map(account => account.address), [settings])
@@ -112,6 +116,7 @@ const PortfolioView = ({ settings, onAdd, onSources, checkAnother }: PortfolioVi
   const actions = <Actions>
     <ActionButton text='+ Add' callback={onAdd} />
     <ActionButton text={`Sources (${SettingsService.countSources(settings)})`} variant='secondary' callback={onSources} />
+    {accountButton && <ActionButton text={accountButton.text} variant='secondary' callback={accountButton.onClick} />}
   </Actions>
 
   return <>
@@ -125,9 +130,10 @@ const PortfolioView = ({ settings, onAdd, onSources, checkAnother }: PortfolioVi
 type WelcomeProps = {
   checkAnother: CheckAnotherProps;
   onImport: () => void;
+  accountLink?: React.ReactNode;
 }
 
-const Welcome = ({ checkAnother: { onCheck, isRequested }, onImport }: WelcomeProps) => {
+const Welcome = ({ checkAnother: { onCheck, isRequested }, onImport, accountLink }: WelcomeProps) => {
   const { openConnectModal } = useConnectModal()
   return (
     <div className='flex flex-col items-center gap-4 p-5 pt-10 text-center'>
@@ -141,12 +147,13 @@ const Welcome = ({ checkAnother: { onCheck, isRequested }, onImport }: WelcomePr
         <AddressForm label='Check any address' button='Check' onAddress={onCheck} focus={isRequested} />
         {/* Without it, an export would have no way in. */}
         <button type='button' className={`pt-4 ${linkStyle}`} onClick={onImport}>Import a saved portfolio</button>
+        {accountLink}
       </div>
     </div>
   )
 }
 
-type Dialog = { type: 'add' } | { type: 'sources' } | { type: 'replace'; exchange: ExchangeId }
+type Dialog = { type: 'add' } | { type: 'sources' } | { type: 'account' } | { type: 'replace'; exchange: ExchangeId }
 
 function DashboardComponent() {
   const params = useParams<{ address?: string }>()
@@ -180,6 +187,30 @@ function DashboardComponent() {
     closeDialog()
   }, [reload, closeDialog])
 
+  // The account sync also changes the settings.
+  useEffect(() => {
+    const onChange = () => setSettings(SettingsService.getSettings())
+    window.addEventListener(SETTINGS_EVENT, onChange)
+    return () => window.removeEventListener(SETTINGS_EVENT, onChange)
+  }, [])
+
+  const account = useAccountSync()
+  // A question about two lists opens by itself, once.
+  const [dismissed, setDismissed] = useState<string>()
+  const step = account.question?.step
+  const isAccountOpen = account.enabled && (dialog?.type === 'account' || (!dialog && !!step && dismissed !== step))
+  const closeAccount = useCallback(() => {
+    setDismissed(step)
+    closeDialog()
+  }, [step, closeDialog])
+  const accountButton = account.enabled ? {
+    text: !account.user ? 'Sign in' : step || account.error ? 'Account (!)' : 'Account',
+    onClick: () => setDialog({ type: 'account' }),
+  } : undefined
+  const accountLink = accountButton && <button type='button' className={linkStyle} onClick={accountButton.onClick}>
+    {account.user ? accountButton.text : 'Sign in to find your saved wallets'}
+  </button>
+
   const check = useCallback((address: WalletAddress) => router.push(`/dashboard/${address}`), [router])
 
   const save = (address: WalletAddress) => {
@@ -200,14 +231,15 @@ function DashboardComponent() {
     }
     if (isBadUrl) return <LoadingSpinner/>
     if (SettingsService.countSources(settings) > 0) {
-      return <PortfolioView settings={settings} onAdd={() => setDialog({ type: 'add' })} onSources={() => setDialog({ type: 'sources' })} checkAnother={checkAnother} />
+      return <PortfolioView settings={settings} onAdd={() => setDialog({ type: 'add' })} onSources={() => setDialog({ type: 'sources' })} accountButton={accountButton} checkAnother={checkAnother} />
     }
     if (!connected) return <LoadingSpinner/>
     if (connected.address) {
       // This view takes the place of the first visit, so it takes its address field when one is asked for.
-      return walletView(connected.address, { stopLabel: 'Disconnect', onStop: () => disconnect(), checkAnother: isCheckRequested ? checkAnother : undefined })
+      const view = walletView(connected.address, { stopLabel: 'Disconnect', onStop: () => disconnect(), checkAnother: isCheckRequested ? checkAnother : undefined })
+      return accountLink ? <>{view}<div className='pb-6 text-center'>{accountLink}</div></> : view
     }
-    return <Welcome checkAnother={checkAnother} onImport={() => setDialog({ type: 'sources' })} />
+    return <Welcome checkAnother={checkAnother} onImport={() => setDialog({ type: 'sources' })} accountLink={accountLink} />
   }
 
   const replaced = dialog?.type === 'replace' ? EXCHANGES.find(exchange => exchange.id === dialog.exchange) : undefined
@@ -216,7 +248,8 @@ function DashboardComponent() {
     <span key="dashboard">
       {view()}
       {dialog?.type === 'add' && <AddDialog onClose={closeDialog} onSaved={onSaved} />}
-      {dialog?.type === 'sources' && <SourcesDialog settings={settings} onClose={closeDialog} onChange={reload} onReplace={exchange => setDialog({ type: 'replace', exchange })} />}
+      {dialog?.type === 'sources' && <SourcesDialog settings={settings} isSynced={!!account.user} onClose={closeDialog} onChange={reload} onReplace={exchange => setDialog({ type: 'replace', exchange })} />}
+      {isAccountOpen && <AccountDialog account={account} onClose={closeAccount} />}
       {replaced && <Modal title={`Replace ${replaced.name} keys`} onClose={closeDialog}>
         <ExchangeForm exchange={replaced} onSaved={onSaved} />
       </Modal>}

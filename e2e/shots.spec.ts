@@ -1,6 +1,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { expect, test, type Page, type PageScreenshotOptions } from '@playwright/test'
+import { useFakeAccount } from './support/account'
 import { installWallet, watchAddresses } from './support/app'
 import { compareShots } from './support/compare-shots'
 import { recorded, useRecordedData } from './support/recorded'
@@ -25,6 +26,7 @@ type Shot = {
   addresses?: string[];
   wallet?: string; // a browser wallet, already connected
   down?: string; // URL of a source that answers with an error
+  account?: Parameters<typeof useFakeAccount>[1]; // a server with accounts (ADR 0021); unset: without
   table?: boolean; // wait for its rows
   old?: string; // id of an adapter whose result is old: its source stopped answering
   open?:(page: Page) => Promise<void>; // for what only shows after a click: a dialog, a warning
@@ -53,6 +55,20 @@ const shots: Shot[] = [
     name: 'sources-dialog-connected', path: '/dashboard', addresses: layoutAddresses, wallet: layoutAddresses[0], table: true,
     open: page => page.getByRole('button', { name: /^Sources/ }).click(),
   },
+  {
+    name: 'account-sign-in', path: '/dashboard', addresses: layoutAddresses, account: {}, table: true,
+    open: page => page.getByRole('button', { name: 'Sign in' }).click(),
+  },
+  {
+    // The database of the server does not answer.
+    name: 'account-unavailable', path: '/dashboard', addresses: layoutAddresses, account: { down: true }, table: true,
+    open: page => page.getByRole('button', { name: 'Sign in' }).click(),
+  },
+  {
+    // Opens by itself: the account and the browser hold different lists.
+    name: 'account-two-lists', path: '/dashboard', addresses: layoutAddresses, table: true,
+    account: { signedIn: true, settings: { onChainAccounts: [{ address: testAddresses[0] as `0x${string}`, chainType: 'evm' }], manualPositions: [] } },
+  },
   { name: 'explore', path: '/explore', table: true },
   { name: 'explore-old-data', path: '/explore', table: true, old: 'aave-v3' },
   { name: 'explore-stocks', path: '/explore', table: true, open: page => page.getByRole('tab', { name: 'Stocks' }).click() },
@@ -78,9 +94,10 @@ if (SIDE === 'compare') {
   })
 }
 
-for (const { name, path, addresses, wallet, down, table, old, open } of SIDE === 'compare' ? [] : shots) {
+for (const { name, path, addresses, wallet, down, account, table, old, open } of SIDE === 'compare' ? [] : shots) {
   test(name, async ({ page }, testInfo) => {
     await useRecordedData(page)
+    if (account) await useFakeAccount(page, account)
     if (down) await page.route(down, route => route.fulfill({ status: 502, json: { error: 'down' } }))
     if (old) await page.route(`**/api/adapters/${old}`, route => route.fulfill({
       json: { ...recorded.adapters[old], stale: { since: Date.parse(recorded.recordedAt) - 3 * 3_600_000 } },

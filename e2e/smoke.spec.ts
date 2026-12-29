@@ -5,6 +5,7 @@ import {
   collectErrors, expectNoBrokenText, expectNoHorizontalScroll, installWallet, parseNumber, readRows, readSettings, waitUntilLoaded,
   watchAddresses,
 } from './support/app'
+import { ACCOUNT_EMAIL, useFakeAccount } from './support/account'
 import { expectPosition, expectTotals, isShown } from './support/expected'
 import { recorded, useRecordedData } from './support/recorded'
 import { layoutAddresses, solanaWallets, stockAddresses, testAddresses } from './support/wallets'
@@ -977,4 +978,160 @@ test('API routes answer', async ({ request }) => {
   expect((await request.post('/api/positions/aave-app', { data: { accounts: [solanaWallet.address] } })).status()).toBe(400)
   expect((await request.post('/api/stocks/prices', { data: { mints: ['nope'] } })).status()).toBe(400)
   expect((await request.post('/api/stocks/list')).status()).toBe(405)
+})
+
+test('Without accounts on the server, nothing shows of them', async ({ page, request }) => {
+  await watchAddresses(page, [testAddresses[0]])
+  await page.goto('/dashboard')
+  await expect(portfolioView(page)).toBeVisible()
+  await expect(button(page, 'Sign in')).toHaveCount(0)
+  // The real server, started without any account setting.
+  expect(await (await request.get('/api/account')).json()).toEqual({ enabled: false })
+  expect((await request.post('/api/account/code', { data: { email: ACCOUNT_EMAIL } })).status()).toBe(404)
+  expect((await request.get('/privacy')).status()).toBe(404)
+})
+
+test('Sign in, choose what to do with two different lists, sign out', async ({ page }) => {
+  const account = await useFakeAccount(page, {
+    settings: { onChainAccounts: [{ address: testAddresses[1] as `0x${string}`, chainType: 'evm' }], manualPositions: [] },
+  })
+  await watchAddresses(page, [testAddresses[0]])
+  await page.goto('/dashboard')
+  await button(page, 'Sign in').click()
+  await dialog(page).getByLabel('Email').fill(ACCOUNT_EMAIL)
+  await button(page, 'Email me a code').click()
+  await dialog(page).getByLabel('6-digit code').fill('123456')
+  await expectNoHorizontalScroll(page)
+  await dialog(page).getByRole('button', { name: 'Sign in', exact: true }).click()
+
+  await expect(dialog(page)).toContainText('Account: 1 wallet')
+  expect(account.sent, 'nothing is sent before the answer').toEqual([])
+  await button(page, 'Merge both').click()
+  await expect(dialog(page)).toContainText(`Signed in as ${ACCOUNT_EMAIL}`)
+  await button(page, 'Close').click()
+  await expect(button(page, 'Sources (2)')).toBeVisible()
+  const merged = [testAddresses[1], testAddresses[0]].map(address => ({ address, chainType: 'evm' }))
+  expect(account.sent).toEqual([{ version: 1, settings: { onChainAccounts: merged, manualPositions: [] } }])
+
+  // A change is sent to the account, without the exchange keys.
+  await button(page, 'Sources (2)').click()
+  await button(page, `Remove wallet ${testAddresses[0]}`).click()
+  await button(page, 'Close').click()
+  await expect.poll(() => account.sent.length).toBe(2)
+  expect(account.sent[1]).toEqual({ version: 2, settings: { onChainAccounts: [merged[0]], manualPositions: [] } })
+
+  // Removing the list from the browser at sign out must not remove it from the account.
+  await button(page, 'Account').click()
+  await dialog(page).getByLabel('Also remove').check()
+  await button(page, 'Sign out').click()
+  await expect(page.getByText('Welcome to Mallow')).toBeVisible()
+  expect((await readSettings(page)).onChainAccounts).toEqual([])
+  expect(account.sent).toHaveLength(2)
+})
+
+test('With a list question pending, one can still sign out, export and delete the account', async ({ page }) => {
+  const account = await useFakeAccount(page, { signedIn: true })
+  await watchAddresses(page, [testAddresses[0]])
+  await page.goto('/dashboard')
+
+  // "Not now": the question comes back with the dialog, and the account is below it.
+  await button(page, 'Not now').click()
+  await expect(dialog(page)).toHaveCount(0)
+  await button(page, 'Account (!)').click()
+  await expect(button(page, 'Save to my account')).toBeVisible()
+  await expect(dialog(page)).not.toContainText('are saved in your account')
+  await expectNoHorizontalScroll(page)
+  await button(page, 'Sign out').click()
+  await expect(dialog(page)).toHaveCount(0)
+  expect(account.signedIn).toBe(false)
+
+  // A list the server refuses: the question stays, and so does the account.
+  account.refuses = true
+  await button(page, 'Sign in').click()
+  await dialog(page).getByLabel('Email').fill(ACCOUNT_EMAIL)
+  await button(page, 'Email me a code').click()
+  await dialog(page).getByLabel('6-digit code').fill('123456')
+  await dialog(page).getByRole('button', { name: 'Sign in', exact: true }).click()
+  await button(page, 'Save to my account').click()
+  await expect(dialog(page).getByRole('alert')).toContainText('Your account refused this list')
+  // Only the link: a faked route can't answer a download.
+  await expect(dialog(page).getByRole('link', { name: 'Export my account data' })).toHaveAttribute('href', '/api/account/export')
+  await button(page, 'Delete my account').click()
+  await button(page, 'Yes, delete my account').click()
+  await expect(dialog(page)).toHaveCount(0)
+  await expect(button(page, 'Sign in')).toBeVisible()
+  expect(account.deleted).toBe(true)
+  expect((await readSettings(page)).onChainAccounts).toEqual([{ address: testAddresses[0], chainType: 'evm' }])
+})
+
+test('With the accounts database down, the browser keeps its list and says why, then syncs when it is back', async ({ page }) => {
+  const wallet = (address: string) => ({ address: address as `0x${string}`, chainType: 'evm' as const })
+  const both = [wallet(testAddresses[0]), wallet(testAddresses[1])]
+  const account = await useFakeAccount(page, { signedIn: true })
+  await watchAddresses(page, [testAddresses[0], testAddresses[1]])
+  await page.goto('/dashboard')
+  await button(page, 'Save to my account').click()
+  await expect.poll(() => account.sent.length).toBe(1)
+
+  // A save that fails: said, and the change stays here. (The question opened by itself, so it closed by itself.)
+  await expect(dialog(page)).toHaveCount(0)
+  account.down = true
+  await button(page, 'Sources (2)').click()
+  await button(page, `Remove wallet ${testAddresses[1]}`).click()
+  await button(page, 'Close').click()
+  await button(page, 'Account (!)').click()
+  await expect(dialog(page)).toContainText('could not be reached')
+  expect((await readSettings(page)).onChainAccounts).toEqual([both[0]])
+  expect(account.settings?.onChainAccounts).toEqual(both)
+
+  // Loading the page again: nobody can sign in, a clear message, and the portfolio works from the browser.
+  await page.reload()
+  await expect(page.getByTestId('table-row').first()).toBeVisible({ timeout: TIMEOUT })
+  await button(page, 'Sign in').click()
+  await expect(dialog(page)).toContainText('Accounts can\'t be reached right now')
+  await expectNoHorizontalScroll(page)
+  expect((await readSettings(page)).onChainAccounts).toEqual([both[0]])
+
+  account.down = false
+  await page.reload()
+  await expect.poll(() => account.sent.length).toBe(2)
+  expect(account.settings?.onChainAccounts).toEqual([both[0]])
+  expect((await readSettings(page)).onChainAccounts).toEqual([both[0]])
+  // The one failed request is the one this test caused.
+  expect([...new Set(errors.splice(0))]).toEqual(['GET /api/account/settings: HTTP 503'])
+})
+
+test('The portfolio this browser had before the account\'s stays exportable, manual positions included', async ({ page }) => {
+  const wallet = (address: string) => ({ address: address as `0x${string}`, chainType: 'evm' as const })
+  const before = {
+    onChainAccounts: [wallet(testAddresses[0])],
+    manualPositions: [{
+      id: 'manual-Bank-0', symbol: 'Bank', poolName: 'Bank', type: 'manual', apy: 0.04,
+      balanceUsd: 500, balanceUnderlying: 500, balance: '500', formattedBalance: '500',
+    }],
+  }
+  const account = await useFakeAccount(page, {
+    signedIn: true, settings: { onChainAccounts: [wallet(testAddresses[1])], manualPositions: [] },
+  })
+  await page.addInitScript(data => {
+    if (!localStorage.getItem('settings')) localStorage.setItem('settings', data)
+  }, JSON.stringify({ apiKeys: {}, ...before }))
+  const exportPrevious = async () => {
+    const download = page.waitForEvent('download')
+    await button(page, 'Export the portfolio this browser had before').click()
+    return JSON.parse(readFileSync(await (await download).path(), 'utf8'))
+  }
+
+  await page.goto('/dashboard')
+  await button(page, 'Use the account\'s').click()
+  await button(page, 'Account').click()
+  expect(await exportPrevious()).toMatchObject(before)
+
+  // Another device changes the list: it loads by itself, and the copy stays the one of this browser.
+  account.settings = { onChainAccounts: [wallet(testAddresses[1]), wallet(testAddresses[0])], manualPositions: [] }
+  account.version++
+  await page.reload()
+  await expect(button(page, 'Sources (2)')).toBeVisible()
+  await button(page, 'Account').click()
+  expect(await exportPrevious()).toMatchObject(before)
 })
