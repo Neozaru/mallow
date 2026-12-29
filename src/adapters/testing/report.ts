@@ -4,6 +4,8 @@ export type AdapterCategory = 'pass' | 'endpoint_gone' | 'schema_changed' | 'wro
 
 export type AdapterReportRow = {
   id: string;
+  /** What to fix, when it isn't src/adapters/<id>/index.ts. */
+  files?: string;
   category: AdapterCategory;
   opportunities: number;
   durationMs: number;

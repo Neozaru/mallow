@@ -50,6 +50,7 @@ jq -c '.rows[]' adapter-report.json | while read -r row; do
   [ "$category" = "wrong_data" ] && severity=high
   failures="$(jq -r '.failures[:20][] | .[0:500]' <<< "$row")"
   sources="$(jq -r '.sources | join(", ")' <<< "$row")"
+  files="$(jq -r '.files // "src/adapters/\(.id)/index.ts"' <<< "$row")" # rows that aren't adapters name their file
   title="[protocol broken] $id adapter: $category"
   body="$(cat <<EOF
 ### Category
@@ -73,7 +74,7 @@ Seen in two runs in a row. $regression
 
 ### Affected files / adapters
 
-src/adapters/$id/index.ts
+$files
 adapter: $id
 
 ### Suggested fix

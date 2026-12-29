@@ -44,6 +44,11 @@ type MallowConfig = {
   enabledChains: readonly [Chain, ...Chain[]];
   chains: { [c in ChainId]: ChainConfig };
   mallowContractAddresses: { [c in ChainId]: { manager: Address, bridgeHandler: Address } };
+  /**
+   * Tokenized stocks (ADR 0017): each issuer's public API. Its list is what makes a token a stock, never a name or a
+   * symbol (anyone can create a fake "AAPLx").
+   */
+  stockIssuers: { xstocks: { apiUrl: string } };
   /** 0 to 3 (S, L, M, H). Formula, rubric, reasons and sources: docs/decisions/0010-risk-measurement.md */
   risks: {
     /** Unlisted chain: 2. */
@@ -98,6 +103,10 @@ const mallowConfig: MallowConfig = {
       manager: '0x053a5478A7e6627939B366189361bBEfA9Cc94d1',
       bridgeHandler: '0x3DdDC12bc69a0fA74507F2F1c95176938446F7fA'
     }
+  },
+  stockIssuers: {
+    // https://docs.xstocks.fi/apis/openapi (public, no key)
+    xstocks: { apiUrl: 'https://api.xstocks.fi/api/v2/public' },
   },
   risks: {
     chains: {

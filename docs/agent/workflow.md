@@ -129,6 +129,7 @@ Everything stays on GitHub, so it can be exported later as eval data (step 5):
 `.github/workflows/protocol-watch.yml` runs `yarn test:adapters` against the live sources every night
 and opens one `agent:triage` issue per broken adapter (`endpoint_gone`, `schema_changed`, `wrong_data`),
 as `mallow-agent[bot]`. It never fixes anything and makes no Claude call, so it costs no Claude quota.
+The report also has one row per check of the tokenized stock sources (`stock-*`, ADR 0017), handled the same way.
 `inconclusive` and `pass` only appear in the run summary.
 
 - **Schedule:** 03:07 Paris time, all year.
