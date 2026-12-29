@@ -5,6 +5,7 @@ import listHandler from '@/pages/api/stocks/list'
 import pricesHandler from '@/pages/api/stocks/prices'
 import { solanaAddress } from '@/lib/solana'
 import { isHeld, type StockListResponse, type StockPricesResponse, type StocksResponse } from '@/lib/stocks'
+import { getFeatures } from './features'
 import { FORCE_RATE_LIMITS, RATE_LIMITS, SHORT_CACHE_TTL_MS, STOCK_LIST_CACHE_TTL_MS, STOCK_PRICE_CACHE_TTL_MS } from './limits'
 import { resetRateLimits } from './rateLimit'
 import { clearSolanaBalancesCache } from './solanaBalancesCache'
@@ -311,6 +312,29 @@ describe('GET /api/stocks/list', () => {
     expect((await callRoute(listHandler, 'POST')).statusCode).toBe(405)
     for (let i = 0; i < RATE_LIMITS['stock-list']; i++) expect((await getList()).statusCode).toBe(200)
     expect((await getList()).statusCode).toBe(429)
+  })
+})
+
+describe('FEATURE_STOCKS', () => {
+  afterEach(() => { vi.unstubAllEnvs() })
+
+  it('is on unless set to off, false or 0', () => {
+    for (const value of [undefined, '', 'on', '1', 'true']) {
+      vi.stubEnv('FEATURE_STOCKS', value)
+      expect(getFeatures(), String(value)).toEqual({ stocks: true })
+    }
+    for (const value of ['off', 'OFF', ' false ', '0']) {
+      vi.stubEnv('FEATURE_STOCKS', value)
+      expect(getFeatures(), value).toEqual({ stocks: false })
+    }
+  })
+
+  it('off: every stock route answers 404 and calls no outside source', async () => {
+    vi.stubEnv('FEATURE_STOCKS', 'off')
+    for (const answer of [await call([WALLET]), await getList(), await getPrices([AAPLX])]) {
+      expect(answer.statusCode).toBe(404)
+    }
+    expect(fetchMock).not.toHaveBeenCalled()
   })
 })
 

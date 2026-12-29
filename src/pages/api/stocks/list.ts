@@ -1,4 +1,5 @@
 import type { NextApiRequest, NextApiResponse } from 'next'
+import { featureOff } from '@/lib/server/features'
 import { rateLimited } from '@/lib/server/rateLimit'
 import { getStockList } from '@/lib/server/stockList'
 import type { StockListResponse, XStockVersion } from '@/lib/stocks'
@@ -14,6 +15,7 @@ export async function readStockListing(): Promise<StockListResponse> {
 
 /** GET → every tokenized stock the issuer lists, without prices (ADR 0018). */
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
+  if (featureOff(res, 'stocks')) return
   if (req.method !== 'GET') {
     res.setHeader('Allow', 'GET')
     return res.status(405).json({ error: 'Method not allowed' })

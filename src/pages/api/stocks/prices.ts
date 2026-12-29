@@ -1,4 +1,5 @@
 import type { NextApiRequest, NextApiResponse } from 'next'
+import { featureOff } from '@/lib/server/features'
 import { rateLimited } from '@/lib/server/rateLimit'
 import { getStockList } from '@/lib/server/stockList'
 import { getStockPrices } from '@/lib/server/stockPrices'
@@ -22,6 +23,7 @@ export async function readStockPrices(mints: SolanaAddress[], list: Stock[]): Pr
 
 /** POST { mints: SolanaAddress[] } (at most 10) → the USD price per share and 24h change of these stocks (ADR 0018). */
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
+  if (featureOff(res, 'stocks')) return
   if (req.method !== 'POST') {
     res.setHeader('Allow', 'POST')
     return res.status(405).json({ error: 'Method not allowed' })

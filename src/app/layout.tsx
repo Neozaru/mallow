@@ -2,8 +2,10 @@ import type { Metadata } from "next";
 import localFont from "next/font/local";
 import "./globals.css";
 import '@rainbow-me/rainbowkit/styles.css';
+import { connection } from 'next/server';
 import { PublicEnvScript } from 'next-runtime-env';
 import ProvidersBundleWrapper from '@/components/ProvidersBundleWrapper';
+import { getFeatures } from '@/lib/server/features';
 
 const geistSans = localFont({
   src: "./fonts/GeistVF.woff",
@@ -21,11 +23,13 @@ export const metadata: Metadata = {
   description: "Do smore with your stables",
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  // Rendered at each request, never once at build time: the feature flags are those of the running server.
+  await connection()
   return (
     <html lang="en">
       <head>
@@ -38,7 +42,7 @@ export default function RootLayout({
       >
         {/* Here only, never in a page: the providers must not mount again when the page changes. Mounted again,
             wagmi reconnects the wallet, and "Disconnect" can then do nothing until a reload. */}
-        <ProvidersBundleWrapper>{children}</ProvidersBundleWrapper>
+        <ProvidersBundleWrapper features={getFeatures()}>{children}</ProvidersBundleWrapper>
       </body>
     </html>
   );

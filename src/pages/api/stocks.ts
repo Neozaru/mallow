@@ -2,6 +2,7 @@ import type { NextApiRequest, NextApiResponse } from 'next'
 import { formatUnits } from 'viem'
 import mallowConfig from '@/mallow.config'
 import { readEvmStockHoldings } from '@/lib/server/evmStockBalances'
+import { featureOff } from '@/lib/server/features'
 import { isForceRequest, rateLimited } from '@/lib/server/rateLimit'
 import { getSolanaWalletBalances } from '@/lib/server/solanaBalancesCache'
 import { getStockList } from '@/lib/server/stockList'
@@ -103,6 +104,7 @@ export async function readStocks(accounts: WalletAddress[], force: boolean): Pro
  * per token, with prices in USD (ADR 0017, 0019). Fixed reads of fixed sources: not a proxy.
  */
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
+  if (featureOff(res, 'stocks')) return
   if (req.method !== 'POST') {
     res.setHeader('Allow', 'POST')
     return res.status(405).json({ error: 'Method not allowed' })
