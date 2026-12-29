@@ -35,11 +35,12 @@ const columns = (currency: DisplayCurrency) => [
     id: 'price',
     header: () => <span>Price</span>,
     cell: info => {
-      const { price, priceSource, change24h, amount } = info.row.original
+      const { price, priceSource, amount } = info.row.original
       return <div className='flex flex-col'>
-        <span>{price === null ? 'no price' : currency.format(price, { isPrice: true })}</span>
-        {priceSource === 'issuer' && <span className='text-[13px] text-grayTxt'>issuer price</span>}
-        <span className={`text-[13px] ${color(change24h)}`}>{formatPercent(change24h)}</span>
+        <span>
+          {price === null ? 'no price' : currency.format(price, { isPrice: true })}
+          {priceSource === 'issuer' && <abbr title='issuer price' className='text-grayTxt no-underline'>*</abbr>}
+        </span>
         <span className='text-[13px] text-[#b4b0c4]'>{formatAmount(amount)}</span>
       </div>
     },
@@ -49,11 +50,10 @@ const columns = (currency: DisplayCurrency) => [
     id: 'total',
     header: () => <span>Total</span>,
     cell: info => {
-      const { value } = info.row.original
-      const { change } = stockTotals([info.row.original])
+      const { value, change24h } = info.row.original
       return <div className='flex flex-col text-right'>
         <span>{value === null ? '—' : currency.format(value)}</span>
-        <span className={`text-[13px] ${color(change)}`}>{formatChange(change, currency)}</span>
+        <span className={`text-[13px] ${color(change24h)}`}>{formatPercent(change24h)}</span>
       </div>
     },
     enableGrouping: false,
@@ -63,7 +63,7 @@ const columns = (currency: DisplayCurrency) => [
 type StockBalancesProps = {
   stocks: Stocks;
   currency: DisplayCurrency;
-  title: React.ReactNode;
+  title?: React.ReactNode;
   actions: React.ReactNode;
 }
 
@@ -85,7 +85,7 @@ const StockBalances = ({ stocks: { status, rows, failedSources }, currency, titl
 
   return <>
     <ComponentHeader data-testid='stocks-header'>
-      <h1 className='flex flex-wrap items-center gap-2 text-sm text-grayTxt'>{title}</h1>
+      {title && <h1 className='flex flex-wrap items-center gap-2 text-sm text-grayTxt'>{title}</h1>}
       {/* No total when nothing could be priced: never a $0 that only means "not read". */}
       <Total data-testid={isLoading ? undefined : 'stocks-total'} $isPartial={isPartial} onClick={currency.toggle}>
         {isLoading ? '…' : total === null ? '—' : currency.format(total)}
@@ -105,6 +105,7 @@ const StockBalances = ({ stocks: { status, rows, failedSources }, currency, titl
     <div className='pt-3'>{actions}</div>
     {isLoading ? <LoadingSpinner /> : rows.length > 0 && <>
       <MallowTable table={table} rowTestId='stock-row' />
+      {rows.some(row => row.priceSource === 'issuer') && <p className='px-3 pt-3 text-center text-sm text-grayTxt'>* issuer price</p>}
       <p className='p-3 text-center text-sm text-grayTxt'>
         On-chain prices. They can differ from the stock market, mostly when it is closed.
       </p>

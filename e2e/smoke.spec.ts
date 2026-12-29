@@ -27,8 +27,8 @@ test.afterEach(async ({}, testInfo) => {
 
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
 const header = (page: Page) => page.getByTestId('header')
-// The label inside the header.
-const portfolioTitle = (page: Page) => header(page).getByRole('heading', { name: 'My portfolio' })
+// The saved portfolio has no title: only its view has the Sources button.
+const portfolioView = (page: Page) => page.getByRole('button', { name: /^Sources \(\d+\)$/ })
 const dialog = (page: Page) => page.getByRole('dialog')
 // Exact: Next's hidden route announcer can repeat the title, badge included.
 const notSaved = (page: Page) => header(page).getByText('not saved', { exact: true })
@@ -182,8 +182,8 @@ test('First visit: check an address, save it, reload', async ({ page }) => {
   await button(page, 'Save to my portfolio').click()
   await expect(page).toHaveURL(/\/dashboard$/)
   await page.reload()
-  await expect(portfolioTitle(page)).toBeVisible()
   await expect(button(page, 'Sources (1)')).toBeVisible()
+  await expect(page.getByText('My portfolio'), 'the saved portfolio has no title').toHaveCount(0)
   await waitUntilLoaded(page, TIMEOUT)
   await expectPositionsOf(page, testAddresses[0])
   await expectNoBrokenText(page)
@@ -193,7 +193,7 @@ test('First visit: check an address, save it, reload', async ({ page }) => {
 test('Checking an address does not change the saved portfolio', async ({ page }) => {
   await watchAddresses(page, [testAddresses[0]])
   await page.goto('/dashboard')
-  await expect(portfolioTitle(page)).toBeVisible()
+  await expect(portfolioView(page)).toBeVisible()
   const saved = await readSettings(page)
 
   await page.getByLabel('Check another address without saving it').fill(testAddresses[1])
@@ -202,7 +202,7 @@ test('Checking an address does not change the saved portfolio', async ({ page })
   await expect(notSaved(page)).toBeVisible()
   await expect(button(page, 'Save to my portfolio')).toBeVisible()
   await watchAnother(page, 'Check another address without saving it')
-  await expect(portfolioTitle(page)).toBeVisible()
+  await expect(portfolioView(page)).toBeVisible()
   expect(await readSettings(page)).toEqual(saved)
 
   // Opened by its link, the portfolio's positions aren't read yet: they must not push the field off the screen.
@@ -265,7 +265,6 @@ test('A connected wallet is shown, and saved only on demand', async ({ page, isM
   await button(page, 'Connect wallet').click()
   await pickTestWallet(page)
   await button(page, 'Save to my portfolio').click()
-  await expect(portfolioTitle(page)).toBeVisible()
   await expect(button(page, 'Sources (1)')).toBeVisible()
 })
 
@@ -430,7 +429,7 @@ test('An export of the old Settings page imports unchanged, and exports the same
   expect(await readSettings(page)).toBeNull()
 
   await input.setInputFiles({ name: 'export.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(oldExport, null, 2)) })
-  await expect(portfolioTitle(page)).toBeVisible()
+  await expect(portfolioView(page)).toBeVisible()
   await expect(dialog(page).getByTestId('source')).toHaveCount(2)
   expect(await readSettings(page)).toEqual(oldExport)
 
@@ -444,7 +443,7 @@ for (const path of ['/pro', '/settings']) {
     await page.addInitScript(data => localStorage.setItem('settings', data), JSON.stringify(oldExport))
     await page.goto(path)
     await expect(page).toHaveURL(/\/dashboard$/)
-    await expect(portfolioTitle(page)).toBeVisible()
+    await expect(portfolioView(page)).toBeVisible()
     await expect(button(page, 'Sources (2)')).toBeVisible()
     await waitUntilLoaded(page, TIMEOUT)
     await expect(page.getByTestId('table-row').filter({ hasText: 'RealT' })).toHaveCount(1)
@@ -603,10 +602,11 @@ test('Stocks tab: each stock, its own total, and the currency of both tabs', asy
     const [name, price, total] = await rows.nth(i).evaluate(row => [...row.children].map(cell => (cell as HTMLElement).innerText.split('\n')))
     expect(name).toEqual([stock.name, stock.symbol])
     expect(parseNumber(price[0])).toBeCloseTo(stock.price!, 1)
-    expect(price[1]).toBe(`${signOf(stock.change)}${Math.abs(stock.change24h! * 100).toFixed(2)}%`)
-    expect(parseNumber(price[2])).toBeCloseTo(stock.amount, 1)
-    expect(total).toEqual([usd(stock.value), `${signOf(stock.change)}${usd(stock.change)}`])
+    expect(price).toHaveLength(2)
+    expect(parseNumber(price[1])).toBeCloseTo(stock.amount, 1)
+    expect(total).toEqual([usd(stock.value), `${signOf(stock.change)}${Math.abs(stock.change24h! * 100).toFixed(2)}%`])
   }
+  await expect(page.getByText('* issuer price')).toHaveCount(0)
   const sum = sumOf(recordedStocks.map(s => s.value))
   const change = sumOf(recordedStocks.map(s => s.change))
   await expect(page.getByTestId('stocks-total')).toHaveText(usd(sum))
@@ -651,13 +651,14 @@ test('A failed stock read or price is shown, never taken for no stock or $0', as
   await expect(page.getByTestId('failed-stocks')).toContainText('tokenized stocks')
   await expect(page.getByTestId('stocks-total')).toHaveText('—')
 
-  // As the route answers when one stock has no price.
+  // As the route answers when one stock has no price, and another only the issuer's (which has no 24h change).
   const [priced, unpriced] = recordedStocks
   await page.route('**/api/stocks', route => route.fulfill({
     json: {
       ...recorded.stocks.answer,
       stocks: recorded.stocks.answer.stocks.map(stock => stock.symbol === unpriced.symbol
-        ? { ...stock, price: null, priceSource: null, change24h: null, value: null } : stock),
+        ? { ...stock, price: null, priceSource: null, change24h: null, value: null }
+        : { ...stock, priceSource: 'issuer', change24h: null }),
       failures: { list: false, wallets: [], prices: [unpriced.symbol] },
     },
   }))
@@ -665,8 +666,15 @@ test('A failed stock read or price is shown, never taken for no stock or $0', as
   await tab(page, 'Stocks').click()
   await expect(page.getByTestId('failed-stocks')).toContainText(`price of ${unpriced.symbol}`)
   await expect(page.getByTestId('stock-row').filter({ hasText: unpriced.symbol })).toContainText('no price')
+  // The issuer's price is marked on its own line, and a missing change shows as such.
+  const [, price, total] = await page.getByTestId('stock-row').filter({ hasText: priced.symbol })
+    .evaluate(row => [...row.children].map(cell => (cell as HTMLElement).innerText.split('\n')))
+  expect(price).toHaveLength(2)
+  expect(price[0]).toMatch(/^\$[\d,.]+\*$/)
+  expect(total).toEqual([usd(priced.value), '—'])
+  await expect(page.getByText('* issuer price')).toBeVisible()
   await expect(page.getByTestId('stocks-total')).toHaveText(usd(priced.value))
-  await expect(page.getByTestId('stocks-header')).toContainText('24h: 1 stock not counted')
+  await expect(page.getByTestId('stocks-header')).toContainText('24h: 2 stocks not counted')
   await expectNoBrokenText(page)
   await expectNoHorizontalScroll(page)
 })

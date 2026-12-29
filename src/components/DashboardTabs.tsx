@@ -17,8 +17,8 @@ const tabStyle = tv({
 type DashboardTabsProps = {
   accountAddresses: WalletAddress[];
   currency: DisplayCurrency;
-  /** Header label and buttons of the Stocks tab: those of the Stable one. */
-  title: React.ReactNode;
+  /** Header label (if any) and buttons of the Stocks tab: those of the Stable one. */
+  title?: React.ReactNode;
   actions: React.ReactNode;
   /** The Stable tab. */
   children: React.ReactNode;
