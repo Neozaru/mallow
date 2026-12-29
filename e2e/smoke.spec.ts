@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { expect, test, type Page } from '@playwright/test'
+import { stockKey } from '@/lib/stocks'
 import { featuresOffURL } from './playwright.config'
 import {
   collectErrors, expectNoBrokenText, expectNoHorizontalScroll, installWallet, parseNumber, readRows, readSettings, waitUntilLoaded,
@@ -800,29 +801,29 @@ test('Explore and the Dashboard say which data is old', async ({ page }) => {
 
 const { stocks: catalog, prices: catalogPrices } = recorded.stockCatalog
 
-/** What a row of Explore's Stocks tab reads: name and symbol, price, 24h change. */
-function expectedStockCells({ name, symbol, address }: typeof catalog[number]) {
-  const { price, priceSource, change24h } = catalogPrices[address]
+/** What a row of Explore's Stocks tab reads: name, symbol and origin, price, 24h change. */
+function expectedStockCells(stock: typeof catalog[number]) {
+  const { price, priceSource, change24h } = catalogPrices[stockKey(stock)]
   const usdPrice = price!.toLocaleString('en-US', { style: 'currency', currency: 'USD' })
   const change = change24h === null ? '—' : `${change24h ? signOf(change24h) : ''}${Math.abs(change24h * 100).toFixed(2)}%`
-  return [[name, symbol], [`${usdPrice}${priceSource === 'issuer' ? '*' : ''}`], [change]]
+  return [[stock.name, stock.symbol, originOf[stock.issuer]], [`${usdPrice}${priceSource === 'issuer' ? '*' : ''}`], [change]]
 }
 
 const readStockCells = (page: Page) => page.getByTestId('stock-row')
   .evaluateAll(rows => rows.map(row => [...row.children].map(cell => (cell as HTMLElement).innerText.split('\n'))))
 
-/** The mints of each price request of the page, filled while it runs. */
+/** The tokens of each price request of the page, as `chainId:address`, filled while it runs. */
 function collectPriceRequests(page: Page) {
   const asked: string[][] = []
   page.on('request', request => {
-    if (new URL(request.url()).pathname === '/api/stocks/prices') asked.push(request.postDataJSON().mints)
+    if (new URL(request.url()).pathname === '/api/stocks/prices') asked.push(request.postDataJSON().tokens.map(stockKey))
   })
   return asked
 }
 
 test('Explore Stocks tab: search and "Show more", pricing only the rows shown', async ({ page }) => {
   const asked = collectPriceRequests(page)
-  const mints = catalog.map(stock => stock.address)
+  const keys = catalog.map(stockKey)
   const rows = page.getByTestId('stock-row')
   const search = page.getByRole('textbox')
   const expectRows = (stocks: typeof catalog) => expect(async () => {
@@ -836,7 +837,10 @@ test('Explore Stocks tab: search and "Show more", pricing only the rows shown', 
   await expectRows(catalog.slice(0, 10))
   await expect(page.getByTestId('table-row').first()).toBeHidden()
   // The whole price traffic of a visit: one request for the first page (one Jupiter call, see the unit test).
-  expect(asked).toEqual([mints.slice(0, 10)])
+  expect(asked).toEqual([keys.slice(0, 10)])
+  // Each Coinbase stock comes right after the xStock of the same share, under the same name (ADR 0019).
+  expect(catalog[1].issuer).toBe('coinbase')
+  expect([catalog[1].name, catalog[0].issuer]).toEqual([catalog[0].name, 'xstocks'])
   await expectNoBrokenText(page)
   await expectNoHorizontalScroll(page)
 
@@ -844,7 +848,7 @@ test('Explore Stocks tab: search and "Show more", pricing only the rows shown', 
   const last = catalog[catalog.length - 1]
   await search.fill(last.symbol.toLowerCase())
   await expectRows([last])
-  expect(asked.slice(1)).toEqual([[last.address]])
+  expect(asked.slice(1)).toEqual([[stockKey(last)]])
   await expect(button(page, 'Show more')).toHaveCount(0)
   await search.fill('no such stock')
   await expect(page.getByText('No stock matches.')).toBeVisible()
@@ -857,7 +861,7 @@ test('Explore Stocks tab: search and "Show more", pricing only the rows shown', 
   await button(page, 'Show more').click()
   await expectRows(catalog)
   await expect(button(page, 'Show more')).toHaveCount(0)
-  expect(asked.slice(2), 'one request for each page added').toEqual([mints.slice(10, 20), mints.slice(20, 30)])
+  expect(asked.slice(2), 'one request for each page added').toEqual([keys.slice(10, 20), keys.slice(20, 30)])
   await expect(page.getByText('* issuer price')).toBeVisible()
   await expect(page.getByText('Prices can differ from the stock market')).toBeVisible()
   await expect(page.getByTestId('failed-stocks')).toHaveCount(0)
@@ -872,9 +876,22 @@ test('Explore warns when the stock list cannot be read, instead of showing no st
   await page.route('**/api/stocks/list', route => route.fulfill({ status: 502, json: { error: 'down' } }))
   await page.goto('/explore')
   await tab(page, 'Stocks').click()
-  await expect(page.getByTestId('failed-stocks')).toHaveText('⚠️ Could not load: xStocks list.', { timeout: TIMEOUT }) // after the retries
+  await expect(page.getByTestId('failed-stocks'))
+    .toHaveText('⚠️ Could not load: xStocks list, Coinbase stocks list.', { timeout: TIMEOUT }) // after the retries
   await expect(page.getByTestId('stock-row')).toHaveCount(0)
   await expect(page.getByText('No stock matches.')).toHaveCount(0)
+  await expectNoHorizontalScroll(page)
+})
+
+test('Explore shows one issuer\'s stocks when the other\'s list cannot be read, and names it', async ({ page }) => {
+  const xstocks = catalog.filter(stock => stock.issuer === 'xstocks')
+  await page.route('**/api/stocks/list', route => route.fulfill({ json: { stocks: xstocks, failed: ['coinbase'] } }))
+  await page.goto('/explore')
+  await tab(page, 'Stocks').click()
+  await expect(async () => {
+    expect(await readStockCells(page)).toEqual(xstocks.slice(0, 10).map(expectedStockCells))
+  }).toPass({ timeout: TIMEOUT })
+  await expect(page.getByTestId('failed-stocks')).toHaveText('⚠️ Could not load: Coinbase stocks list.')
   await expectNoHorizontalScroll(page)
 })
 
@@ -885,11 +902,11 @@ test('Explore shows a missing price as such, and warns when its read failed', as
     json: {
       prices: {
         ...catalogPrices,
-        [none.address]: noPrice,
-        [failed.address]: noPrice,
-        [noChange.address]: { ...catalogPrices[noChange.address], change24h: null },
+        [stockKey(none)]: noPrice,
+        [stockKey(failed)]: noPrice,
+        [stockKey(noChange)]: { ...catalogPrices[stockKey(noChange)], change24h: null },
       },
-      failed: [failed.symbol],
+      failed: [stockKey(failed)],
     },
   }))
   await page.goto('/explore')
@@ -963,7 +980,7 @@ test.describe('With FEATURE_STOCKS=off', () => {
   test('the stock routes answer 404', async ({ request }) => {
     expect((await request.post('/api/stocks', { data: { accounts: stockAddresses } })).status()).toBe(404)
     expect((await request.get('/api/stocks/list')).status()).toBe(404)
-    expect((await request.post('/api/stocks/prices', { data: { mints: [] } })).status()).toBe(404)
+    expect((await request.post('/api/stocks/prices', { data: { tokens: [] } })).status()).toBe(404)
   })
 })
 
@@ -975,6 +992,6 @@ test('API routes answer', async ({ request }) => {
   expect((await request.post('/api/solana/balances', { data: { accounts: [testAddresses[0]], tokens: [] } })).status()).toBe(400)
   expect((await request.post('/api/positions/kamino-lend', { data: { accounts: [testAddresses[0]] } })).status()).toBe(400)
   expect((await request.post('/api/positions/aave-app', { data: { accounts: [solanaWallet.address] } })).status()).toBe(400)
-  expect((await request.post('/api/stocks/prices', { data: { mints: ['nope'] } })).status()).toBe(400)
+  expect((await request.post('/api/stocks/prices', { data: { tokens: ['nope'] } })).status()).toBe(400)
   expect((await request.post('/api/stocks/list')).status()).toBe(405)
 })
