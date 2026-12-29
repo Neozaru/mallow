@@ -14,5 +14,21 @@
     "holds": [
       { "symbol": "NFLXx", "mint": "XsEH7wWfJJu2ZT3UCFeVfALnVA6CP5ur7Ee11KmzVpL" }
     ]
+  },
+  {
+    "address": "0xF5FCB9CDAFcE67d50AfEf298F88E709d2B946BA6",
+    "label": "Aerodrome AAPLc/USDC pool",
+    "source": "https://api.dexscreener.com/tokens/v1/base/0xb200000000000000000000C2e324d24d7eEcd1fb",
+    "holds": [
+      { "symbol": "AAPLc", "token": "0xb200000000000000000000C2e324d24d7eEcd1fb" }
+    ]
+  },
+  {
+    "address": "0x2836e062a3fe75943a7F4A552E2365b98E414E75",
+    "label": "Aerodrome SNDKc pool",
+    "source": "https://api.dexscreener.com/tokens/v1/base/0xb200000000000000000000397293Cb8cda9a10c5",
+    "holds": [
+      { "symbol": "SNDKc", "token": "0xb200000000000000000000397293Cb8cda9a10c5" }
+    ]
   }
 ]
