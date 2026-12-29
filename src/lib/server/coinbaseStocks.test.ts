@@ -16,12 +16,18 @@ const chain = vi.hoisted(() => ({
   multipliers: {} as Record<string, bigint>,
   failing: [] as string[], // `<function>:<token>`, or an account
   calls: [] as string[],
+  maxBalanceBatch: Infinity, // bytes: a provider refusing larger eth_calls
 }))
+
+type FakeMulticall = { batchSize: number; contracts: { address: string; functionName: string; args?: string[] }[] }
 
 vi.mock('@/adapters/context/server', () => ({
   getServerClient: () => ({
-    multicall: async ({ contracts }: { contracts: { address: string; functionName: string; args?: string[] }[] }) => {
+    multicall: async ({ batchSize, contracts }: FakeMulticall) => {
       chain.calls.push(contracts[0].functionName)
+      if (contracts[0].functionName === 'balanceOf' && batchSize > chain.maxBalanceBatch) {
+        return contracts.map(() => ({ status: 'failure' }))
+      }
       return contracts.map(({ address, functionName, args }) => {
         const token = address.toLowerCase()
         const account = args?.[0].toLowerCase()
@@ -120,6 +126,7 @@ beforeEach(() => {
   chain.multipliers = { [AAPLC.toLowerCase()]: BigInt('1000500389301980219'), [SNDKC.toLowerCase()]: BigInt('8000000000000000000') }
   chain.failing = []
   chain.calls = []
+  chain.maxBalanceBatch = Infinity
   clearStockListCache()
   clearStockPriceCache()
   clearBalancesCache()
@@ -228,6 +235,15 @@ describe('POST /api/stocks with EVM wallets', () => {
     answer = await call([AAPL_POOL, SNDK_POOL])
     expect(answer.body.failures.wallets).toEqual([SNDK_POOL])
     expect(answer.body.stocks.map(s => s.symbol)).toEqual(['AAPLc'])
+  })
+
+  it('reads the balances again in small calls when the provider refuses the large ones', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    chain.maxBalanceBatch = 512
+    const answer = await call([SNDK_POOL])
+    expect(answer.body.failures.wallets).toEqual([])
+    expect(row(answer, 'SNDKc').amount).toBe(9007.27228208)
+    expect(chain.calls).toEqual(['balanceOf', 'balanceOf', 'uiMultiplier'])
   })
 
   it('asks no multiplier for a wallet that holds nothing, and caches the balances', async () => {

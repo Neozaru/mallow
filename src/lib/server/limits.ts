@@ -22,7 +22,10 @@ export const STOCK_LIST_CACHE_TTL_MS = 6 * 3_600_000
 export const STOCK_PRICE_CACHE_TTL_MS = 60_000
 /** Max cached stock prices (about 1,500 xStocks and 569 Coinbase stocks on 2026-12-29). */
 export const STOCK_PRICE_CACHE_MAX_ENTRIES = 3_000
-/** Multicall bytes per eth_call to read a wallet's Base stocks (ADR 0019): 569 tokens in 3 calls, not 41. */
+/**
+ * Multicall bytes per eth_call to read a wallet's Base stocks (ADR 0019): 569 tokens in 3 calls, not 41. Not tested with
+ * Alchemy: what fails at this size is read again in default ones (balancesCache).
+ */
 export const STOCK_BALANCES_BATCH_BYTES = 8_192
 /** A stock list page or a price source: give up after this time. */
 export const STOCK_SOURCE_TIMEOUT_MS = 10_000

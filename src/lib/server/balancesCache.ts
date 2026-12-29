@@ -28,16 +28,24 @@ const cache = new LRUCache<string, ChainBalances, Params>({
   fetchMethod: async (_key, _stale, { options, context }) => {
     const { chainId, accounts, tokens, batchSize } = context
     const pairs = accounts.flatMap(account => tokens.map(token => ({ account, token })))
-    const results = await getServerClient(chainId).multicall({
+    const read = (list: typeof pairs, bytes: number) => getServerClient(chainId).multicall({
       allowFailure: true,
-      batchSize,
-      contracts: pairs.map(({ account, token }) => ({
+      batchSize: bytes,
+      contracts: list.map(({ account, token }) => ({
         address: token,
         abi: erc20Abi,
         functionName: 'balanceOf' as const,
         args: [account] as const,
       })),
     })
+    const results = await read(pairs, batchSize)
+    // A provider that refuses a larger eth_call fails every read in it: read those again in default ones.
+    const refused = results.flatMap((result, i) => result.status === 'success' ? [] : [i])
+    if (batchSize > DEFAULT_BATCH_BYTES && refused.length) {
+      console.warn(`balances: chain ${chainId}: ${refused.length} reads failed in ${batchSize}-byte calls, reading again`)
+      const again = await read(refused.map(i => pairs[i]), DEFAULT_BATCH_BYTES)
+      refused.forEach((at, i) => { results[at] = again[i] })
+    }
     const balances = new Map<string, ChainBalance>()
     let failed = false
     results.forEach((result, i) => {
