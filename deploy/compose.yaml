@@ -19,6 +19,8 @@ services:
     image: ghcr.io/neozaru/mallow:staging
     container_name: mallow-staging
     env_file: ./staging.env
+    volumes:
+      - ./data/staging:/data   # the accounts database (ADR 0021); never shared with prod
     ports:
       - "127.0.0.1:3001:3000"   # only the host reverse proxy reaches it
 
@@ -28,6 +30,8 @@ services:
     container_name: mallow-prod
     profiles: [prod]
     env_file: ./prod.env
+    volumes:
+      - ./data/prod:/data
     ports:
       - "127.0.0.1:3000:3000"
 

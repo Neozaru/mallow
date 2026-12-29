@@ -1,0 +1,10 @@
+[Unit]
+Description=mallow: encrypted backup of the accounts database, off the server
+After=docker.service network-online.target
+Requires=docker.service
+
+[Service]
+Type=oneshot
+Environment=HOME=/root
+ExecStart=/usr/local/sbin/mallow-accounts-backup
+TimeoutStartSec=15min

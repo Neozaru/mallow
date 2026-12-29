@@ -127,6 +127,91 @@ Test of the script, offline (fake GitHub and Docker), and of the vhosts with a l
 
 Why and security: `docs/decisions/0011-pr-previews.md`.
 
+## 4. Accounts (off until all of this is done)
+
+Sign-in by email code (ADR 0021). Without the settings of step C, nothing shows and no database is created. Do staging
+first, then prod. PR previews never have accounts: never add these settings to them.
+
+**A. Email (Scaleway), once**
+
+1. Create a [Scaleway](https://console.scaleway.com/) account, then *Transactional Email* (region Paris) ▸ add the
+   domain `mail.mallow.money`.
+2. In the DNS of `mallow.money`, add what its *DNS records* tab shows: SPF, DKIM, MX and DMARC (start with `p=none`).
+   [Guide](https://www.scaleway.com/en/docs/transactional-email/how-to/authenticate-domain/). Wait until it says
+   verified (up to 48 h).
+3. Create an API key that can only send these emails (IAM application + policy on the project,
+   [guide](https://www.scaleway.com/en/docs/transactional-email/how-to/generate-api-keys-for-tem-with-iam/)). Note its
+   **secret key** and the **project id**.
+
+**B. Contact address, once.** Create `privacy@mallow.money`, forwarded to you (your registrar's email forwarding is
+enough). It is shown on `/privacy`.
+
+**C. Server, per environment** (`staging`, later `prod`)
+
+```bash
+cd /opt/mallow
+sudo cp compose.yaml compose.yaml.bak
+sudo curl -fsSLO https://raw.githubusercontent.com/Neozaru/mallow/main/deploy/compose.yaml   # adds the data volumes
+
+# Two new secrets per environment. Keep a copy of both in your password manager.
+openssl rand -base64 32   # BETTER_AUTH_SECRET
+openssl rand -base64 32   # ACCOUNTS_KEY: without it, the saved settings can't be read
+
+sudo nano staging.env
+```
+
+```ini
+BETTER_AUTH_URL=https://staging.mallow.money
+BETTER_AUTH_SECRET=...
+ACCOUNTS_DB=/data/accounts.sqlite
+ACCOUNTS_KEY=...
+ACCOUNTS_MAIL_FROM=signin@mail.mallow.money
+SCALEWAY_SECRET_KEY=...
+SCALEWAY_PROJECT_ID=...
+PRIVACY_CONTACT_NAME=mallow
+PRIVACY_CONTACT_EMAIL=privacy@mallow.money
+```
+
+```bash
+sudo docker compose up -d                                  # prod: sudo docker compose --profile prod up -d
+sudo docker logs mallow-staging 2>&1 | grep -i accounts    # "Accounts are off: ..." names what is missing
+```
+
+Then on the site: Dashboard ▸ *Sign in*, with a Gmail and an Outlook address (check the spam folders), save, sign in
+from a second browser, export, delete. For prod, run *Promote staging to prod* first, then the same in `prod.env` with
+`BETTER_AUTH_URL=https://mallow.money` and **other** secrets.
+
+**D. Backups** (before the first real user of prod)
+
+```bash
+# On your computer, not the server: the private key never goes there. Keep key.txt safe.
+age-keygen -o key.txt     # prints the public key: age1...
+
+# On the server
+sudo apt-get install -y age rclone
+sudo rclone config        # a remote at ANOTHER provider than the server's, e.g. named "off"
+printf 'AGE_RECIPIENT=age1...\nBACKUP_REMOTE=off:mallow-backups\n' | sudo tee /opt/mallow/backup.env
+curl -fsSL https://github.com/Neozaru/mallow/archive/main.tar.gz | tar xz -C /tmp
+sudo install -m 755 /tmp/mallow-main/deploy/accounts/backup.sh /usr/local/sbin/mallow-accounts-backup
+sudo install -m 644 /tmp/mallow-main/deploy/accounts/mallow-accounts-backup.{service,timer} /etc/systemd/system/
+sudo systemctl daemon-reload && sudo systemctl enable --now mallow-accounts-backup.timer
+sudo systemctl start mallow-accounts-backup && sudo journalctl -u mallow-accounts-backup -n 20
+```
+
+`ENVIRONMENTS=staging` in `backup.env` (or `"staging prod"`) chooses what is backed up; default: `prod`.
+
+**Restore** (try it once on staging): download a file (`rclone copyto off:mallow-backups/staging/accounts-<day>.sqlite.age a.age`),
+decrypt it where the private key is (`age -d -i key.txt -o accounts.sqlite a.age`), then:
+
+```bash
+cd /opt/mallow && sudo docker compose stop staging
+sudo cp accounts.sqlite data/staging/accounts.sqlite && sudo rm -f data/staging/accounts.sqlite-journal
+# Keep data/staging/deletions.log (lost: put back the copy from the backups). The app deletes those accounts again.
+sudo docker compose start staging
+```
+
+**Off again:** remove `ACCOUNTS_DB` from the env file and `docker compose up -d`. The data stays in `data/`.
+
 ## Kill switch
 
 `sudo docker stop mallow-watchtower` freezes both environments on their current image.
