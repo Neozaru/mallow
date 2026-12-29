@@ -171,20 +171,20 @@ The Raydium AAPLx/USDC pool (a public program account), read through
 ┌──────────────────────────────────┐
 │ [ Stable ]  [▓ Stocks ▓]         │
 │ ┌──────────────────────────────┐ │
-│ │ My portfolio                 │ │
 │ │ $123,751                     │ │
 │ │ −$474 (−0.38 %) 24h          │ │
 │ └──────────────────────────────┘ │
 │ [ + Add ]        [ Sources (2) ] │
 │ Stock        Price        Total  │
 │ Apple        $343.56   $114,725  │
-│ AAPLx        −0.31 %      −$353  │
-│              333.93              │
+│ AAPLx        333.93      −0.31 % │
 │ Netflix      $64.18      $9,026  │
-│ NFLXx        −1.33 %      −$122  │
-│              140.64              │
+│ NFLXx        140.64      −1.33 % │
 └──────────────────────────────────┘
 ```
+
+A row has two lines in each column: name and symbol, price and amount, total and 24h change (%). An issuer price is
+marked `*` next to the price, explained under the table (issue #108).
 
 The tab's 24h figure sums the rows that have a change; if some don't, it says "24h: 1 stock not counted". The currency
 switch converts amounts at today's rate; the % stays the USD one.

@@ -109,15 +109,14 @@ const PortfolioView = ({ settings, onAdd, onSources, checkAnother }: PortfolioVi
   const accountAddresses = useMemo(() => settings.onChainAccounts.map(account => account.address), [settings])
 
   const currency = useDisplayCurrency()
-  const title = 'My portfolio'
   const actions = <Actions>
     <ActionButton text='+ Add' callback={onAdd} />
     <ActionButton text={`Sources (${SettingsService.countSources(settings)})`} variant='secondary' callback={onSources} />
   </Actions>
 
   return <>
-    <DashboardTabs accountAddresses={accountAddresses} currency={currency} title={title} actions={actions}>
-      <AllBalances currency={currency} title={title} accountAddresses={accountAddresses} manualPositions={settings.manualPositions} enableExchanges={true} displayAccounts={!isMobile} onLoaded={setIsLoaded} actions={actions} />
+    <DashboardTabs accountAddresses={accountAddresses} currency={currency} actions={actions}>
+      <AllBalances currency={currency} accountAddresses={accountAddresses} manualPositions={settings.manualPositions} enableExchanges={true} displayAccounts={!isMobile} onLoaded={setIsLoaded} actions={actions} />
     </DashboardTabs>
     <CheckAnother {...checkAnother} isLoaded={isLoaded} />
   </>
