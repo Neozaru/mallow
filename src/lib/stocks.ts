@@ -19,7 +19,7 @@ export type StockVersion = XStockVersion | CoinbaseStockVersion
 export type Stock = { isin: string; ticker: string; name: string; versions: StockVersion[] }
 
 export type StockPrice = {
-  price: number | null; // USD per share
+  price: number | null; // USD per share; in a `Quote`, per share or per token (`Quote.per`)
   priceSource: 'jupiter' | 'issuer' | 'defillama' | 'dexscreener' | null;
   change24h: number | null; // of the price, decimal fraction (-0.01 = -1 %)
 }
