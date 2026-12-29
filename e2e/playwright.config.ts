@@ -45,7 +45,8 @@ export default defineConfig({
   webServer: process.env.E2E_BASE_URL ? undefined : {
     command: `yarn next start -p ${port}`,
     cwd: '..',
-    env: { TRUST_PROXY: '1' }, // see useOwnVisitorIp
+    // TRUST_PROXY: see useOwnVisitorIp. No STATS_FILE: E2E runs are never counted (ADR 0020).
+    env: { TRUST_PROXY: '1', STATS_FILE: '', PRIVACY_CONTACT: 'privacy@example.com' },
     url: `${baseURL}/dashboard`,
     reuseExistingServer: !process.env.CI,
     timeout: 60_000,

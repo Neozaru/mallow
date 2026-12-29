@@ -25,6 +25,9 @@ export const STOCK_PRICE_CACHE_MAX_ENTRIES = 2_000
 /** A stock list page, Jupiter or the issuer's quote: give up after this time. */
 export const STOCK_SOURCE_TIMEOUT_MS = 10_000
 
+/** Usage counters (ADR 0020): days older than this are dropped at the next write. */
+export const STATS_KEEP_MONTHS = 25
+
 /** Rate limit: window length. */
 export const RATE_LIMIT_WINDOW_SECONDS = 60
 
@@ -46,6 +49,7 @@ export const RATE_LIMITS = {
   'swap-quote': 60,
   'tx-receipt': 90, // polled every 2 s after a swap (30/min)
   exchanges: 60, // exchange proxies: a few calls per exchange per dashboard load
+  stats: 30, // events: a first visit sends about 8, then one per address checked
 } as const
 
 /**

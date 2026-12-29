@@ -1,8 +1,9 @@
 import { readFileSync } from 'node:fs'
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Page, type Request } from '@playwright/test'
+import { COUNTER_NAMES } from '@/lib/counters'
 import {
-  collectErrors, expectNoBrokenText, expectNoHorizontalScroll, installWallet, parseNumber, readRows, readSettings, waitUntilLoaded,
-  watchAddresses,
+  collectErrors, expectNoBrokenText, expectNoHorizontalScroll, installWallet, parseNumber, readRows, readSettings,
+  switchCountersOn, waitUntilLoaded, watchAddresses,
 } from './support/app'
 import { expectPosition, expectTotals, isShown } from './support/expected'
 import { recorded, useRecordedData } from './support/recorded'
@@ -856,6 +857,112 @@ test('Swap page opens', async ({ page }) => {
   await expectNoBrokenText(page)
 })
 
+/** Every request to the usage counters (ADR 0020), filled while the page runs. */
+function collectCounterRequests(page: Page) {
+  const requests: Request[] = []
+  page.on('request', request => {
+    if (new URL(request.url()).pathname === '/api/stats') requests.push(request)
+  })
+  return requests
+}
+
+const counted = (requests: Request[]) => requests.map(request => (request.postDataJSON() as { event: string }).event).sort()
+
+const privacyLink = (page: Page) => page.getByRole('link', { name: 'Privacy', exact: true })
+
+test('Usage counters off: nothing is sent or kept, and no menu has the privacy page', async ({ page }) => {
+  const requests = collectCounterRequests(page)
+  await watchAddresses(page, stockAddresses)
+  await page.goto('/dashboard')
+  await waitUntilLoaded(page, TIMEOUT)
+  await expect(privacyLink(page)).toHaveCount(0)
+  await page.goto('/explore')
+  await waitUntilLoaded(page, TIMEOUT)
+  await page.goto(`/dashboard/${testAddresses[0]}`)
+  await waitUntilLoaded(page, TIMEOUT)
+  expect(requests).toEqual([])
+  expect(await page.evaluate(() => Object.keys(localStorage).filter(key => key.startsWith('mallow-')))).toEqual([])
+
+  await page.goto('/privacy')
+  await expect(page.getByRole('status')).toHaveText('Counting is switched off on this site.')
+  await expect(page.getByRole('link', { name: 'privacy@example.com' })).toBeVisible()
+  await expectNoHorizontalScroll(page)
+})
+
+test('Usage counters send only names of the list: no address, balance, email or exchange name', async ({ page, context, baseURL }) => {
+  await switchCountersOn(page)
+  // A cookie of the site: the counters must not send it.
+  await context.addCookies([{ name: 'session', value: 'secret', url: baseURL }])
+  await mockBinance(page, '1234')
+  await watchAddresses(page, stockAddresses)
+  await page.addInitScript(() => {
+    const settings = JSON.parse(localStorage.getItem('settings')!)
+    Object.assign(settings.apiKeys, { binanceApiKey: 'someone@example.com', binanceApiSecret: 'secret' })
+    localStorage.setItem('settings', JSON.stringify(settings))
+  })
+  const requests = collectCounterRequests(page)
+
+  await page.goto('/dashboard')
+  await waitUntilLoaded(page, TIMEOUT)
+  await tab(page, 'Stocks').click()
+  await page.goto('/explore')
+  await waitUntilLoaded(page, TIMEOUT)
+  await tab(page, 'Stocks').click()
+  await page.goto(`/dashboard/${testAddresses[0]}`)
+  await waitUntilLoaded(page, TIMEOUT)
+
+  const wallets = stockAddresses.length
+  const range = wallets <= 3 ? String(wallets) : wallets <= 5 ? '4-5' : '6-10'
+  // Once each, however many pages were opened.
+  await expect.poll(() => counted(requests)).toEqual([
+    'address-check', 'day-dashboard-stable', 'day-dashboard-stocks', 'day-explore-stable', 'day-explore-stocks',
+    'day-new', `day-wallets-${range}`, 'month-visit', `month-wallets-${range}`,
+  ].sort())
+  for (const request of requests) {
+    const { event } = request.postDataJSON() as { event: string }
+    expect(COUNTER_NAMES).toContain(event)
+    expect(request.postData(), 'the name and nothing else').toBe(JSON.stringify({ event }))
+    expect(new URL(request.url()).search).toBe('')
+    const headers = await request.allHeaders()
+    expect(headers.referer, 'the page address would be in it').toBeUndefined()
+    expect(headers.cookie).toBeUndefined()
+    expect((await request.response())!.status()).toBe(204)
+  }
+})
+
+test('"Don\'t count me" stops the usage counters, after a reload too', async ({ page }) => {
+  await switchCountersOn(page)
+  const requests = collectCounterRequests(page)
+  await page.goto('/privacy')
+  await expect(page.getByRole('status')).toHaveText('This browser is counted.')
+  await expect(privacyLink(page)).toBeVisible()
+  await expectNoHorizontalScroll(page)
+  expect(requests, 'the privacy page is not counted').toEqual([])
+
+  await button(page, 'Don\'t count me').click()
+  await page.goto('/explore')
+  await waitUntilLoaded(page, TIMEOUT)
+  await privacyLink(page).click()
+  await expect(page.getByRole('status')).toHaveText('This browser is not counted.')
+  await page.reload()
+  await expect(button(page, 'Count me again')).toBeVisible()
+  expect(requests).toEqual([])
+
+  await button(page, 'Count me again').click()
+  await page.goto('/explore')
+  await expect.poll(() => counted(requests)).toContain('day-new')
+})
+
+test('The Dashboard loads when the usage counters cannot be reached', async ({ page }) => {
+  await switchCountersOn(page)
+  await page.route('**/api/stats', route => route.abort())
+  const requests = collectCounterRequests(page)
+  await page.goto(`/dashboard/${testAddresses[0]}`)
+  await waitUntilLoaded(page, TIMEOUT)
+  await expectPositionsOf(page, testAddresses[0])
+  expect(requests.length).toBeGreaterThan(0)
+})
+
 // The pages above never reach the server's own API routes: check that they start and refuse bad input.
 test('API routes answer', async ({ request }) => {
   expect((await request.get('/api/adapters/unknown')).status()).toBe(404)
@@ -866,4 +973,6 @@ test('API routes answer', async ({ request }) => {
   expect((await request.post('/api/positions/aave-app', { data: { accounts: [solanaWallet.address] } })).status()).toBe(400)
   expect((await request.post('/api/stocks/prices', { data: { mints: ['nope'] } })).status()).toBe(400)
   expect((await request.post('/api/stocks/list')).status()).toBe(405)
+  expect((await request.post('/api/stats', { data: { event: 'day-new' } })).status()).toBe(204)
+  expect((await request.post('/api/stats', { data: { event: 'day-new', address: testAddresses[0] } })).status()).toBe(400)
 })

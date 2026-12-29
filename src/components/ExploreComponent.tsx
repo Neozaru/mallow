@@ -5,7 +5,8 @@ import MallowTable from './MallowTable'
 import PlatformDisplay from './PlatformDisplay'
 import { pick } from 'lodash'
 import ApyCell from './ApyCell'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
+import { countTab } from '@/lib/countersClient'
 import LoadingSpinner from './LoadingSpinner'
 import { useOpportunities } from '@/hooks/useOpportunities'
 import RiskGauge from './RiskGauge';
@@ -106,6 +107,7 @@ const StableOpportunities = () => {
 /** The Stable and Stocks tabs (ADR 0018). The choice is neither saved nor in the URL: a reload opens Stable. */
 const ExploreComponent = () => {
   const [selected, setSelected] = useState<AssetTab>('stable')
+  useEffect(() => countTab('explore', selected), [selected])
 
   return <>
     <AssetTabs selected={selected} onSelect={setSelected} />

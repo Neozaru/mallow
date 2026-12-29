@@ -3,7 +3,9 @@ import localFont from "next/font/local";
 import "./globals.css";
 import '@rainbow-me/rainbowkit/styles.css';
 import { PublicEnvScript } from 'next-runtime-env';
+import { connection } from 'next/server';
 import ProvidersBundleWrapper from '@/components/ProvidersBundleWrapper';
+import { statsFile } from '@/lib/server/stats';
 
 const geistSans = localFont({
   src: "./fonts/GeistVF.woff",
@@ -21,13 +23,15 @@ export const metadata: Metadata = {
   description: "Do smore with your stables",
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  await connection(); // the settings are read at run time, never at build time
   return (
-    <html lang="en">
+    // data-counters tells the browser that the usage counters are on (ADR 0020). Off: it keeps and sends nothing.
+    <html lang="en" data-counters={statsFile() ? 'on' : undefined}>
       <head>
         <link rel="icon" href="/mallowLogoPurple.svg" type="image/x-icon"/>
         {/* By default, next inlines the .env at build time. This library allows runtime env. */}

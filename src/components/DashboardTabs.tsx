@@ -1,6 +1,7 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { DisplayCurrency } from '@/hooks/useDisplayCurrency'
 import useStocks from '@/hooks/useStocks'
+import { countTab } from '@/lib/countersClient'
 import AssetTabs, { type AssetTab } from './AssetTabs'
 import StockBalances from './StockBalances'
 
@@ -21,6 +22,7 @@ const DashboardTabs = ({ accountAddresses, currency, title, actions, children }:
   const [selected, setSelected] = useState<AssetTab>('stable')
   // Nothing held any more (its wallet was removed): back to Stable.
   if (selected === 'stocks' && status === 'empty') setSelected('stable')
+  useEffect(() => countTab('dashboard', selected), [selected])
 
   return <>
     <AssetTabs selected={selected} onSelect={setSelected}

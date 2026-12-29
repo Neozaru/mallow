@@ -33,6 +33,21 @@
   height: 40px;
 }
 
+.privacyLink {
+  margin-top: auto;
+  padding: 15px;
+  font-size: 14px;
+}
+
+.privacyLink:hover {
+  background-color: #8d54b2;
+}
+
+/* Only when the usage counters are on (ADR 0020). */
+:global(html:not([data-counters='on'])) .privacyLink {
+  display: none;
+}
+
 /* Mobile-specific styles */
 @media (max-width: 768px) {
   .sidebarContainer {

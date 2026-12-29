@@ -28,6 +28,9 @@ const Sidebar = ({ page }) => {
           </li>
         </Link>
       </ul>
+      <Link href="/privacy" className={styles.privacyLink} style={{ fontWeight: page === 'privacy' ? 'bold' : 'normal' }}>
+        Privacy
+      </Link>
     </div>
   );
 };
