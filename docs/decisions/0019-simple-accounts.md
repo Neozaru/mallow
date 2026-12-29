@@ -188,7 +188,7 @@ unreviewed code. **Never type an email code into a preview.** It shows no sign-i
 and 200 mails a day in total (bounds the bill and abuse; an attacker can use up a day's quota, signed-in people aren't
 affected). A code lives 5 minutes, 3 tries, [stored hashed](https://better-auth.com/docs/plugins/email-otp) (the default
 is plain). Better Auth's own limiter [trusts `X-Forwarded-For` by default](https://better-auth.com/docs/concepts/rate-limit):
-give it the address from `getClientIp`, in a header we overwrite. The same answer whether an account exists or not.
+turn it off, and keep one limiter with our `getClientIp`. The same answer whether an account exists or not.
 
 **Same address by email and by Google.** No password exists, so nobody can register your address in advance and keep
 access. For Google (step 2):
