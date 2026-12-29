@@ -109,10 +109,23 @@ it('records the answers of the API routes', async () => {
 
   // Tokenized stocks (ADR 0017): the route's own answer.
   const stockAccounts = stockAddresses.map(solanaAddress)
-  const stocks = { accounts: stockAccounts, answer: await readStocks(stockAccounts, false) }
+  const stocks: Recorded['stocks'] = { accounts: stockAccounts, answer: await readStocks(stockAccounts, false), logos: {} }
+  // Public Solana RPCs refuse bursts (429): wait and ask again. What was read stays cached.
+  for (let retry = 0; retry < 4 && stocks.answer.failures.wallets.length; retry++) {
+    await new Promise(resolve => setTimeout(resolve, 12_000))
+    stocks.answer = await readStocks(stockAccounts, false)
+  }
   expect(stocks.answer.failures, 'a stock source is down').toEqual({ list: false, wallets: [], prices: [] })
   for (const { symbol } of stockWallets.flatMap(w => w.holds)) {
     expect(stocks.answer.stocks.map(s => s.symbol), `no ${symbol} left: pick another wallet (docs/agent/e2e.md)`).toContain(symbol)
+  }
+
+  // The browser loads these from the issuer: the screenshots need the real images.
+  for (const { symbol, logo } of stocks.answer.stocks) {
+    expect(logo, `${symbol} has no logo`).toBeTruthy()
+    const response = await fetch(logo!)
+    expect(response.ok && response.headers.get('content-type'), `${symbol}: logo`).toBe('image/png')
+    stocks.logos[logo!] = Buffer.from(await response.arrayBuffer()).toString('base64')
   }
 
   const beefyIds = new Set(recordedAdapters.beefy.opportunities.map(o => o.id))

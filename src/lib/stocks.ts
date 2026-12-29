@@ -1,6 +1,10 @@
 /** Tokenized stocks (ADR 0017): the shapes and rules of `POST /api/stocks`. No server import: the browser can use it. */
 
-export type StockVersion = { issuer: 'xstocks'; chain: 'solana'; address: SolanaAddress; symbol: string }
+export type StockVersion = {
+  issuer: 'xstocks'; chain: 'solana'; address: SolanaAddress; symbol: string;
+  /** An https address on the issuer's own host, null when its list has none. The browser loads it from there. */
+  logo: string | null;
+}
 /** `isin`: of the underlying share, the same across issuers. */
 export type Stock = { isin: string; ticker: string; name: string; versions: StockVersion[] }
 

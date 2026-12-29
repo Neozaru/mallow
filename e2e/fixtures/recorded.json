@@ -1,8 +1,8 @@
 {
- "recordedAt": "2026-12-29T02:01:27.362Z",
+ "recordedAt": "2026-12-29T05:12:35.084Z",
  "adapters": {
   "beefy": {
-   "fetchedAt": 1798509668943,
+   "fetchedAt": 1798521129176,
    "opportunities": [
     {
      "id": "morpho-base-steakhouse-prime-eurc",
@@ -10,7 +10,7 @@
      "poolTokenAddress": "0x01F1A592B0b757B2931bbcCf28227cdC1e892dde",
      "poolAddress": "0x01F1A592B0b757B2931bbcCf28227cdC1e892dde",
      "poolTokenDecimals": 6,
-     "apy": 0.007005384228201499,
+     "apy": 0.006980084991581154,
      "platform": "beefy",
      "poolName": "Morpho Base Steakhouse Prime Eurc",
      "chainId": 8453,
@@ -29,7 +29,7 @@
      "poolTokenAddress": "0x11bAa40e8821E4Df0b09C7087246C8E97d179938",
      "poolAddress": "0x11bAa40e8821E4Df0b09C7087246C8E97d179938",
      "poolTokenDecimals": 6,
-     "apy": 0.01797436685635512,
+     "apy": 0.01794639029774879,
      "platform": "beefy",
      "poolName": "Morpho V2 Ethereum Steakhouse Prime Usdt",
      "chainId": 1,
@@ -48,14 +48,14 @@
      "poolTokenAddress": "0x13EaA79178f2b6C0A43cA265B66d70b9d60F827a",
      "poolAddress": "0x13EaA79178f2b6C0A43cA265B66d70b9d60F827a",
      "poolTokenDecimals": 6,
-     "apy": 0.03282244939339173,
+     "apy": 0.03179910087122057,
      "platform": "beefy",
      "poolName": "Morpho Arb Steakhouse Usdc",
      "chainId": 42161,
      "type": "onchain",
-     "rateToPrincipal": 1.0302044684855545,
+     "rateToPrincipal": 1.0302182591478786,
      "lpSharePrice": {
-      "$bigint": "1030204468485554546"
+      "$bigint": "1030218259147878611"
      },
      "metadata": {
       "link": "https://app.beefy.com/vault/morpho-arb-steakhouse-usdc"
@@ -67,7 +67,7 @@
      "poolTokenAddress": "0x1A85938BC4719f9a6BCABDa377bDd42b584Be678",
      "poolAddress": "0x1A85938BC4719f9a6BCABDa377bDd42b584Be678",
      "poolTokenDecimals": 6,
-     "apy": 0.04924966707518442,
+     "apy": 0.049563225926013255,
      "platform": "beefy",
      "poolName": "Morpho V2 Ethereum Armitage Pendle Ecosystem Usdc",
      "chainId": 1,
@@ -86,14 +86,14 @@
      "poolTokenAddress": "0x1d23D806c8e78E862285464A91673486219acd9c",
      "poolAddress": "0x1d23D806c8e78E862285464A91673486219acd9c",
      "poolTokenDecimals": 6,
-     "apy": 0.014148815827680428,
+     "apy": 0.013746521101307651,
      "platform": "beefy",
      "poolName": "Morpho Arb Steakhouse Usdt",
      "chainId": 42161,
      "type": "onchain",
-     "rateToPrincipal": 1.0247954276258708,
+     "rateToPrincipal": 1.024800436101349,
      "lpSharePrice": {
-      "$bigint": "1024795427625870905"
+      "$bigint": "1024800436101348859"
      },
      "metadata": {
       "link": "https://app.beefy.com/vault/morpho-arb-steakhouse-usdt"
@@ -105,14 +105,14 @@
      "poolTokenAddress": "0x35E7Bf11193C40B943df1fb33e20f947a6EB04E4",
      "poolAddress": "0x35E7Bf11193C40B943df1fb33e20f947a6EB04E4",
      "poolTokenDecimals": 6,
-     "apy": 0.043981784558521836,
+     "apy": 0.04447264145046901,
      "platform": "beefy",
      "poolName": "Morpho Eth Gauntlet Frontier Usdc",
      "chainId": 1,
      "type": "onchain",
-     "rateToPrincipal": 1.0400300884594549,
+     "rateToPrincipal": 1.0401898213771366,
      "lpSharePrice": {
-      "$bigint": "1040030088459454913"
+      "$bigint": "1040189821377136631"
      },
      "metadata": {
       "link": "https://app.beefy.com/vault/morpho-eth-gauntlet-frontier-usdc"
@@ -124,14 +124,14 @@
      "poolTokenAddress": "0x3D4f7cC6C534c9b34914DFFceC52Bb8214455a74",
      "poolAddress": "0x3D4f7cC6C534c9b34914DFFceC52Bb8214455a74",
      "poolTokenDecimals": 6,
-     "apy": 0.06564763284133339,
+     "apy": 0.06600102051568243,
      "platform": "beefy",
      "poolName": "Morpho V2 Base Clearstar Reactor Usdc",
      "chainId": 8453,
      "type": "onchain",
-     "rateToPrincipal": 1.0802642333393475,
+     "rateToPrincipal": 1.0803112933750885,
      "lpSharePrice": {
-      "$bigint": "1080264233339347609"
+      "$bigint": "1080311293375088414"
      },
      "metadata": {
       "link": "https://app.beefy.com/vault/morpho-v2-base-clearstar-reactor-usdc"
@@ -143,14 +143,14 @@
      "poolTokenAddress": "0x3e101847e64987CE01E56918dcc8c437F4c6B24c",
      "poolAddress": "0x3e101847e64987CE01E56918dcc8c437F4c6B24c",
      "poolTokenDecimals": 6,
-     "apy": 0.03269014558658829,
+     "apy": 0.031749388393057576,
      "platform": "beefy",
      "poolName": "Morpho Arb Gauntlet Core Usdc",
      "chainId": 42161,
      "type": "onchain",
-     "rateToPrincipal": 1.0314492639098447,
+     "rateToPrincipal": 1.0314627875732247,
      "lpSharePrice": {
-      "$bigint": "1031449263909844650"
+      "$bigint": "1031462787573224793"
      },
      "metadata": {
       "link": "https://app.beefy.com/vault/morpho-arb-gauntlet-core-usdc"
@@ -162,7 +162,7 @@
      "poolTokenAddress": "0x456e524364B20c7e5F47281eD49bfE8980D93FeE",
      "poolAddress": "0x456e524364B20c7e5F47281eD49bfE8980D93FeE",
      "poolTokenDecimals": 18,
-     "apy": 0.04733055860772528,
+     "apy": 0.047860685305932904,
      "platform": "beefy",
      "poolName": "Sky Usds Spk",
      "chainId": 1,
@@ -181,14 +181,14 @@
      "poolTokenAddress": "0x48c22563d06826CA38ab32F7EcbcB94f03a287aa",
      "poolAddress": "0x48c22563d06826CA38ab32F7EcbcB94f03a287aa",
      "poolTokenDecimals": 6,
-     "apy": 0.03164615935668196,
+     "apy": 0.0317905681203997,
      "platform": "beefy",
      "poolName": "Morpho Arb Steakhouse V2 Usdc",
      "chainId": 42161,
      "type": "onchain",
-     "rateToPrincipal": 1.2008213755264467,
+     "rateToPrincipal": 1.2008360350287701,
      "lpSharePrice": {
-      "$bigint": "1200821375526446873"
+      "$bigint": "1200836035028770038"
      },
      "metadata": {
       "link": "https://app.beefy.com/vault/morpho-arb-steakhouse-v2-usdc"
@@ -200,7 +200,7 @@
      "poolTokenAddress": "0x48C845d0818bAA17d22b2c0bE41915ec084599bD",
      "poolAddress": "0x48C845d0818bAA17d22b2c0bE41915ec084599bD",
      "poolTokenDecimals": 6,
-     "apy": 0.03126069521269675,
+     "apy": 0.03461244354258219,
      "platform": "beefy",
      "poolName": "Morpho V2 Ethereum Steakhouse Prime Usdc",
      "chainId": 1,
@@ -219,14 +219,14 @@
      "poolTokenAddress": "0x4fB81F52e8606F5Eaf5E840DCAbF8611286Cc46b",
      "poolAddress": "0x4fB81F52e8606F5Eaf5E840DCAbF8611286Cc46b",
      "poolTokenDecimals": 6,
-     "apy": 0.04459430323406996,
+     "apy": 0.04500899113799278,
      "platform": "beefy",
      "poolName": "Morpho V2 Ethereum Steakhouse High Yield Usdc",
      "chainId": 1,
      "type": "onchain",
-     "rateToPrincipal": 1.02295297496413,
+     "rateToPrincipal": 1.0229756291498178,
      "lpSharePrice": {
-      "$bigint": "1022952974964129957"
+      "$bigint": "1022975629149817897"
      },
      "metadata": {
       "link": "https://app.beefy.com/vault/morpho-v2-ethereum-steakhouse-high-yield-usdc"
@@ -238,14 +238,14 @@
      "poolTokenAddress": "0x562Ea6FfFD1293b9433E7b81A2682C31892ea013",
      "poolAddress": "0x562Ea6FfFD1293b9433E7b81A2682C31892ea013",
      "poolTokenDecimals": 6,
-     "apy": 0.04063477727821619,
+     "apy": 0.03996282658329543,
      "platform": "beefy",
      "poolName": "Morpho Smokehouse Usdc",
      "chainId": 1,
      "type": "onchain",
-     "rateToPrincipal": 1.1194617116446806,
+     "rateToPrincipal": 1.1194785952004502,
      "lpSharePrice": {
-      "$bigint": "1119461711644680595"
+      "$bigint": "1119478595200450249"
      },
      "metadata": {
       "link": "https://app.beefy.com/vault/morpho-smokehouse-usdc"
@@ -257,14 +257,14 @@
      "poolTokenAddress": "0x5e293d57f13269Cf40729042356C30B083c1ac29",
      "poolAddress": "0x5e293d57f13269Cf40729042356C30B083c1ac29",
      "poolTokenDecimals": 6,
-     "apy": 0.06063205142502497,
+     "apy": 0.06124359582240376,
      "platform": "beefy",
      "poolName": "Morpho V2 Ethereum Clearstar 3jane Ecosystem Vault Usdc",
      "chainId": 1,
      "type": "onchain",
-     "rateToPrincipal": 1.0342162740675243,
+     "rateToPrincipal": 1.0342413676151043,
      "lpSharePrice": {
-      "$bigint": "1034216274067524175"
+      "$bigint": "1034241367615104447"
      },
      "metadata": {
       "link": "https://app.beefy.com/vault/morpho-v2-ethereum-clearstar-3jane-ecosystem-vault-usdc"
@@ -276,14 +276,14 @@
      "poolTokenAddress": "0x83152eE78d8f20Bba134A5FF000D551355Ce3996",
      "poolAddress": "0x83152eE78d8f20Bba134A5FF000D551355Ce3996",
      "poolTokenDecimals": 6,
-     "apy": 0.04729546209750489,
+     "apy": 0.04832638295559325,
      "platform": "beefy",
      "poolName": "Morpho Base Gauntlet Frontier Usdc",
      "chainId": 8453,
      "type": "onchain",
-     "rateToPrincipal": 1.102144998805616,
+     "rateToPrincipal": 1.1021449988072736,
      "lpSharePrice": {
-      "$bigint": "1102144998805615964"
+      "$bigint": "1102144998807273522"
      },
      "metadata": {
       "link": "https://app.beefy.com/vault/morpho-base-gauntlet-frontier-usdc"
@@ -295,14 +295,14 @@
      "poolTokenAddress": "0x99925188f1B92661A443376319370ACFF1D68B87",
      "poolAddress": "0x99925188f1B92661A443376319370ACFF1D68B87",
      "poolTokenDecimals": 6,
-     "apy": 0.03268943176464219,
+     "apy": 0.03185280203903146,
      "platform": "beefy",
      "poolName": "Morpho Arb Hyperithm Usdc",
      "chainId": 42161,
      "type": "onchain",
-     "rateToPrincipal": 1.0315754551417515,
+     "rateToPrincipal": 1.0315893623924823,
      "lpSharePrice": {
-      "$bigint": "1031575455141751517"
+      "$bigint": "1031589362392482404"
      },
      "metadata": {
       "link": "https://app.beefy.com/vault/morpho-arb-hyperithm-usdc"
@@ -314,14 +314,14 @@
      "poolTokenAddress": "0x9a1F11F93939DBF1103A4321206b334181359A96",
      "poolAddress": "0x9a1F11F93939DBF1103A4321206b334181359A96",
      "poolTokenDecimals": 6,
-     "apy": 0.031228159464049023,
+     "apy": 0.03460130421575773,
      "platform": "beefy",
      "poolName": "Morpho Eth Gauntlet Prime Usdc",
      "chainId": 1,
      "type": "onchain",
-     "rateToPrincipal": 1.0318720126981584,
+     "rateToPrincipal": 1.0319907874907257,
      "lpSharePrice": {
-      "$bigint": "1031872012698158302"
+      "$bigint": "1031990787490725753"
      },
      "metadata": {
       "link": "https://app.beefy.com/vault/morpho-eth-gauntlet-prime-usdc"
@@ -333,14 +333,14 @@
      "poolTokenAddress": "0xAA5e4EEdfEC704c0F4c63A35Cf34b4Ec62c737Cc",
      "poolAddress": "0xAA5e4EEdfEC704c0F4c63A35Cf34b4Ec62c737Cc",
      "poolTokenDecimals": 6,
-     "apy": 0.048307827661229284,
+     "apy": 0.04460325883781963,
      "platform": "beefy",
      "poolName": "Morpho V2 Ethereum Armitage Pendle Ecosystem High Yield Usdc",
      "chainId": 1,
      "type": "onchain",
-     "rateToPrincipal": 1.011094157807531,
+     "rateToPrincipal": 1.011126315463228,
      "lpSharePrice": {
-      "$bigint": "1011094157807530938"
+      "$bigint": "1011126315463228088"
      },
      "metadata": {
       "link": "https://app.beefy.com/vault/morpho-v2-ethereum-armitage-pendle-ecosystem-high-yield-usdc"
@@ -352,7 +352,7 @@
      "poolTokenAddress": "0xb8e63b5a00b59DcA4DC275a1f91a5f14D7C2058f",
      "poolAddress": "0xb8e63b5a00b59DcA4DC275a1f91a5f14D7C2058f",
      "poolTokenDecimals": 6,
-     "apy": 0.05712497069146804,
+     "apy": 0.05825196617021464,
      "platform": "beefy",
      "poolName": "Morpho V2 Ethereum Steakhouse Reservoir Usdc",
      "chainId": 1,
@@ -371,7 +371,7 @@
      "poolTokenAddress": "0xbBA4D1CEcc111BDC74bD2f95050Fb11aCB3b8A5E",
      "poolAddress": "0xbBA4D1CEcc111BDC74bD2f95050Fb11aCB3b8A5E",
      "poolTokenDecimals": 6,
-     "apy": 0.031651018743694075,
+     "apy": 0.03144919001059317,
      "platform": "beefy",
      "poolName": "Morpho Steakhouse Usdc",
      "chainId": 1,
@@ -390,14 +390,14 @@
      "poolTokenAddress": "0xBced10660D87ecE552E1F3652927Bc7C87CccA75",
      "poolAddress": "0xBced10660D87ecE552E1F3652927Bc7C87CccA75",
      "poolTokenDecimals": 6,
-     "apy": 0.032801319684792274,
+     "apy": 0.03180869240250405,
      "platform": "beefy",
      "poolName": "Morpho Arb Gauntlet Prime Usdc",
      "chainId": 42161,
      "type": "onchain",
-     "rateToPrincipal": 1.253754197301105,
+     "rateToPrincipal": 1.2537709746455334,
      "lpSharePrice": {
-      "$bigint": "1253754197301105163"
+      "$bigint": "1253770974645533566"
      },
      "metadata": {
       "link": "https://app.beefy.com/vault/morpho-arb-gauntlet-prime-usdc"
@@ -409,14 +409,14 @@
      "poolTokenAddress": "0xbFFF0B9Db6BeC840512496836F7Ee0f50B62187c",
      "poolAddress": "0xbFFF0B9Db6BeC840512496836F7Ee0f50B62187c",
      "poolTokenDecimals": 6,
-     "apy": 0.07694883857615475,
+     "apy": 0.07338398914830299,
      "platform": "beefy",
      "poolName": "Morpho V2 Base Re7 Venice Ecosystem Usdc",
      "chainId": 8453,
      "type": "onchain",
-     "rateToPrincipal": 1.2056752164017641,
+     "rateToPrincipal": 1.205706345934913,
      "lpSharePrice": {
-      "$bigint": "1205675216401764116"
+      "$bigint": "1205706345934913134"
      },
      "metadata": {
       "link": "https://app.beefy.com/vault/morpho-v2-base-re7-venice-ecosystem-usdc"
@@ -428,14 +428,14 @@
      "poolTokenAddress": "0xCCB979379754d605FB4819A3e394D2e4087fC70e",
      "poolAddress": "0xCCB979379754d605FB4819A3e394D2e4087fC70e",
      "poolTokenDecimals": 6,
-     "apy": 0.04013609047391339,
+     "apy": 0.041410957252663014,
      "platform": "beefy",
      "poolName": "Morpho Base Gauntlet Prime Usdc",
      "chainId": 8453,
      "type": "onchain",
-     "rateToPrincipal": 1.0370660482780374,
+     "rateToPrincipal": 1.0370759098460318,
      "lpSharePrice": {
-      "$bigint": "1037066048278037357"
+      "$bigint": "1037075909846031779"
      },
      "metadata": {
       "link": "https://app.beefy.com/vault/morpho-base-gauntlet-prime-usdc"
@@ -447,14 +447,14 @@
      "poolTokenAddress": "0xF1C55b6E063ee90A33FFE62deBe618962bae021e",
      "poolAddress": "0xF1C55b6E063ee90A33FFE62deBe618962bae021e",
      "poolTokenDecimals": 6,
-     "apy": 0.04297454345064272,
+     "apy": 0.04394455459724617,
      "platform": "beefy",
      "poolName": "Morpho Base Steakhouse High Yield Usdc",
      "chainId": 8453,
      "type": "onchain",
-     "rateToPrincipal": 1.0628790134170942,
+     "rateToPrincipal": 1.0628790134176418,
      "lpSharePrice": {
-      "$bigint": "1062879013417094159"
+      "$bigint": "1062879013417641875"
      },
      "metadata": {
       "link": "https://app.beefy.com/vault/morpho-base-steakhouse-high-yield-usdc"
@@ -466,7 +466,7 @@
      "poolTokenAddress": "0xfa0346E0AFad914307738D8451dD7dD7C8F28cbd",
      "poolAddress": "0xfa0346E0AFad914307738D8451dD7dD7C8F28cbd",
      "poolTokenDecimals": 6,
-     "apy": 0.032721212043105546,
+     "apy": 0.03499941594127178,
      "platform": "beefy",
      "poolName": "Morpho Eth Kpk Usdc",
      "chainId": 1,
@@ -485,7 +485,7 @@
      "poolTokenAddress": "0xfa8C3e8aaD32b2819C371B205c5BA1AeB72F7F29",
      "poolAddress": "0xfa8C3e8aaD32b2819C371B205c5BA1AeB72F7F29",
      "poolTokenDecimals": 6,
-     "apy": 0.019287418435148133,
+     "apy": 0.01994915010181216,
      "platform": "beefy",
      "poolName": "Morpho V2 Ethereum Steakhouse High Yield Usdt",
      "chainId": 1,
@@ -502,7 +502,7 @@
    "partialFailures": []
   },
   "sky-ssr": {
-   "fetchedAt": 1798509668158,
+   "fetchedAt": 1798521129301,
    "opportunities": [
     {
      "id": "ssr-1",
@@ -515,7 +515,7 @@
      "poolAddress": "0xa3931d71877c0e7a3148cb7eb4463524fec27fbd",
      "poolTokenDecimals": 18,
      "apy": 0.038,
-     "rateToPrincipal": 1.1214060357590028,
+     "rateToPrincipal": 1.1214212980187501,
      "metadata": {
       "link": "https://app.sky.money/?widget=savings"
      }
@@ -531,7 +531,7 @@
      "poolAddress": "0x5875eee11cf8398102fdad704c9e96607675467a",
      "poolTokenDecimals": 18,
      "apy": 0.038,
-     "rateToPrincipal": 1.1214060357590028,
+     "rateToPrincipal": 1.1214212980187501,
      "metadata": {
       "link": "https://app.sky.money/?widget=savings"
      }
@@ -540,7 +540,7 @@
    "partialFailures": []
   },
   "sdai-gnosis": {
-   "fetchedAt": 1798509669046,
+   "fetchedAt": 1798521129540,
    "opportunities": [
     {
      "id": "sexy-dai",
@@ -552,7 +552,7 @@
      "poolTokenDecimals": 18,
      "chainId": 100,
      "apy": 0.038,
-     "rateToPrincipal": 1.2740051540041546,
+     "rateToPrincipal": 1.274026752974783,
      "type": "onchain",
      "metadata": {
       "link": "https://agavefinance.eth.limo/sdai/"
@@ -562,7 +562,7 @@
    "partialFailures": []
   },
   "morpho": {
-   "fetchedAt": 1798509669177,
+   "fetchedAt": 1798521129737,
    "opportunities": [
     {
      "id": "8453-0xf24608e0ccb972b0b0f4a6446a0bbf58c701a026",
@@ -573,10 +573,10 @@
      "poolAddress": "0xf24608E0CCb972b0b0f4A6446a0BBf58c701a026",
      "poolTokenDecimals": 18,
      "chainId": 8453,
-     "apy": 0.007158844330220182,
-     "rateToPrincipal": 1.036806303338691,
+     "apy": 0.007134091447302371,
+     "rateToPrincipal": 1.036808865014099,
      "lpSharePrice": {
-      "$bigint": "1036806"
+      "$bigint": "1036809"
      },
      "type": "onchain",
      "metadata": {
@@ -592,10 +592,10 @@
      "poolAddress": "0xeE8F4eC5672F09119b96Ab6fB59C27E1b7e44b61",
      "poolTokenDecimals": 18,
      "chainId": 8453,
-     "apy": 0.04442223984845417,
-     "rateToPrincipal": 1.126157951593694,
+     "apy": 0.04499006375114756,
+     "rateToPrincipal": 1.126176159848516,
      "lpSharePrice": {
-      "$bigint": "1126158"
+      "$bigint": "1126176"
      },
      "type": "onchain",
      "metadata": {
@@ -611,10 +611,10 @@
      "poolAddress": "0xdd0f28e19C1780eb6396170735D45153D261490d",
      "poolTokenDecimals": 18,
      "chainId": 1,
-     "apy": 0.03305561724937256,
-     "rateToPrincipal": 1.143300503932751,
+     "apy": 0.034898313765152844,
+     "rateToPrincipal": 1.143315165534669,
      "lpSharePrice": {
-      "$bigint": "1143301"
+      "$bigint": "1143315"
      },
      "type": "onchain",
      "metadata": {
@@ -630,10 +630,10 @@
      "poolAddress": "0xc1256Ae5FF1cf2719D4937adb3bbCCab2E00A2Ca",
      "poolTokenDecimals": 18,
      "chainId": 8453,
-     "apy": 0.03637159407805601,
-     "rateToPrincipal": 1.100113849105285,
+     "apy": 0.03692811831428644,
+     "rateToPrincipal": 1.100128520090433,
      "lpSharePrice": {
-      "$bigint": "1100114"
+      "$bigint": "1100129"
      },
      "type": "onchain",
      "metadata": {
@@ -668,10 +668,10 @@
      "poolAddress": "0xBEEFE94c8aD530842bfE7d8B397938fFc1cb83b2",
      "poolTokenDecimals": 18,
      "chainId": 8453,
-     "apy": 0.04232129491913206,
-     "rateToPrincipal": 1.069909740165022,
+     "apy": 0.0428659558076927,
+     "rateToPrincipal": 1.069926270364946,
      "lpSharePrice": {
-      "$bigint": "1069910"
+      "$bigint": "1069926"
      },
      "type": "onchain",
      "metadata": {
@@ -687,10 +687,10 @@
      "poolAddress": "0xBEefb9f61CC44895d8AEc381373555a64191A9c4",
      "poolTokenDecimals": 18,
      "chainId": 1,
-     "apy": 0.03258570466117838,
-     "rateToPrincipal": 1.061414874009277,
+     "apy": 0.03445040956438872,
+     "rateToPrincipal": 1.061428302822171,
      "lpSharePrice": {
-      "$bigint": "1061415"
+      "$bigint": "1061428"
      },
      "type": "onchain",
      "metadata": {
@@ -706,10 +706,10 @@
      "poolAddress": "0xbeEf96B330ef1Fe7Ebe41eCe0Bd4a41A94Bc03DC",
      "poolTokenDecimals": 18,
      "chainId": 1,
-     "apy": 0.036611058728877266,
-     "rateToPrincipal": 1.056123473002218,
+     "apy": 0.03683328449154133,
+     "rateToPrincipal": 1.056139360110283,
      "lpSharePrice": {
-      "$bigint": "1056123"
+      "$bigint": "1056139"
      },
      "type": "onchain",
      "metadata": {
@@ -725,10 +725,10 @@
      "poolAddress": "0xBeEF086b8807Dc5E5A1740C5E3a7C4c366eA6ab5",
      "poolTokenDecimals": 18,
      "chainId": 8453,
-     "apy": 0.007751765294428115,
-     "rateToPrincipal": 1.062300492301303,
+     "apy": 0.007729802376405637,
+     "rateToPrincipal": 1.062303330989264,
      "lpSharePrice": {
-      "$bigint": "1062300"
+      "$bigint": "1062303"
      },
      "type": "onchain",
      "metadata": {
@@ -744,10 +744,10 @@
      "poolAddress": "0xbeeF010f9cb27031ad51e3333f9aF9C6B1228183",
      "poolTokenDecimals": 18,
      "chainId": 8453,
-     "apy": 0.03319876726959059,
-     "rateToPrincipal": 1.112364609675114,
+     "apy": 0.033622363581246706,
+     "rateToPrincipal": 1.112378141136412,
      "lpSharePrice": {
-      "$bigint": "1112365"
+      "$bigint": "1112378"
      },
      "type": "onchain",
      "metadata": {
@@ -763,10 +763,10 @@
      "poolAddress": "0x974c8FBf4fd795F66B85B73ebC988A51F1A040a9",
      "poolTokenDecimals": 18,
      "chainId": 1,
-     "apy": 0.02907695205117311,
-     "rateToPrincipal": 1.092666132574591,
+     "apy": 0.030741696237668537,
+     "rateToPrincipal": 1.092678490716303,
      "lpSharePrice": {
-      "$bigint": "1092666"
+      "$bigint": "1092678"
      },
      "type": "onchain",
      "metadata": {
@@ -782,10 +782,10 @@
      "poolAddress": "0x7BfA7C4f149E7415b73bdeDfe609237e29CBF34A",
      "poolTokenDecimals": 18,
      "chainId": 8453,
-     "apy": 0.0398817889580092,
-     "rateToPrincipal": 1.091987544456442,
+     "apy": 0.040372259853082904,
+     "rateToPrincipal": 1.092003451276401,
      "lpSharePrice": {
-      "$bigint": "1091988"
+      "$bigint": "1092003"
      },
      "type": "onchain",
      "metadata": {
@@ -801,10 +801,10 @@
      "poolAddress": "0x68Aea7b82Df6CcdF76235D46445Ed83f85F845A3",
      "poolTokenDecimals": 18,
      "chainId": 1,
-     "apy": 0.034844908100615024,
-     "rateToPrincipal": 1.061919810387378,
+     "apy": 0.03696300353990356,
+     "rateToPrincipal": 1.061934244227364,
      "lpSharePrice": {
-      "$bigint": "1061920"
+      "$bigint": "1061934"
      },
      "type": "onchain",
      "metadata": {
@@ -820,10 +820,10 @@
      "poolAddress": "0x56A76b428244a50513ec81e225a293d128fd581D",
      "poolTokenDecimals": 18,
      "chainId": 1,
-     "apy": 0.033947148788399106,
-     "rateToPrincipal": 1.049735885877873,
+     "apy": 0.03589515816219713,
+     "rateToPrincipal": 1.049749714222907,
      "lpSharePrice": {
-      "$bigint": "1049736"
+      "$bigint": "1049750"
      },
      "type": "onchain",
      "metadata": {
@@ -839,10 +839,10 @@
      "poolAddress": "0x4Ff4186188f8406917293A9e01A1ca16d3cf9E59",
      "poolTokenDecimals": 18,
      "chainId": 1,
-     "apy": 0.031287901397483164,
-     "rateToPrincipal": 1.095215242035537,
+     "apy": 0.03308317298259933,
+     "rateToPrincipal": 1.095228571549673,
      "lpSharePrice": {
-      "$bigint": "1095215"
+      "$bigint": "1095229"
      },
      "type": "onchain",
      "metadata": {
@@ -858,10 +858,10 @@
      "poolAddress": "0x2ed10624315b74a78f11FAbedAa1A228c198aEfB",
      "poolTokenDecimals": 18,
      "chainId": 1,
-     "apy": 0.010927748278082738,
-     "rateToPrincipal": 1.05245558927861,
+     "apy": 0.01089132091060252,
+     "rateToPrincipal": 1.052459182524015,
      "lpSharePrice": {
-      "$bigint": "1052456"
+      "$bigint": "1052459"
      },
      "type": "onchain",
      "metadata": {
@@ -896,10 +896,10 @@
      "poolAddress": "0x1401d1271C47648AC70cBcdfA3776D4A87CE006B",
      "poolTokenDecimals": 18,
      "chainId": 8453,
-     "apy": 0.03988215092416625,
-     "rateToPrincipal": 1.04697157676728,
+     "apy": 0.04037230099857814,
+     "rateToPrincipal": 1.046986817248682,
      "lpSharePrice": {
-      "$bigint": "1046972"
+      "$bigint": "1046987"
      },
      "type": "onchain",
      "metadata": {
@@ -910,7 +910,7 @@
    "partialFailures": []
   },
   "aave-v3": {
-   "fetchedAt": 1798509669995,
+   "fetchedAt": 1798521130289,
    "opportunities": [
     {
      "id": "1-0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48-0x2f39d218133afab8f2b819b1066c7e434ad94e9e",
@@ -921,7 +921,7 @@
      "platform": "aave",
      "poolName": "Aave USDC",
      "chainId": 1,
-     "apy": 0.03583587002337674,
+     "apy": 0.03575528134548933,
      "rateToPrincipal": 1,
      "type": "onchain",
      "metadata": {
@@ -937,7 +937,7 @@
      "platform": "aave",
      "poolName": "Aave DAI",
      "chainId": 1,
-     "apy": 0.021034502636682495,
+     "apy": 0.02103991496683366,
      "rateToPrincipal": 1,
      "type": "onchain",
      "metadata": {
@@ -953,7 +953,7 @@
      "platform": "aave",
      "poolName": "Aave USDT",
      "chainId": 1,
-     "apy": 0.032006105094144255,
+     "apy": 0.03207809095205705,
      "rateToPrincipal": 1,
      "type": "onchain",
      "metadata": {
@@ -986,7 +986,7 @@
      "poolName": "Aave sDAI",
      "chainId": 1,
      "apy": 0.038,
-     "rateToPrincipal": 1.2740051540041546,
+     "rateToPrincipal": 1.274026752974783,
      "type": "onchain",
      "metadata": {
       "link": "https://app.aave.com/reserve-overview/?underlyingAsset=0x83f20f44975d03b1b09e64809b757c47f942beea&marketName=proto_mainnet_v3"
@@ -1017,7 +1017,7 @@
      "platform": "aave",
      "poolName": "Aave EURC",
      "chainId": 1,
-     "apy": 0.01796102436432223,
+     "apy": 0.017941044302950182,
      "rateToPrincipal": 1,
      "type": "onchain",
      "metadata": {
@@ -1065,7 +1065,7 @@
      "platform": "aave",
      "poolName": "Aave WXDAI",
      "chainId": 100,
-     "apy": 0.014494147390254675,
+     "apy": 0.014337497345489725,
      "rateToPrincipal": 1,
      "type": "onchain",
      "metadata": {
@@ -1081,7 +1081,7 @@
      "platform": "aave",
      "poolName": "Aave EURe",
      "chainId": 100,
-     "apy": 0.020518339688712528,
+     "apy": 0.020537477060347253,
      "rateToPrincipal": 1,
      "type": "onchain",
      "metadata": {
@@ -1098,7 +1098,7 @@
      "poolName": "Aave sDAI",
      "chainId": 100,
      "apy": 0.038,
-     "rateToPrincipal": 1.2740051540041546,
+     "rateToPrincipal": 1.274026752974783,
      "type": "onchain",
      "metadata": {
       "link": "https://app.aave.com/reserve-overview/?underlyingAsset=0xaf204776c7245bf4147c2612bf6e5972ee483701&marketName=proto_gnosis_v3"
@@ -1113,7 +1113,7 @@
      "platform": "aave",
      "poolName": "Aave USDC.e",
      "chainId": 100,
-     "apy": 0.031573435777883185,
+     "apy": 0.03157030078866474,
      "rateToPrincipal": 1,
      "type": "onchain",
      "metadata": {
@@ -1145,7 +1145,7 @@
      "platform": "aave",
      "poolName": "Aave USDC",
      "chainId": 8453,
-     "apy": 0.03644178048518376,
+     "apy": 0.036515817688004715,
      "rateToPrincipal": 1,
      "type": "onchain",
      "metadata": {
@@ -1177,7 +1177,7 @@
      "platform": "aave",
      "poolName": "Aave EURC",
      "chainId": 8453,
-     "apy": 0.010364211171781434,
+     "apy": 0.010362548554495143,
      "rateToPrincipal": 1,
      "type": "onchain",
      "metadata": {
@@ -1225,7 +1225,7 @@
      "platform": "aave",
      "poolName": "Aave USD₮0",
      "chainId": 42161,
-     "apy": 0.0287727756634808,
+     "apy": 0.028659918711639865,
      "rateToPrincipal": 1,
      "type": "onchain",
      "metadata": {
@@ -1241,7 +1241,7 @@
      "platform": "aave",
      "poolName": "Aave USDC",
      "chainId": 42161,
-     "apy": 0.03278535999455978,
+     "apy": 0.033061397963864314,
      "rateToPrincipal": 1,
      "type": "onchain",
      "metadata": {
@@ -1268,7 +1268,7 @@
    "partialFailures": []
   },
   "aave-umbrella": {
-   "fetchedAt": 1798509670214,
+   "fetchedAt": 1798521130460,
    "opportunities": [
     {
      "id": "aave-staked-usdc",
@@ -1279,8 +1279,8 @@
      "platform": "aave",
      "poolName": "Aave Staked USDC",
      "chainId": 1,
-     "apy": 0.06560795949382064,
-     "rateToPrincipal": 1.19860477,
+     "apy": 0.06552737081593324,
+     "rateToPrincipal": 1.19862008,
      "type": "onchain",
      "metadata": {
       "link": "https://app.aave.com/staking/?marketName=proto_mainnet_v3"
@@ -1295,8 +1295,8 @@
      "platform": "aave",
      "poolName": "Aave Staked USDT",
      "chainId": 1,
-     "apy": 0.06159178909505968,
-     "rateToPrincipal": 1.18600804,
+     "apy": 0.061663774952972476,
+     "rateToPrincipal": 1.18602162,
      "type": "onchain",
      "metadata": {
       "link": "https://app.aave.com/staking/?marketName=proto_mainnet_v3"
@@ -1322,27 +1322,8 @@
    "partialFailures": []
   },
   "pendle-pt": {
-   "fetchedAt": 1798509671487,
+   "fetchedAt": 1798521131794,
    "opportunities": [
-    {
-     "id": "pendle-8453-0x6144511e1bd935c258b7b9075f120474df1b1e5f",
-     "symbol": "ptaGHO",
-     "poolTokenAddress": "0xb1847b85da0595c6f72b0757ee292bd472dca45e",
-     "poolAddress": "0xb1847b85da0595c6f72b0757ee292bd472dca45e",
-     "poolTokenDecimals": 18,
-     "platform": "pendle",
-     "poolName": "aGHO",
-     "chainId": 8453,
-     "apy": 0,
-     "expiry": {
-      "$date": "2025-07-31T00:00:00.000Z"
-     },
-     "type": "onchain",
-     "rateToPrincipal": 1,
-     "metadata": {
-      "link": "https://app.pendle.finance/trade/markets/0x6144511e1bd935c258b7b9075f120474df1b1e5f?view=pt&chain=base"
-     }
-    },
     {
      "id": "pendle-42161-0xba4a858d664ddb052158168db04afa3cff5cfcc8",
      "symbol": "ptaUSDC",
@@ -1398,6 +1379,25 @@
      "rateToPrincipal": 1,
      "metadata": {
       "link": "https://app.pendle.finance/trade/markets/0x4505ec38982bb796b34d050ca8d765acff1abdee?view=pt&chain=arbitrum"
+     }
+    },
+    {
+     "id": "pendle-8453-0x6144511e1bd935c258b7b9075f120474df1b1e5f",
+     "symbol": "ptaGHO",
+     "poolTokenAddress": "0xb1847b85da0595c6f72b0757ee292bd472dca45e",
+     "poolAddress": "0xb1847b85da0595c6f72b0757ee292bd472dca45e",
+     "poolTokenDecimals": 18,
+     "platform": "pendle",
+     "poolName": "aGHO",
+     "chainId": 8453,
+     "apy": 0,
+     "expiry": {
+      "$date": "2025-07-31T00:00:00.000Z"
+     },
+     "type": "onchain",
+     "rateToPrincipal": 1,
+     "metadata": {
+      "link": "https://app.pendle.finance/trade/markets/0x6144511e1bd935c258b7b9075f120474df1b1e5f?view=pt&chain=base"
      }
     },
     {
@@ -1547,7 +1547,7 @@
       "$date": "2025-10-30T00:00:00.000Z"
      },
      "type": "onchain",
-     "rateToPrincipal": 1.19860477,
+     "rateToPrincipal": 1.19862008,
      "metadata": {
       "link": "https://app.pendle.finance/trade/markets/0x14cfb8b051f0b35045afa79c70f7e4b0b1f32442?view=pt&chain=ethereum"
      }
@@ -1566,7 +1566,7 @@
       "$date": "2025-10-30T00:00:00.000Z"
      },
      "type": "onchain",
-     "rateToPrincipal": 1.18600804,
+     "rateToPrincipal": 1.18602162,
      "metadata": {
       "link": "https://app.pendle.finance/trade/markets/0xbb28865ffde901c705fb2fddb351424883a6a441?view=pt&chain=ethereum"
      }
@@ -1632,7 +1632,7 @@
    "partialFailures": []
   },
   "spark-savings": {
-   "fetchedAt": 1798509668535,
+   "fetchedAt": 1798521129332,
    "opportunities": [
     {
      "id": "spark-usdc-1",
@@ -1640,7 +1640,7 @@
      "symbol": "USDC",
      "poolName": "Savings USDC",
      "apy": 0.037999998803906365,
-     "rateToPrincipal": 1.045802681783,
+     "rateToPrincipal": 1.045816840877,
      "poolTokenDecimals": 6,
      "platform": "spark",
      "type": "onchain",
@@ -1656,7 +1656,7 @@
      "symbol": "USDT",
      "poolName": "Savings USDT",
      "apy": 0.042500001796340836,
-     "rateToPrincipal": 1.041967381978,
+     "rateToPrincipal": 1.04198312543,
      "poolTokenDecimals": 6,
      "platform": "spark",
      "type": "onchain",
@@ -1672,7 +1672,7 @@
      "symbol": "USDS",
      "poolName": "sUSDS",
      "apy": 0.037999998803906365,
-     "rateToPrincipal": 1.1214061259420616,
+     "rateToPrincipal": 1.1214213245435394,
      "poolTokenDecimals": 18,
      "platform": "spark",
      "type": "onchain",
@@ -1688,7 +1688,7 @@
      "symbol": "USDS",
      "poolName": "sUSDS",
      "apy": 0.037999998803906365,
-     "rateToPrincipal": 1.1214061259420616,
+     "rateToPrincipal": 1.1214213271960185,
      "poolTokenDecimals": 18,
      "platform": "spark",
      "type": "onchain",
@@ -1702,7 +1702,7 @@
    "partialFailures": []
   },
   "sparklend": {
-   "fetchedAt": 1798509668944,
+   "fetchedAt": 1798521129639,
    "opportunities": [
     {
      "id": "sparklend-dai-1",
@@ -1729,7 +1729,7 @@
      "platform": "spark",
      "poolName": "SparkLend USDC",
      "chainId": 1,
-     "apy": 0.0426636660555999,
+     "apy": 0.042583728865338566,
      "rateToPrincipal": 1,
      "type": "onchain",
      "metadata": {
@@ -1745,7 +1745,7 @@
      "platform": "spark",
      "poolName": "SparkLend USDT",
      "chainId": 1,
-     "apy": 0.038618018883347816,
+     "apy": 0.03862352442072359,
      "rateToPrincipal": 1,
      "type": "onchain",
      "metadata": {
@@ -1761,7 +1761,7 @@
      "platform": "spark",
      "poolName": "SparkLend USDS",
      "chainId": 1,
-     "apy": 0.03229350760063299,
+     "apy": 0.0322938907128294,
      "rateToPrincipal": 1,
      "type": "onchain",
      "metadata": {
@@ -1772,7 +1772,7 @@
    "partialFailures": []
   },
   "fluid-lending": {
-   "fetchedAt": 1798509667937,
+   "fetchedAt": 1798521129187,
    "opportunities": [
     {
      "id": "fluid-usdc-1",
@@ -1780,8 +1780,8 @@
      "platform": "fluid",
      "poolName": "Fluid USDC",
      "chainId": 1,
-     "apy": 0.0534810882337966,
-     "rateToPrincipal": 1.236343,
+     "apy": 0.054429645144826955,
+     "rateToPrincipal": 1.236366,
      "poolTokenDecimals": 6,
      "poolTokenAddress": "0x9Fb7b4477576Fe5B32be4C1843aFB1e55F251B33",
      "poolAddress": "0x9Fb7b4477576Fe5B32be4C1843aFB1e55F251B33",
@@ -1796,8 +1796,8 @@
      "platform": "fluid",
      "poolName": "Fluid USDT",
      "chainId": 1,
-     "apy": 0.039146807273017004,
-     "rateToPrincipal": 1.223109,
+     "apy": 0.03873123372930287,
+     "rateToPrincipal": 1.223126,
      "poolTokenDecimals": 6,
      "poolTokenAddress": "0x5C20B550819128074FD538Edf79791733ccEdd18",
      "poolAddress": "0x5C20B550819128074FD538Edf79791733ccEdd18",
@@ -1812,8 +1812,8 @@
      "platform": "fluid",
      "poolName": "Fluid GHO",
      "chainId": 1,
-     "apy": 0.04812201090701662,
-     "rateToPrincipal": 1.141371728657,
+     "apy": 0.04717912096295884,
+     "rateToPrincipal": 1.141390978935,
      "poolTokenDecimals": 18,
      "poolTokenAddress": "0x6A29A46E21C730DcA1d8b23d637c101cec605C5B",
      "poolAddress": "0x6A29A46E21C730DcA1d8b23d637c101cec605C5B",
@@ -1828,8 +1828,8 @@
      "platform": "fluid",
      "poolName": "Fluid USDC",
      "chainId": 42161,
-     "apy": 0.04812201090701662,
-     "rateToPrincipal": 1.145778,
+     "apy": 0.0485413414942264,
+     "rateToPrincipal": 1.145798,
      "poolTokenDecimals": 6,
      "poolTokenAddress": "0x1A996cb54bb95462040408C06122D45D6Cdb6096",
      "poolAddress": "0x1A996cb54bb95462040408C06122D45D6Cdb6096",
@@ -1844,8 +1844,8 @@
      "platform": "fluid",
      "poolName": "Fluid USD₮0",
      "chainId": 42161,
-     "apy": 0.043311720012543464,
-     "rateToPrincipal": 1.144738,
+     "apy": 0.04299877681702946,
+     "rateToPrincipal": 1.144755,
      "poolTokenDecimals": 6,
      "poolTokenAddress": "0x4A03F37e7d3fC243e3f99341d36f4b829BEe5E03",
      "poolAddress": "0x4A03F37e7d3fC243e3f99341d36f4b829BEe5E03",
@@ -1860,8 +1860,8 @@
      "platform": "fluid",
      "poolName": "Fluid GHO",
      "chainId": 42161,
-     "apy": 0.046446357538591165,
-     "rateToPrincipal": 1.056681015532,
+     "apy": 0.046341716821596934,
+     "rateToPrincipal": 1.056698445043,
      "poolTokenDecimals": 18,
      "poolTokenAddress": "0x037dFf1C12805707d7c29F163E0F09fC9102657A",
      "poolAddress": "0x037dFf1C12805707d7c29F163E0F09fC9102657A",
@@ -1874,7 +1874,7 @@
    "partialFailures": []
   },
   "metamask-money": {
-   "fetchedAt": 1798509668604,
+   "fetchedAt": 1798521129340,
    "opportunities": [
     {
      "id": "metamask-money-143",
@@ -1883,8 +1883,8 @@
      "poolName": "mUSD Vault (7d APY)",
      "chainId": 143,
      "type": "onchain",
-     "apy": 0.05815567169080871,
-     "rateToPrincipal": 1.031089,
+     "apy": 0.058151342334932465,
+     "rateToPrincipal": 1.031104,
      "poolTokenDecimals": 6,
      "poolTokenAddress": "0x1C8a336051D2024E318A229d01F9F6CF96efD316",
      "poolAddress": "0x1C8a336051D2024E318A229d01F9F6CF96efD316",
@@ -1896,12 +1896,12 @@
    "partialFailures": []
   },
   "aave-app": {
-   "fetchedAt": 1798509668319,
+   "fetchedAt": 1798521129065,
    "opportunities": [],
    "partialFailures": []
   },
   "spiko": {
-   "fetchedAt": 1798509668274,
+   "fetchedAt": 1798521129213,
    "opportunities": [
     {
      "id": "spiko-ustbl-1",
@@ -1939,7 +1939,7 @@
    "partialFailures": []
   },
   "superstate": {
-   "fetchedAt": 1798509668373,
+   "fetchedAt": 1798521129197,
    "opportunities": [
     {
      "id": "superstate-ustb-1",
@@ -1961,7 +1961,7 @@
    "partialFailures": []
   },
   "jupiter-lend": {
-   "fetchedAt": 1798509668256,
+   "fetchedAt": 1798521129181,
    "opportunities": [
     {
      "id": "jupiter-usdc-solana",
@@ -1970,7 +1970,7 @@
      "poolName": "Jupiter Lend USDC",
      "chainId": "solana",
      "apy": 0.04498235394951422,
-     "rateToPrincipal": 1.074721,
+     "rateToPrincipal": 1.074739,
      "poolTokenDecimals": 6,
      "poolTokenAddress": "9BEcn9aPEmhSPbPQeFGjidRiEKki46fVQDyPpSQXPA2D",
      "poolAddress": "9BEcn9aPEmhSPbPQeFGjidRiEKki46fVQDyPpSQXPA2D",
@@ -1985,8 +1985,8 @@
      "platform": "jupiter",
      "poolName": "Jupiter Lend USDT",
      "chainId": "solana",
-     "apy": 0.03686319759987944,
-     "rateToPrincipal": 1.06287,
+     "apy": 0.03675951516296161,
+     "rateToPrincipal": 1.062884,
      "poolTokenDecimals": 6,
      "poolTokenAddress": "Cmn4v2wipYV41dkakDvCgFJpxhtaaKt11NyWV8pjSE8A",
      "poolAddress": "Cmn4v2wipYV41dkakDvCgFJpxhtaaKt11NyWV8pjSE8A",
@@ -2002,7 +2002,7 @@
      "poolName": "Jupiter Lend USDS",
      "chainId": "solana",
      "apy": 0.05950307098765473,
-     "rateToPrincipal": 1.078793,
+     "rateToPrincipal": 1.078815,
      "poolTokenDecimals": 6,
      "poolTokenAddress": "j14XLJZSVMcUYpAfajdZRpnfHUpJieZHS4aPektLWvh",
      "poolAddress": "j14XLJZSVMcUYpAfajdZRpnfHUpJieZHS4aPektLWvh",
@@ -2017,8 +2017,8 @@
      "platform": "jupiter",
      "poolName": "Jupiter Lend USDG",
      "chainId": "solana",
-     "apy": 0.06918855335424046,
-     "rateToPrincipal": 1.087462,
+     "apy": 0.06364320089761177,
+     "rateToPrincipal": 1.087486,
      "poolTokenDecimals": 6,
      "poolTokenAddress": "9fvHrYNw1A8Evpcj7X2yy4k4fT7nNHcA9L6UsamNHAif",
      "poolAddress": "9fvHrYNw1A8Evpcj7X2yy4k4fT7nNHcA9L6UsamNHAif",
@@ -2034,7 +2034,7 @@
      "poolName": "Jupiter Lend EURC",
      "chainId": "solana",
      "apy": 0.027573295132011566,
-     "rateToPrincipal": 1.054467,
+     "rateToPrincipal": 1.054477,
      "poolTokenDecimals": 6,
      "poolTokenAddress": "GcV9tEj62VncGithz4o4N9x6HWXARxuRgEAYk9zahNA8",
      "poolAddress": "GcV9tEj62VncGithz4o4N9x6HWXARxuRgEAYk9zahNA8",
@@ -2049,8 +2049,8 @@
      "platform": "jupiter",
      "poolName": "Jupiter Lend JupUSD",
      "chainId": "solana",
-     "apy": 0.054640554811230535,
-     "rateToPrincipal": 1.055166,
+     "apy": 0.055062493324548045,
+     "rateToPrincipal": 1.055187,
      "poolTokenDecimals": 6,
      "poolTokenAddress": "7GxATsNMnaC88vdwd2t3mwrFuQwwGvmYPrUQ4D6FotXk",
      "poolAddress": "7GxATsNMnaC88vdwd2t3mwrFuQwwGvmYPrUQ4D6FotXk",
@@ -2063,7 +2063,7 @@
    "partialFailures": []
   },
   "kamino-lend": {
-   "fetchedAt": 1798509668529,
+   "fetchedAt": 1798521129083,
    "opportunities": [
     {
      "id": "kamino-usdc-solana",
@@ -2071,7 +2071,7 @@
      "platform": "kamino",
      "poolName": "Kamino USDC",
      "chainId": "solana",
-     "apy": 0.04362616023241839,
+     "apy": 0.043697984611606566,
      "rateToPrincipal": 1,
      "poolTokenDecimals": 6,
      "poolTokenAddress": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
@@ -2087,7 +2087,7 @@
      "platform": "kamino",
      "poolName": "Kamino USDT",
      "chainId": "solana",
-     "apy": 0.032695550012932895,
+     "apy": 0.032507421992344465,
      "rateToPrincipal": 1,
      "poolTokenDecimals": 6,
      "poolTokenAddress": "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB",
@@ -2103,7 +2103,7 @@
      "platform": "kamino",
      "poolName": "Kamino PYUSD",
      "chainId": "solana",
-     "apy": 0.044314468468379165,
+     "apy": 0.044308603694450444,
      "rateToPrincipal": 1,
      "poolTokenDecimals": 6,
      "poolTokenAddress": "2b1kV6DkPAnxd5ixfnxCpjxmKwqjjaYmCZfHsFu24GXo",
@@ -2119,7 +2119,7 @@
      "platform": "kamino",
      "poolName": "Kamino USDG",
      "chainId": "solana",
-     "apy": 0.04039576424868807,
+     "apy": 0.040519650285416375,
      "rateToPrincipal": 1,
      "poolTokenDecimals": 6,
      "poolTokenAddress": "2u1tszSeqZ3qBWF3uNGPFc8TzMk2tdiwknnRMWGWjGWH",
@@ -2135,7 +2135,7 @@
      "platform": "kamino",
      "poolName": "Kamino USDS",
      "chainId": "solana",
-     "apy": 0.03850899053939938,
+     "apy": 0.038509470495071696,
      "rateToPrincipal": 1,
      "poolTokenDecimals": 6,
      "poolTokenAddress": "USDSwr9ApdHk5bvJKMjzff41FfuX8bSxdKcR81vTwcA",
@@ -2150,29 +2150,29 @@
   }
  },
  "balances": {
-  "42161:0x724dc807b04555b71ed48a6896b6f41593b8c637:0xba12222222228d8ba445958a75a0704d566bf2c8": "1",
-  "42161:0xaf88d065e77c8cc2239327c5edb3a432268e5831:0xba12222222228d8ba445958a75a0704d566bf2c8": "7570402031",
-  "42161:0xfd086bc7cd5c481dcc9c85ebe478a1c0b69fcbb9:0xba12222222228d8ba445958a75a0704d566bf2c8": "66116865416",
-  "42161:0xddb46999f8891663a8f2828d25298f70416d7610:0x2b05f8e1cacc6974fd79a673a341fe1f58d27266": "69263981228508612219027279",
-  "42161:0xaf88d065e77c8cc2239327c5edb3a432268e5831:0x2b05f8e1cacc6974fd79a673a341fe1f58d27266": "10000000000000",
   "8453:0x5875eee11cf8398102fdad704c9e96607675467a:0xba12222222228d8ba445958a75a0704d566bf2c8": "22647981902650982",
-  "8453:0x833589fcd6edb6e08f4c7c32d4f71b54bda02913:0xba12222222228d8ba445958a75a0704d566bf2c8": "53288094139",
+  "8453:0x833589fcd6edb6e08f4c7c32d4f71b54bda02913:0xba12222222228d8ba445958a75a0704d566bf2c8": "53446213661",
   "8453:0x820c137fa70c8691f0e44dc420a5e53c168921dc:0xba12222222228d8ba445958a75a0704d566bf2c8": "50806018829268591",
   "8453:0x60a3e35cc302bfa44cb288bc5a4f316fdb1adb42:0xba12222222228d8ba445958a75a0704d566bf2c8": "2502510",
-  "8453:0x5875eee11cf8398102fdad704c9e96607675467a:0x1601843c5e9bc251a3272907010afa41fa18347e": "3858722707232701484009053",
-  "8453:0x833589fcd6edb6e08f4c7c32d4f71b54bda02913:0x1601843c5e9bc251a3272907010afa41fa18347e": "998765768260",
-  "8453:0x820c137fa70c8691f0e44dc420a5e53c168921dc:0x1601843c5e9bc251a3272907010afa41fa18347e": "1443077502155817727407949",
-  "100:0xaf204776c7245bf4147c2612bf6e5972ee483701:0xba12222222228d8ba445958a75a0704d566bf2c8": "29793488420379453919160",
-  "100:0xddafbb505ad214d7b80b1f830fccc89b60fb7a83:0xba12222222228d8ba445958a75a0704d566bf2c8": "1639336423",
-  "100:0xe91d153e0b41518a2ce8dd3d7944fa863463a97d:0xba12222222228d8ba445958a75a0704d566bf2c8": "157517505200577950354125",
-  "100:0xcb444e90d8198415266c6a2724b7900fb12fc56e:0xba12222222228d8ba445958a75a0704d566bf2c8": "3319669670163854127549",
-  "1:0x98c23e9d8f34fefb1b7bd6a91b7ff122f4e16f5c:0x464c71f6c2f760dda6093dcb91c24c39e5d6e18c": "3079578645684",
-  "1:0x018008bfb33d285247a21d44e50697654f754e63:0x464c71f6c2f760dda6093dcb91c24c39e5d6e18c": "255083750136519729227289",
-  "1:0x23878914efe38d27c4d67ab83ed1b93a74d4086a:0x464c71f6c2f760dda6093dcb91c24c39e5d6e18c": "3760552131339",
+  "8453:0x5875eee11cf8398102fdad704c9e96607675467a:0x1601843c5e9bc251a3272907010afa41fa18347e": "3926462051574364643862307",
+  "8453:0x833589fcd6edb6e08f4c7c32d4f71b54bda02913:0x1601843c5e9bc251a3272907010afa41fa18347e": "1000246413229",
+  "8453:0x820c137fa70c8691f0e44dc420a5e53c168921dc:0x1601843c5e9bc251a3272907010afa41fa18347e": "1442906100803010032914887",
+  "42161:0x724dc807b04555b71ed48a6896b6f41593b8c637:0xba12222222228d8ba445958a75a0704d566bf2c8": "1",
+  "42161:0xaf88d065e77c8cc2239327c5edb3a432268e5831:0xba12222222228d8ba445958a75a0704d566bf2c8": "7619978294",
+  "42161:0xfd086bc7cd5c481dcc9c85ebe478a1c0b69fcbb9:0xba12222222228d8ba445958a75a0704d566bf2c8": "66634510844",
+  "42161:0xddb46999f8891663a8f2828d25298f70416d7610:0x2b05f8e1cacc6974fd79a673a341fe1f58d27266": "69262907955323612219027279",
+  "42161:0xaf88d065e77c8cc2239327c5edb3a432268e5831:0x2b05f8e1cacc6974fd79a673a341fe1f58d27266": "10001203589241",
+  "100:0xaf204776c7245bf4147c2612bf6e5972ee483701:0xba12222222228d8ba445958a75a0704d566bf2c8": "29796931166915498243813",
+  "100:0xddafbb505ad214d7b80b1f830fccc89b60fb7a83:0xba12222222228d8ba445958a75a0704d566bf2c8": "1642605941",
+  "100:0xe91d153e0b41518a2ce8dd3d7944fa863463a97d:0xba12222222228d8ba445958a75a0704d566bf2c8": "157519242771321092797645",
+  "100:0xcb444e90d8198415266c6a2724b7900fb12fc56e:0xba12222222228d8ba445958a75a0704d566bf2c8": "3319669745177878657603",
+  "1:0x98c23e9d8f34fefb1b7bd6a91b7ff122f4e16f5c:0x464c71f6c2f760dda6093dcb91c24c39e5d6e18c": "3079617975803",
+  "1:0x018008bfb33d285247a21d44e50697654f754e63:0x464c71f6c2f760dda6093dcb91c24c39e5d6e18c": "255085677924328162890035",
+  "1:0x23878914efe38d27c4d67ab83ed1b93a74d4086a:0x464c71f6c2f760dda6093dcb91c24c39e5d6e18c": "3760594703272",
   "1:0x00907f9921424583e7ffbfedf84f92b7b2be4977:0x464c71f6c2f760dda6093dcb91c24c39e5d6e18c": "155608639874308196225357",
   "1:0x4c612e3b15b96ff9a6faed838f8d07d479a8dd4c:0x464c71f6c2f760dda6093dcb91c24c39e5d6e18c": "8251997331833146394",
-  "1:0x32a6268f9ba3642dda7892add74f1d34469a4259:0x464c71f6c2f760dda6093dcb91c24c39e5d6e18c": "2492900215016777822591",
-  "1:0xaa6e91c82942aeae040303bf96c15a6dbcb82ca0:0x464c71f6c2f760dda6093dcb91c24c39e5d6e18c": "2220901997",
+  "1:0x32a6268f9ba3642dda7892add74f1d34469a4259:0x464c71f6c2f760dda6093dcb91c24c39e5d6e18c": "2492903912962444730358",
+  "1:0xaa6e91c82942aeae040303bf96c15a6dbcb82ca0:0x464c71f6c2f760dda6093dcb91c24c39e5d6e18c": "2220916323",
   "1:0xaa0200d169ff3ba9385c12e073c5d1d30434ae7b:0x464c71f6c2f760dda6093dcb91c24c39e5d6e18c": "898672548",
   "1:0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48:0x464c71f6c2f760dda6093dcb91c24c39e5d6e18c": "95170158301",
   "1:0xdac17f958d2ee523a2206206994597c13d831ec7:0x464c71f6c2f760dda6093dcb91c24c39e5d6e18c": "32570814534",
@@ -2182,7 +2182,7 @@
   "1:0x562ea6fffd1293b9433e7b81a2682c31892ea013:0x000000000004444c5dc75cb358380d2e3de08a90": "194554",
   "1:0x5e293d57f13269cf40729042356c30b083c1ac29:0x000000000004444c5dc75cb358380d2e3de08a90": "97105",
   "1:0xbba4d1cecc111bdc74bd2f95050fb11acb3b8a5e:0x000000000004444c5dc75cb358380d2e3de08a90": "4",
-  "1:0xa3931d71877c0e7a3148cb7eb4463524fec27fbd:0x000000000004444c5dc75cb358380d2e3de08a90": "133551281582737692864600",
+  "1:0xa3931d71877c0e7a3148cb7eb4463524fec27fbd:0x000000000004444c5dc75cb358380d2e3de08a90": "133682985726277606549436",
   "1:0xdd0f28e19c1780eb6396170735d45153d261490d:0x000000000004444c5dc75cb358380d2e3de08a90": "131052068073698563737",
   "1:0xbeefff68cc520d68f82641eff84330c631e2490e:0x000000000004444c5dc75cb358380d2e3de08a90": "198017586369994406",
   "1:0xbeefb9f61cc44895d8aec381373555a64191a9c4:0x000000000004444c5dc75cb358380d2e3de08a90": "27690502537583307888",
@@ -2191,12 +2191,12 @@
   "1:0x68aea7b82df6ccdf76235d46445ed83f85f845a3:0x000000000004444c5dc75cb358380d2e3de08a90": "33711679825446032788",
   "1:0x56a76b428244a50513ec81e225a293d128fd581d:0x000000000004444c5dc75cb358380d2e3de08a90": "27977328215281379",
   "1:0x2ed10624315b74a78f11fabedaa1a228c198aefb:0x000000000004444c5dc75cb358380d2e3de08a90": "9082385728992475598",
-  "1:0x98c23e9d8f34fefb1b7bd6a91b7ff122f4e16f5c:0x000000000004444c5dc75cb358380d2e3de08a90": "3195588285",
-  "1:0x018008bfb33d285247a21d44e50697654f754e63:0x000000000004444c5dc75cb358380d2e3de08a90": "468447389056826937262",
-  "1:0x23878914efe38d27c4d67ab83ed1b93a74d4086a:0x000000000004444c5dc75cb358380d2e3de08a90": "2125682538",
+  "1:0x98c23e9d8f34fefb1b7bd6a91b7ff122f4e16f5c:0x000000000004444c5dc75cb358380d2e3de08a90": "3195629097",
+  "1:0x018008bfb33d285247a21d44e50697654f754e63:0x000000000004444c5dc75cb358380d2e3de08a90": "468450929333951736525",
+  "1:0x23878914efe38d27c4d67ab83ed1b93a74d4086a:0x000000000004444c5dc75cb358380d2e3de08a90": "2125706878",
   "1:0x4c612e3b15b96ff9a6faed838f8d07d479a8dd4c:0x000000000004444c5dc75cb358380d2e3de08a90": "86500670704941927296",
-  "1:0x32a6268f9ba3642dda7892add74f1d34469a4259:0x000000000004444c5dc75cb358380d2e3de08a90": "1613905657854151960",
-  "1:0xaa6e91c82942aeae040303bf96c15a6dbcb82ca0:0x000000000004444c5dc75cb358380d2e3de08a90": "246626959",
+  "1:0x32a6268f9ba3642dda7892add74f1d34469a4259:0x000000000004444c5dc75cb358380d2e3de08a90": "1613908051907230502",
+  "1:0xaa6e91c82942aeae040303bf96c15a6dbcb82ca0:0x000000000004444c5dc75cb358380d2e3de08a90": "246628550",
   "1:0xaa0200d169ff3ba9385c12e073c5d1d30434ae7b:0x000000000004444c5dc75cb358380d2e3de08a90": "4152049",
   "1:0x6bf183243fdd1e306ad2c4450bc7dcf6f0bf8aa6:0x000000000004444c5dc75cb358380d2e3de08a90": "7353079660",
   "1:0xa484ab92fe32b143aee7019fc1502b1daa522d31:0x000000000004444c5dc75cb358380d2e3de08a90": "1618084520",
@@ -2204,25 +2204,25 @@
   "1:0xffec096c087c13cc268497b89a613cace4df9a48:0x000000000004444c5dc75cb358380d2e3de08a90": "47848055000434811924",
   "1:0x28b3a8fb53b741a8fd78c0fb9a6b2393d896a43d:0x000000000004444c5dc75cb358380d2e3de08a90": "10632412",
   "1:0xe2e7a17dff93280dec073c995595155283e3c372:0x000000000004444c5dc75cb358380d2e3de08a90": "21562569",
-  "1:0x4dedf26112b3ec8ec46e7e31ea5e123490b05b8b:0x000000000004444c5dc75cb358380d2e3de08a90": "55549474618184376795",
-  "1:0x377c3bd93f2a2984e1e7be6a5c22c525ed4a4815:0x000000000004444c5dc75cb358380d2e3de08a90": "96739780",
-  "1:0xe7df13b8e3d6740fe17cbe928c7334243d86c92f:0x000000000004444c5dc75cb358380d2e3de08a90": "255223148",
-  "1:0xc02ab1a5eaa8d1b114ef786d9bde108cd4364359:0x000000000004444c5dc75cb358380d2e3de08a90": "47428778057312594280",
+  "1:0x4dedf26112b3ec8ec46e7e31ea5e123490b05b8b:0x000000000004444c5dc75cb358380d2e3de08a90": "55550142373610756662",
+  "1:0x377c3bd93f2a2984e1e7be6a5c22c525ed4a4815:0x000000000004444c5dc75cb358380d2e3de08a90": "96741246",
+  "1:0xe7df13b8e3d6740fe17cbe928c7334243d86c92f:0x000000000004444c5dc75cb358380d2e3de08a90": "255226660",
+  "1:0xc02ab1a5eaa8d1b114ef786d9bde108cd4364359:0x000000000004444c5dc75cb358380d2e3de08a90": "47429325278982475774",
   "1:0x9fb7b4477576fe5b32be4c1843afb1e55f251b33:0x000000000004444c5dc75cb358380d2e3de08a90": "263901796",
   "1:0x5c20b550819128074fd538edf79791733ccedd18:0x000000000004444c5dc75cb358380d2e3de08a90": "1498968305",
   "1:0x6a29a46e21c730dca1d8b23d637c101cec605c5b:0x000000000004444c5dc75cb358380d2e3de08a90": "799002740163502728470",
-  "1:0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48:0x000000000004444c5dc75cb358380d2e3de08a90": "29495292182284",
-  "1:0xdac17f958d2ee523a2206206994597c13d831ec7:0x000000000004444c5dc75cb358380d2e3de08a90": "50423505650445",
-  "1:0x6b175474e89094c44da98b954eedeac495271d0f:0x000000000004444c5dc75cb358380d2e3de08a90": "343106896359116989531957",
-  "1:0xdc035d45d973e3ec169d2276ddab16f1e407384f:0x000000000004444c5dc75cb358380d2e3de08a90": "81625326093379884817022881",
+  "1:0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48:0x000000000004444c5dc75cb358380d2e3de08a90": "29302504593696",
+  "1:0xdac17f958d2ee523a2206206994597c13d831ec7:0x000000000004444c5dc75cb358380d2e3de08a90": "51551296532817",
+  "1:0x6b175474e89094c44da98b954eedeac495271d0f:0x000000000004444c5dc75cb358380d2e3de08a90": "338872739096859671911644",
+  "1:0xdc035d45d973e3ec169d2276ddab16f1e407384f:0x000000000004444c5dc75cb358380d2e3de08a90": "79871748063347716816981984",
   "1:0x39b8b6385416f4ca36a20319f70d28621895279d:0x000000000004444c5dc75cb358380d2e3de08a90": "60937168317761701067738",
-  "1:0x1abaea1f7c830bd89acc67ec4af516284b1bc33c:0x000000000004444c5dc75cb358380d2e3de08a90": "1686525776142",
-  "1:0xe7c3d8c9a439fede00d2600032d5db0be71c3c29:0x000000000004444c5dc75cb358380d2e3de08a90": "42575867546327879990844367",
+  "1:0x1abaea1f7c830bd89acc67ec4af516284b1bc33c:0x000000000004444c5dc75cb358380d2e3de08a90": "1663482333957",
+  "1:0xe7c3d8c9a439fede00d2600032d5db0be71c3c29:0x000000000004444c5dc75cb358380d2e3de08a90": "44273623584154656387774929",
   "1:0xa3931d71877c0e7a3148cb7eb4463524fec27fbd:0xba12222222228d8ba445958a75a0704d566bf2c8": "9639291720912",
-  "1:0x23878914efe38d27c4d67ab83ed1b93a74d4086a:0xba12222222228d8ba445958a75a0704d566bf2c8": "3171589",
-  "1:0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48:0xba12222222228d8ba445958a75a0704d566bf2c8": "244875287584",
-  "1:0xdac17f958d2ee523a2206206994597c13d831ec7:0xba12222222228d8ba445958a75a0704d566bf2c8": "74739286471",
-  "1:0x6b175474e89094c44da98b954eedeac495271d0f:0xba12222222228d8ba445958a75a0704d566bf2c8": "71211477170018759687114",
+  "1:0x23878914efe38d27c4d67ab83ed1b93a74d4086a:0xba12222222228d8ba445958a75a0704d566bf2c8": "3171625",
+  "1:0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48:0xba12222222228d8ba445958a75a0704d566bf2c8": "244376646628",
+  "1:0xdac17f958d2ee523a2206206994597c13d831ec7:0xba12222222228d8ba445958a75a0704d566bf2c8": "75320012405",
+  "1:0x6b175474e89094c44da98b954eedeac495271d0f:0xba12222222228d8ba445958a75a0704d566bf2c8": "71482327988032773952366",
   "1:0x1abaea1f7c830bd89acc67ec4af516284b1bc33c:0xba12222222228d8ba445958a75a0704d566bf2c8": "1",
   "1:0xbeefb9f61cc44895d8aec381373555a64191a9c4:0x53e82abbb12638f09d9e624578ccb666217a765e": "8063749272698767784886563",
   "1:0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48:0x53e82abbb12638f09d9e624578ccb666217a765e": "1024928",
@@ -2239,9 +2239,9 @@
   "1:0xbba4d1cecc111bdc74bd2f95050fb11acb3b8a5e:0xe8a8b458bcd1ececc6b6b58f80929b29ccecff40": "1099442052",
   "1:0xfa8c3e8aad32b2819c371b205c5ba1aeb72f7f29:0xe8a8b458bcd1ececc6b6b58f80929b29ccecff40": "15643478",
   "1:0xa3931d71877c0e7a3148cb7eb4463524fec27fbd:0xe8a8b458bcd1ececc6b6b58f80929b29ccecff40": "133139292743265635",
-  "1:0x98c23e9d8f34fefb1b7bd6a91b7ff122f4e16f5c:0xe8a8b458bcd1ececc6b6b58f80929b29ccecff40": "52397",
-  "1:0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48:0xe8a8b458bcd1ececc6b6b58f80929b29ccecff40": "256062675147",
-  "1:0xdac17f958d2ee523a2206206994597c13d831ec7:0xe8a8b458bcd1ececc6b6b58f80929b29ccecff40": "659883416094",
+  "1:0x98c23e9d8f34fefb1b7bd6a91b7ff122f4e16f5c:0xe8a8b458bcd1ececc6b6b58f80929b29ccecff40": "52398",
+  "1:0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48:0xe8a8b458bcd1ececc6b6b58f80929b29ccecff40": "256078778715",
+  "1:0xdac17f958d2ee523a2206206994597c13d831ec7:0xe8a8b458bcd1ececc6b6b58f80929b29ccecff40": "660284765378",
   "1:0x6b175474e89094c44da98b954eedeac495271d0f:0xe8a8b458bcd1ececc6b6b58f80929b29ccecff40": "326887955988682194435738",
   "1:0xdc035d45d973e3ec169d2276ddab16f1e407384f:0xe8a8b458bcd1ececc6b6b58f80929b29ccecff40": "219725000000000000000",
   "1:0x39b8b6385416f4ca36a20319f70d28621895279d:0xe8a8b458bcd1ececc6b6b58f80929b29ccecff40": "50000000000000000",
@@ -2249,16 +2249,16 @@
   "1:0xffec096c087c13cc268497b89a613cace4df9a48:0xdace1121e10500e9e29d071f01593fd76b000f08": "23896234204509579145835",
   "1:0xa3931d71877c0e7a3148cb7eb4463524fec27fbd:0x1601843c5e9bc251a3272907010afa41fa18347e": "7339233343777494568535084",
   "1:0x56a76b428244a50513ec81e225a293d128fd581d:0x1601843c5e9bc251a3272907010afa41fa18347e": "728492700595213433",
-  "1:0x98c23e9d8f34fefb1b7bd6a91b7ff122f4e16f5c:0x1601843c5e9bc251a3272907010afa41fa18347e": "59214",
-  "1:0x23878914efe38d27c4d67ab83ed1b93a74d4086a:0x1601843c5e9bc251a3272907010afa41fa18347e": "6022501",
-  "1:0x32a6268f9ba3642dda7892add74f1d34469a4259:0x1601843c5e9bc251a3272907010afa41fa18347e": "5755285517981632",
-  "1:0x4dedf26112b3ec8ec46e7e31ea5e123490b05b8b:0x1601843c5e9bc251a3272907010afa41fa18347e": "256873588789171660943315521",
-  "1:0x377c3bd93f2a2984e1e7be6a5c22c525ed4a4815:0x1601843c5e9bc251a3272907010afa41fa18347e": "5332252137211",
-  "1:0xe7df13b8e3d6740fe17cbe928c7334243d86c92f:0x1601843c5e9bc251a3272907010afa41fa18347e": "237219493723420",
-  "1:0xc02ab1a5eaa8d1b114ef786d9bde108cd4364359:0x1601843c5e9bc251a3272907010afa41fa18347e": "537056602499537721853300225"
+  "1:0x98c23e9d8f34fefb1b7bd6a91b7ff122f4e16f5c:0x1601843c5e9bc251a3272907010afa41fa18347e": "59215",
+  "1:0x23878914efe38d27c4d67ab83ed1b93a74d4086a:0x1601843c5e9bc251a3272907010afa41fa18347e": "6022570",
+  "1:0x32a6268f9ba3642dda7892add74f1d34469a4259:0x1601843c5e9bc251a3272907010afa41fa18347e": "5755294055320196",
+  "1:0x4dedf26112b3ec8ec46e7e31ea5e123490b05b8b:0x1601843c5e9bc251a3272907010afa41fa18347e": "256876676644349169484490847",
+  "1:0x377c3bd93f2a2984e1e7be6a5c22c525ed4a4815:0x1601843c5e9bc251a3272907010afa41fa18347e": "5332332952679",
+  "1:0xe7df13b8e3d6740fe17cbe928c7334243d86c92f:0x1601843c5e9bc251a3272907010afa41fa18347e": "237252743288311",
+  "1:0xc02ab1a5eaa8d1b114ef786d9bde108cd4364359:0x1601843c5e9bc251a3272907010afa41fa18347e": "537062798927590022626327515"
  },
  "sexyDaiAssets": {
-  "0xaf204776c7245bf4147c2612bf6e5972ee483701:29793488420379453919160": "37957058083668113765063"
+  "0xaf204776c7245bf4147c2612bf6e5972ee483701:29796931166915498243813": "37962087743537678207466"
  },
  "solana": {
   "balances": {
@@ -2268,9 +2268,9 @@
     "uiAmount": 7030552.413983
    },
    "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v:ApniVWuZbZoruTAJdyJcLBA4AVw4DKGdV5fHxo6qrAZT": {
-    "balance": "142484739969",
+    "balance": "143248665332",
     "decimals": 6,
-    "uiAmount": 142484.739969
+    "uiAmount": 143248.665332
    },
    "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v:7RQXW5KEBgHCcy1eSNs1Kh7BWaEL46q8jb9t18S151bL": {
     "balance": "3164971681",
@@ -2302,11 +2302,12 @@
      "chain": "solana",
      "address": "XsbEhLAtcf6HdfpFZ5xEMdqW8nfAvcsP5bdudRLJzJp",
      "symbol": "AAPLx",
-     "price": 344.41503191360226,
+     "logo": "https://xstocks-metadata.backed.fi/logos/tokens/AAPLx.png",
+     "price": 343.5460174674749,
      "priceSource": "jupiter",
-     "change24h": -0.0007788990435833891,
-     "amount": 334.62855043,
-     "value": 115251.10287555092
+     "change24h": -0.006980571422223173,
+     "amount": 332.41507525,
+     "value": 114199.87524828847
     },
     {
      "isin": "US64110L1061",
@@ -2316,9 +2317,10 @@
      "chain": "solana",
      "address": "XsEH7wWfJJu2ZT3UCFeVfALnVA6CP5ur7Ee11KmzVpL",
      "symbol": "NFLXx",
+     "logo": "https://xstocks-metadata.backed.fi/logos/tokens/NFLXx.png",
      "price": 64.17775586468899,
      "priceSource": "jupiter",
-     "change24h": -0.017516441174065766,
+     "change24h": -0.014256510445668282,
      "amount": 140.6441604,
      "value": 9026.22658994536
     }
@@ -2328,7 +2330,11 @@
     "wallets": [],
     "prices": []
    },
-   "fetchedAt": 1798509674214
+   "fetchedAt": 1798521141689
+  },
+  "logos": {
+   "https://xstocks-metadata.backed.fi/logos/tokens/AAPLx.png": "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",
+   "https://xstocks-metadata.backed.fi/logos/tokens/NFLXx.png": "iVBORw0KGgoAAAANSUhEUgAAAZAAAAGQCAYAAACAvzbMAAAnkUlEQVR42u3dW7MkWXne8eddmVXV5+kTMALkAUYzAizQDAhhpBvJ4Qg5sC8cDodCX8AX/hr+Cr72lcM3coTChzuHscMhiUAIzACDOGgEYkAgxPRxumd3VVau1xdZuXft6tp71yGrKlfm/xfR0TM9h66uWivfetbKXK+99NJLLmCBu6soCo3HY02nU5mZzIw3piefvbsrz3ONRiMNBgM+eyyV8xbgLCEEZVkmd1eMUe7Vdw0uJt1Uf76SlGWZsixTCIE3BmdfI3gLsIyZKcsyDYdDDQYDhRBOXWDQTe6uEIIGg4GGw6GyLOMLA85EAsGZzEx5np+6gJBEumcxecwXD+A8JBBcqE4iw+GQJNJRdfKoP2eKB1ZBAsFK6gtKXTxIIulbljwGgwHFAysjgWBlJJHuIXlgGyQQrIUkkj6SB5pCAsHaSCLpI3mgCSQQbIQkkh6SB5pGAsHGSCLpIXmgSSQQbIUk0n4kD+wKCQRbI4m0H8kDu0ACQSNIIu1D8sCukUDQGJJI+5A8sEskEDSKJHJ4JA/sCwkEjSOJHB7JA/tAAsFOkET2j+SBfSOBYGdIIvtH8sA+kUCwUySR3SN54FBIINg5ksjukTxwCCQQ7AVJpHkkDxwaCQR7QxJpHskDh0QCwV6RRLZH8kBbkECwdySR7ZE80AYkEBwESWR9JA+0DQkEB0MSWR/JA21CAsFBkUQuRvJAW5FAcHAkkYuRPNBGJBC0AknkeSQPtB0JBK1BEnkeyQNtRgJBq5BESB5IBwkErUMSIXkgDSQQtFIfkwjJA6khgaC1+phESB5ICQkErdaHJELyQKpIIGi9PiQRkgdSRAJBErqYREgeSB0JBMnoYhIheSBlJBAkpQtJhOSBriCBIDldSCIkD3QBCQRJSjGJkDzQNSQQJCvFJELyQJeQQJC0FJIIyQNdRQJB8lJIIiQPdBEJBJ3QxiRC8kDXkUDQGW1MIiQPdBkJBJ3ShiRC8kBfkEDQOW1IIiQP9AEJBJ10iCRC8kDfkEDQWYdIIiQP9AkJBJ22jyRC8kBfkUDQeftIIiQP9BEJBL2wiyRC8kDfkUDQG7tIIiQP9BkJBL3SRBIheQAVEgh6p4kkQvIASCDoqU2SCMkDOI0Egt7aJImQPIATJBD02ipJhOQBLEcCQe+tkkRIHsDzSCCAzk8i9T8neQCnkUCAmWVJhOQBnI0EAsxZTCKSSB7AGSggwIIQwqmCEUJQCIR1YBEFBFhgZsqy7FTiOFRfdaDNKCDAEhQM4GLkcgDARiggAICNUEAAABuhgAAANkIBAQBshAICANgIBQQAsBEKCABgIxQQAMBGKCAAgI1QQAAAG+EsLDTK9vz/r//e5372Vr0jq/8Z2ioyrHEGCgiWmr8IR612kdvlxdtmr2NqJ39fSirNFPwkSg/dNVB7i0iU5CZFmWz2Ott+gR64s1SBpSggOMUkTUx6eVLqi+8eKZpp6FKRBfnsn+uMk2qHrp1dvE3SOJieWnXhNUlHJh3Nfu2JmaJJb+VBfx9MQ7WviESTRtF1ObquRlecTcDrZXszk0l6e5Dp3WDKWvie4rAoIDil+qZvuhKjfqeIejFkuhldXsSqgJwTRYJ2uxxjfvr/b5KCXFOZplb9/r8Ipn9767Lezk0jb8e3e5NUSPqX7z7T7z8dK3Mpm12Kzds9CYOk/3D7mt64NFDuTgHBKRQQPMckjc00yjLdjdJ7ZistYUz38MJ8yS/WiaSQ9MHo+nePj/Tvb15WMUsrhxZVJbPXjwrdnkYdhdOvq+1LWBQNnIWlTSyVu6uMrskaF2Hbw4+w5Mf86yskfXoa9elnhcazZZe2TDSTVNjJXlEKG/7AReMaOMUlZZLuK6pIaJAEVRvr73fTa0WpYXSVLXuN9DlEl1BAsJRJKmPUY1V34KTyTdlVrct+poi6U5YqxUUb2BUKCJYymeSuv5fL1Y69hFW5pI9F6ROTsjX7IEAXUUCwVJSUufRujHrP0hko9fMht1z6zKTUJXcehAN2hAKCM5mZyhj1jjypZwDml7F+pahSCAMdaB7zCufK5HrgMbmloKmkj0TpNybT1m2kA11BAcGZXFKQ6T13PU1osNRHhFyV9NuTUldjpIgAO0ABwblMUoxR9xJbxoqzwf2PS9eHWcYCdoI5hXO5qocKH3hc66HCQzNVy1gfiq5PTUoe2AN2gAKCC5mZjtz17mzApHAxrk/vvSzT70xKXWMZC2gcBQQXMkkeox4otuZokHW8Gl0vFaUmLGMBjWI+4ULVMpZ0313jhC7C9TLWB6P0qUkpidNkgSZRQLDaQDFpEqMeWTrLWJq9zoGkz09KXYk8VAg0el3gLcCq4mwz3SydJ0LqQvdq6foId2MBjWIuYSUuaeDSA496ltDACZImkj7k0ivTKHeOUAeanF/ASsykIroeSskdbTJy129MXTLncEWgIRQQrCdGPfComNjRJqWk16dRN6JrahzxDjSBAoKV1YcUPlTUWOlchIOqFr2vFFH/4miiKeUDaGxuASszM02j656ld0JvMOkPjqa6OWs0BWA7FBCsP2hi1EOPiok1miokvVJKr4+nreqXDiR7LeAtwDqqfummx9GTazQVJd1w6fPjdvZLB1JDAcHazKToMbllLElykz47jXpxWmpKu1tgKxQQbDZwXHoY02o0VR9t8qtR+nhRqhB3YwFbXQd4C7Aunw2cJ+56L7FBVEq65tInpq7MORsL2AYFBBtJtdGUVLXp/bXocuIHsBUKCDZSN5q6n1ijqSDpyEy/NYn69KTUmH0QYKv5BGzEzPRsrl96KimklPSCu/7w6Vg5y1jAxigg2NjJMlZMbiCVkj5buF6eTJPqcQK0CfMGGztuNCVP6ph0U/VQ4Yei9LnJlAQCbIgCgu0GkEmTMuqx0lrGkiSZ9LvjUjfolw5sNv95C7Ct6K57SqvRlFQVu5ej9PKEfunAJpgz2Eq9jPXAqxN6U1vG+kCUPjmNEpvpwNooINh+EM0aTT1Qeo2mhnK9UlbPhHA7L7Dm3OctQCM86qGiPLHnKgqTfnMadZNGU8DaKCDY2nGjKU+v0dREs0ZT701UUD6AtecQsDVT1WjqodJbxpJJ//zZVLfLUlM+SmBlFBA0Z9YvPbllLEmvTqXXxlNNaDQFrIwCgkbUy1gPFHWkdJaxTNVT6VclfYFGU8BaKCBojJmpnPVLz5XOMpapajT1GRpNAWuhgKDZARWjHnn1ZHdqjaY+HKVP0GgKWH2+8xagKSf90mNS/dKlahnrukufpNEUsDIKCBpV9Ut33VN6Z2MFuV6OTvwAVp4zQNODatZoKqW9hLrR1G+PS702ptEUsOq8ARpT9Us3PXXXuwkuY12T9K/fo9EUsAoKCBpnkjxG3ff0+qXTaApYHfMDjav7pT/yqCKhpSCTNJH04ej6/GSqyEcJnIsCgt0MLDMdxarRVEoppHomxPSFcambZclDhcB585y3ALuSaqMpSXq1lD5WlCxjAedgbmAnjvule9QkoYFWN5q669KniiiJzXTgLBQQ7G5wmWYn9Ka1mV6d6+X69dKZIMB5c9zd5c53LOyGu+u+PLkTeqOkj5eu69FV0mgKeG5eu7tCURQqy5IigmPRpBsxbv0sRP1NPsVGU2ObNZo6mmhK+QBO5rW7yrJUURQK4/FYk8lEZcn9JpgNEFVHs5u2X3aqG02l2C89mPQHR9PG7sbiKxq6oCxLTSYTjcdjhel0qul0qjqJAFLDF7uEG029Ukqvj6cab9FoylUd73I5Os+WIGl18qjrRjAzxRhVFAVJBI077peeYKOpKOmGS5/fotFU/efNJF32ai8ISFGdPIqiUIzV7fmhvke/riwkETQt1UZTrqrR1OvTqA800GiKJSykall9sPlnpOokMplMSCJoXMqNpv4RjabQY3XymEwmx8njeF67u8xMJBHsSqqNpuplrKuSXimdE3rRO2clDzOrbuNdPGaCJIJdOG40ZWk1mnJJA3d9vHQ58QM9cl7yqOb0wjE/JBHsUsqNpj47ifrkpNSYhwrRA+clj8X5sRRJBE2qG029F11PlV6jqZvu+qOnY+XOZji67aLkMW/pPCaJYBdMUoxR9xI7G0uq9kJeK1wfm0w14YRedNSqyaN24TwgiaApdaOph4k2mvpQlD5Hoyl01DrJo3ZuASGJoGmpNpqSpIFJ/2Rc6kYZaTSFTlk3eRzP51V/A5IImhLd9Y55UpvRrmoZ69UofXRasoyFztgkedRWmgMkETSlbjT1IFZ3NKVyEQ6qzsZ6v0sfL6LEMyHogE2Tx/y8WAtJBNuqG009liX3TMjQXa+WLnE7LxK3TfI4nsvr/MskETTFZ/3SlWCjqdemUdeja0oRQaK2TR61jVcQSCLY1PzdWKk2mvriUaEpHyUS1ETymJ8TayOJYFv1Cb0PlWajqS8eFbpZpnU4JNBU8qhtvYdJEsGmPEbdV1RMsNHUR0vptVmjKQoIUtBk8qhtVUBIIthU3WjqkUdNlF6jqVtePRMypMsgEtB08qg1dhclSQSbjJkyuu5bestYsmozvYlGU8Au7SJ51BopICQRbCy6Hsa0lrFM1TLWS7F6JoRGU2irXSWPWuPPcZFEsKr5ZayU7saabzT18TJqwEOFaKFdJo9aowWEJIL1x4w09ah3EuyXns8eKozED7TMrpNHbWcnSZBEsPIgdOmhR02V1jMhz8z0W5OoT09KjdkHQUvsI3nMz4PGkUSwKpeUufQ4Rh0ldDaWVDWaesFd/+bpmH7paMeY3FPyqO18vpJEcPEYqY82SatfunTSaOplGk3hwPaZPGo7He8kEaw8EBPsl143mnopuj4/mdIjBAez7+RxPG/3NtlIIjhD3S/9qbueJLaMNRvc+sK41M2yPLOIsLyFXTlE8qjtZa6SRHDhGFF1tMk9T69fukt6tZQ+VlSb6WHJPx+4s7yFxh0qedT2PqZJIlimvi32gUdNEnyo8K5LnyqipOc306OZrkVXNvtn3K2FJhwyedTyvU622R/Q3U9VS0nKsowR0XPBTOMY9W6W6ZaUzG29Lmmg6pkQm71mlqywS4vJY5+p49ScPdQbQBLBMtFd7+gw36a2MZX0qanrTuma0GgKO9SG5FE7SAFhTwTLHPdLnx1tklK/9LGZXp5G/aunE8nJH9iNQ+95LBv7B0USwakBaVIRXQ+UZqOpzxVRQcYSFhrXpuRxPF8P+ZuTRLCURz1UlCe2mT516SPRdXvWL527rtCUtiWPWmvGOEkE0skJvan1SzdJE5N+tXT94dOxSrGRjma0MXnUWlFASCI4NR5kmia4jGWSSpP+2bOpPlSUKjjaBFtqa/KotW58k0QgSYpRDzy9ZaxC0oei9JlxSaMpbKXNyaPWqgJCEoE0t4ylqCOldRF2SZfM9Klp1MirfulsqWNdbU8etdYmbJJIv9X90u8l2GgquOslr5azgHWlkDxqrSwgJBFIUohRjzyqVFqb6c/M9Oki6jcnpSaSokzXoyt3NtZxvlSSx/Ecbf2EJIn0kkvKZHoco95L6JZYU9Vo6kZ0/dGT8fH5V7mzH4LzpZQ8aq2elySRfjOrjjZJrdGUSZqa9PrU9WuTcnY4JNkDZ0stedSSucuQJNJPKTea+mCUPjspk+r1jv1LMXkcz88kJiRJpJdSbjRlktyk3x9Pdd2jppQQLJFq8qgl2PyNJNInqTaaMlUn9P566Xp1XKo0KWMZC3NSTh61pAoISaR/Um00JVUF5HaUfm881dUYuQsLx1JPHrU8qVc7Zz6JuLuGwyFNqToq1UZTJmkaTP90PNWzaBonVgCxG3XyKIoi2eRRS7KA0Nmwf6q7saJuW0iq38ZU1Wb67x5N2ExHazoJNiX5s97YE+m++jmK+4k1mjJJUdJlMw2yTJGPste6sOexKOkCwp5If6TcaCpz1y0LKlnC6q2u7Hk8Ny+78gGRRHog0UZTpaQPuGkQjG63PdTF5FHrRAEhiXRffULvo8QaTUnVMtYld922oMLYB+mTriaPWuf63ZBEustkKqLrnqW1jKXZa32fgizQYqovupw8ap0azSSRHohRj2JUTHAZ67qqDfXIOlbndT151Dr7dYgk0j3Hy1hKbxnLJQ3cdYfN9M7rQ/KodbKAkES6y6zql37P0jvaJEq6LZOFwBPpHdWX5FHr/IIsSaSDgzZGPfSoqLS+yUdJVyRdMVOUk0I6pk/J43gudvkPRxLpnpNGU55Uo6n6teezu7FiDy4ufdK35FHrzS0hJJEufZZS9JjsMtad2XhkL70b+pg8askeprjWxD3n7KwQQq8+8M58pi49ilFTy2QJXYmjpMsu3QhBj2OpXJzQmyp3V4yxU2dbrat3N6UvSyLOV8G0Jq6q50DeddfTxAZxfSfZTQuKfG9JdwzOvoz2NXnUelNA3H3pnkiMHHGXIpMUY9Q9pdlo6q6bBhZYxkpYnT4W9zz69IWUx2KRpHpD+n6CjaZc0iVJNyxwxDuS1qtNdHc//naQZZkGg4ECR0sk/Zk+m1vGSumEXpud0KtA+UhVCEGDweC4B1F9fWEPpMPcXSEEDYfD4y6GbKKn6WQZKyY1kOujTW5LykO/ljw6M/bMlGXZ8XUkhNDLz7EXBWRZ8qi/OVA8Ev5cNWs0JVdhltxm+lDVZvqUo02SVBeR+euJdPp603W92kRfTB7owAA2aVJGvav0lrHkrjviNvLU9TmJdPo5kPkPctk3BXRDdNc7ifVLrx8qfEGuQTCVUxd1JF3z6UOqllbrv+YwxYSRPDr++apaxnrgUWN5UgM6Shq5dNuCpjSaSl4fk0gnC8h5ex7o4CA2aRpdjy2tZSypKiK3FBSIH53Qtz2RziYQkke/uLvuuUsJNpp6QdLlEGg01RF9SiKdKiAkj36qHyp8mGC/9LrR1AvcjdUpfUkinUsgJI9+MjOV0fVQafVLr1PIHVn1bZWPsjP6kEQ6UUBIHpCqI94fKsoT+yYfJV3TrNGU02iqS7qeRDqTQEge/eaSBpIeJbyMdXPWLx3d0uUkknQBIXlgnslUxKh3Emw0xTJWt3U1iSSfQEgeOB4LkoK7HpSlisSeq6j7pV+lX3pndTGJJFlASB44i8n0dpAeq9pMT2ZMa24Zi/LRWV1LIskmEJIHnhsTqg4o/D9XRvpBMA08vWWsu5JCoF96l3UpiSRVQEgeOI9Jkks/HmT60qUsmXOxalHSZZmuWVDJ0Sad1pUkklwCIXngPFHVCaF/dmmgn4fqzqyUTujNZ42m6JfefV1IIkkUEJIHVh4rJg1dejvP9LVB0MA9uX7p75MpC/RL74PUk0gyCYTkgdUHtasIpv87yvUspUGuk32c6xZUimWsPkg5ibR6bpE8sIko06Xo+stLud7KTEOltYyVueuOBTn90nsj1STS+i9nJA+sy1TdwnsvC/pfl3KFBO/Guu3SIJjSWYDDtlJMIq0sICQPbKqU9N7sDqZc0n+9MtRPMtMwoSISJY0kvWBBhTiht09SSyKtTSAkD6zLJEWTjoLJ5Mpd+mUwvZmHpJaxJMncdVtGo6keSimJtKqAkDzQBJPkMplXBeU7uSkm9vpLSTcl5cEUWcXqnVSSSOsSCMkDzTK9MQi6Z9WSVkrLWEOXboaMfuk9lUISaUUBIXlgJ+PKpJG7/maQ6a1QFZCkXr+k9znLWH3W9iTSmgRC8kDjY0rV3ViPskx/OsqqiZfIa6+XsW6Iful91+YkctACQvLAvgb5X4xy/SxUz4Sksh8yf0Iv/dL7ra1J5OAJhOSBXar2Elx/Pcz1Rm7KlM5+wskJvTSaQjuTyEEKCMkD+2SSpib98dWRniitPiF1o6krNJqC2pdEDpZASB7Y21iTNHLpjVGmrw0zXXJXmdBrz91124Iim+lQu5LIXgsIyQOH5C79TWaKCT3dbapSyB1JZjSaQqUtSWTvCYTkgUMwSaWZ3sxNTyytE3qjpMsu3Qg0msKJNiSRvcwjkgcOzVU1l/ruINNPE3uo0FW93ps0msKCQyeRvX0RI3ngkOq9hF/kmb4+CAoJLQXVjabuuimzkFyrXuzWIZPITgsIyQOtmmiSxsH01VGmp7PBn1IKGalKIYVYxsLC2D5QEtl5AiF5YB9c9XMTpifBFJZMnFLSMLr+3zDX9/P0+qUHd90MQQop7eBgXw6RRHYyEkkeOJQoqTjnqe1c0v080/+8lMs9nc30+UZTWbCk2p5if/adRHY2f0geOJSLlncGcv2PK0N9fxA0ck/qaJOhpJsKmoplLCy3zyTSaAEheaDtqs106fGs0VRKI9M1azRlQcYyFs6xryTS+CgkeaDtqgux9INMmiR0SGH9UOELmi1jcToWzrGPJNJIASF5ICVV61vTd/NMv0yw0dRI0i0LmtIvHRfYdRJpLIGQPJCKqFmjqWGmH4S0nkqfTTbdlsk4Gwsr2GUS2WrukDyQ7KSS9DgEfWWUJfVcXr2MdUOmPHA2FlYc7ztKIlt/+SJ5IFUm6S+HuX4SqmdCUrkbq17Gum2BfulY2S6SyEYFhOSB1NXLWG8Nc70xSKvRVD0H7yiwjIW1NJ1ENk4gJA+krmo0ZfrjqyM9NEvmlt76ocLrkkb0S8eamkwiaxUQkge6pGo05fr2MNM3ByG5RlND9+puLPqlY01NJZG1EwjJA13ikkbR9Q9yFQmmkDtmMvqlYwNNJJGVCgjJA11VL2N96VKuh2ZJndAbJV1z6Sr90rGhbZPIygmE5IEuclW39P7p5YG+PMp02dN5vpt+6WjCNkkkP3eAzv2PSB7oKlP1TepHoToOPqXXXfdL/zszeXTu6cVG5tOHJMUYj//6vDv9LkwgJA90Xb2M9VZmemhVIklpGetK3S+dZSxsYZMksrSAsOeBPomSRlH61jDXj2YPFaaiXoJ7wYIiJ/RiS+vuiZw54kge6JNcrntZ0Jcu5UppJajul37HjUZTaMQ6SeRUASF5oNcTR9J/uTpKstHUZUm3aDSFpubCikkkLP4CyQN9VC8FHZnrxyGxY01UNZq6Qb90NOiiJOLuys2Mu60A1bfFmt4KpsnsmZAUHD9U6NJPg8nLKHIImnDR3VnHc4Tkgb4zSTGY/uTaSN/Ls+SWsUaqNtNZxkKTzksigT0PoFI/mPeLzPTNQToJpH7t5q6bCpKxjIVmnbUnEurkMRgMSB6Aqm/vPwpKqmVsvYx1S9KARlPYgTqJDAaD4yQS8jxXnuckD2DGZPrOINPPZs+EJNkvnUZT2IE6idR1I4xGI5IHMFM3mvrrQaY387SWsaRqWeEujaawQ3USGY1GCnXyYMABFZM0MdN/vjbSk8TuxoqqGk0NMxpNYUfjzOw4iQQzo3gAc1zSUNI3h5m+lVijqShp4F49VEijKexIXTe4XQNYNkEkZe76YZBiYhfiKOmurNro5KPEDlFAgCVM0tiCvp0HHc0mSgoX43oZ65poNIXdo4AAS7iqZjnfG2T6iaV1N1b9PMstC4qUD+wQBQRYwlXtJfxkkOmbgyBTWif01o2mAs+EYIcoIMA5k2Nspq8OMz1VOstYUlVALrt0JWQqeSYEO5wjAJZwSUN3fWOY6+1QLWkltYwl6Y6ZnOqBHaGAAGeoL8K/zIO+PggyT2dDum40dddNmQWWsbATFBDgHCapCKavDDM9srSWseoTem9wQi92hAICnMMljaLrzVGuHwdTnthrD+66FYIUKB9oHgUEOEfdqfB+lunPh0GW0FLQ8Qm9LvqlYycoIMAKk6Q06RvDXPdDVVBSW8a6Sb907GhuADhHqWoZ67vDXG+FtCZNvYx124KMfuloGCMKWEEu6WEW9OVBltS3+HoZ66Zmy1icjoUGUUCAFbmkb4xy/YOqo01S6pc+1KzRVEJdFtF+FBBgBXWjqe8NM303T2svwSXJXbdF6wY0iwICrCiT9DRUR5u4p3c21g2Zcs7GQoMoIMAaTKavD3P9XaL90m/TLx0NooAAK6qXsX44yPS9PL29BHfXHfqlo0EUEGDNCXMUgv5smGmitJaxSlX90keBfulobj4AWHPSvDHM9bOQ4N1Ys0ZT9EtHU3MBwIqiqovwTweZ3sirS3BqKeSOmYx+6WgABQTYYNI8M9NXBrmeKa0N6Sjpmq/XL51Cg/PmAoA1uKSBXN8aZXo70X7pty0oXrCZbpIKkx5nltQx9tgfCgiwpuoiLP0iz/TVYUjqynqqX7qt9kwIhQNnoYAAG06ciZm+Osz1ILETeqOkKy7dCEGl0umyiHbOAwBrqu9o+s4w0w8yS65feibpBQuKnNCLLTB6gA34bPI8zKp+6dOEJlPdL/2OG42msBUKCLCl/35lqB/mQUP3pJ4JuSwaTWE7FBBgC5mkn2VB389MWUJHhLgkmz1UKJaxsCFGDtDAJPpbk6YJ9ku/LVUn9HKvFTYc+wA2ZJLKYPr6MNM98+SeCRlKukmjKWyIAoJO2fdFMEq6FF1/Ncr1Zm5J3c5bL2PRaAqbooCgM8ylsdnxRva+LuRB0rNg+k/XLulZQpPqpF86jaaw+dgHOjKYXU+DqdzzSbPVAYvS10aZvjnIdNmrC3MKoub6pdNoCmvPOaBD7IC/r7v0vXy2NJTQe+buukujKWyAAgI0wCRNzfSdPGgsT2oZK6pqNDXMaDSF9VBAgAbUdzS9Ocj0drDk+qUP3HVLNJrCeiggQAPqY9J/nmf6dh4UEvsiHyXdlSnQaAproIAADU6msZn+YpjpSGl1KoySrumk0RSw6pgH0IBqGcv1jVGmn4b0Gk0N3HXTgkoeKsSKKCBAQ6qLsPTzPNPXh2ktY9XPhNyVFIId30lWyvQkmAKb61iCAgI0qL4b6yvDTO+akmoFGyVddulqyFTqZGmrYGMdZ6CAoBPqb8xPgh1f/A71Oobu+tYw148SXMbKJd0xU7STF07xwFkoIOgMk1SYDtqTo+72dz8L+vIoU1Ram+lTSXfdlIXACb24EAUEDOgdMEl/cmWoH+VBo8QaTY0kvUCjKSQ034CtmTQ7C+vwF75c0tt5pv89zJJbxgruum1BYu8DF6CAIDm+8COquoPIXHpm+z9M8SwDuX5srndmT6bHJT8W/yyHVt+NdUvSIAQ9m1sSZEELi3LeAizje/59fMmv2dwPzf0cVBWL+pnp+u8Hqm6hbctykcn07WGuL4+n+r2pdMmlYM//WesiGCVFq/4sq3wei+9Lk59JfULv34aoyHMhOAMFBM/JXHoUggqzjSKqL/l5sRAc/5gVAtN8Yahvh60uqtNZj4/q76u/LoL0NGQqTHoUTPezTG+Ncn3r0kCX4+H3HKoj3l1vD3P9x2sjvTGZ6pWp66PTqOsxqrQgk5RbdRT8ZUnXout6dBWzU3GjTDa7FTj4/HtYbW+XMk3t+aPjzyr+85/BhZ+fu+6YKVhQeucLY18oIFjKz/m1ZYVhWVGoL3x1EZqaNFW1R1HMisGzzPTUTE+D6b25H89kepqZnpnpaQh6FqQjM41n/65LKq36uZA0mX21v+TemkudS8rc9YPRQN8f5RrG6j0ZuuuKuy5H6bK7rkXXJXe9EF0jdw1kyiVdcem6u4YufbCMGkoqgima6bJLt6LrxTLqWvRZJ0Q7vgvMNH/Zd8VZsZle8DnXn2Ep6aZLnrGZjrNRQHCmenmlvqhkC4Uh08mDZlPT7Nuw6SgzPQ7VE8yPQ9DTLOiJSU+yoCdmem9WNJ6EoIlJ0UxTSeXsvy9nyaNOIvPfvk1+/IR3fVHLJF2N1S+28W6n0ayoxVmSOgqm91Rd8Of3QqKdNKeSXJmfFILgLs0KZl0kBpI+XJR6sYx6f+m67q5b0XXNXR8oXVd8VmTNdMOrYnMzzl6LTMFO3t/qd3RNZ59FnL3ua5ZpEkwjZw8Ez6OAYKn6gTiXNDFTYVXb1kdZpndnheFxFvRuMD2a/Vz9qIrC1KoH+qaz4hI1+2bs84XBTyWXgVcbzzZ34Zx/PcteY63Nt8nOb5DPX7Cl02nJ/Pl/vy7gPtfsqX5vCkk/GOb6q9mvZ7Oi47O/Dn7y3+WS3jeNerko9Ssx6nbpuuWuF6eukaRpMA1k+mAZ9WIZ5ValoA9EV07xwBnspZdeYmzgFFf17fPT40LBpXeyoEdZ0JNgVdpQVRiK2TWt/qZcJRNfvqyl8zfMscHkXfj5vPfVVSXEQiaTa+AnRVyqC43pblnqtfFUL0bXJyal/vzyQP/tylCXnMcKsWQMUkCwjKu6JVY2t3TlqxUGBlQLJ/rCz2fdNlzvUw3dZV4taQ14+3AGlrCwlEm66tXaxbJvtm15bgGrWbW4D7w6kj5KkpmGfM44BwUEZ0rl+A00Z/GLAcUD5+FJdADARiggAICNUEAAABuhgAAANkIBAQBshAICANgIBQQAsBEKCABgIxQQAMBGKCAAgI1QQAAAG+EsLGAJ99OnQJnRkw9YRAEBFri7yrJUjNVxkiEEZVlGEQEWUECABTFGFUWhoigkSYPBQGamLMt4c4A5FBBgTlmWx8WjLMvjX6/TB0UEOEEBAWbKstRkMlFRFIoxHheNGKMmk4ncXcPhkCICzFBAAD2fPMzsuIDUeyISSQSYx2286L06eUwmk1PJY56ZHSeRyWRyankL6CsSCHrtvORRI4kAy5FA0FurJI9FJBHgBAkEvbRK8lhEEgFOI4GgdzZJHotIIgAJBD2zSfJYRBIBKiQQ9EYTyWMRSQR9RgJBLzSRPBaRRNB3JBB03i6SxyKSCPqIBIJO20XyWEQSQV+RQNBZ+0gei0gi6BMSCDppH8ljEUkEfUMCQeccInksIomgD0gg6JRDJI9FJBH0BQkEndGG5LGIJIIuI4GgE9qQPBaRRNB1JBAkr43JYxFJBF1EAkHS2pg8FpFE0FUkECQrheSxiCSCLiGBIEkpJI9FJBF0DQkEyUkxeSwiiaALSCBISorJYxFJBF1BAkEyupA8FpFEkDISCJLQheSxiCSC1JFA0HpdTB6LSCJIEQkErdbF5LGIJIJUkUDQWn1IHotIIkgJCQSt1IfksYgkgtSQQNA6fUwei0giSAEJBK3Sx+SxiCSCVJBA0Bokj+eRRNBmJBC0AsnjeSQRtB0JBAdH8rgYSQRtRALBQZE8LkYSQVuRQHAwJI/1kUTQJiQQHATJY30kEbQNCQR7R/LYHkkEbUACwV6RPLZHEkFbkECwNySP5pFEcEgkEOwFyaN5JBEcGgkEO0fy2D2SCA6BBIKdInnsHkkEh0ICwc6QPPaPJIJ9IoFgJ0ge+0cSwb6RQNA4ksfhkUSwDyQQNIrkcXgkEewLCQSNIXm0D0kEu0QCQSNIHu1DEsGukUCwNZJH+5FEsAskEGyF5NF+JBHsCgkEGyN5pIckgiaRQLARkkd6SCJoGgkEayN5pI8kgiaQQLAWkkf6SCJoCgkEKyN5dA9JBNsggWAlJI/uIYlgWyQQXIjk0X0kEWyCBIIz1d9MSR7dtiyJSNJgMFCWZXzeOBMJBEvVF5PJZKKiKEgePVEnkaIojpOIu/PGYCkKCM4UY1RZlqfWxyki3TX/+dafe4yRNwZn+v/14KnuMRf5ogAAAABJRU5ErkJggg=="
   }
  },
  "positions": {
@@ -2472,7 +2478,7 @@
     "type": "standard",
     "chain": "arbitrum",
     "strategy": "0x2eA13561b0C041d51E47d7e98C2C28584eaC95AE",
-    "pricePerFullShare": "1030204468485554546",
+    "pricePerFullShare": "1030218259147878611",
     "lastHarvest": 1798452652
    },
    {
@@ -2564,7 +2570,7 @@
     "type": "standard",
     "chain": "arbitrum",
     "strategy": "0x037BFC8f616eDF700C0F26371c794759Ab223ad3",
-    "pricePerFullShare": "1024795427625870905",
+    "pricePerFullShare": "1024800436101348859",
     "lastHarvest": 1798472425
    },
    {
@@ -2609,8 +2615,8 @@
     "isGovVault": false,
     "chain": "ethereum",
     "strategy": "0xa41fCb36B7AF061E9b377E6D66E621a7c5078073",
-    "pricePerFullShare": "1040030088459454913",
-    "lastHarvest": 1798372379
+    "pricePerFullShare": "1040189821377136631",
+    "lastHarvest": 1798512623
    },
    {
     "id": "morpho-v2-base-clearstar-reactor-usdc",
@@ -2655,7 +2661,7 @@
     "isGovVault": false,
     "chain": "base",
     "strategy": "0x8839494227ff33fCb3a4f2338C7826Fbc396634a",
-    "pricePerFullShare": "1080264233339347609",
+    "pricePerFullShare": "1080311293375088414",
     "lastHarvest": 1798501664
    },
    {
@@ -2701,7 +2707,7 @@
     "type": "standard",
     "chain": "arbitrum",
     "strategy": "0xFE2ceb2472Ef0b39C662a033e2a572cBb009AF6B",
-    "pricePerFullShare": "1031449263909844650",
+    "pricePerFullShare": "1031462787573224793",
     "lastHarvest": 1798465219
    },
    {
@@ -2790,7 +2796,7 @@
     "type": "standard",
     "chain": "arbitrum",
     "strategy": "0xEB1C6D141d31028D5fD7Eaa469E94319Fa87baa3",
-    "pricePerFullShare": "1200821375526446873",
+    "pricePerFullShare": "1200836035028770038",
     "lastHarvest": 1798508480
    },
    {
@@ -2882,7 +2888,7 @@
     "isGovVault": false,
     "chain": "ethereum",
     "strategy": "0x7cdB12711eE0B1551D27C71e0dD00515571BB051",
-    "pricePerFullShare": "1022952974964129957",
+    "pricePerFullShare": "1022975629149817897",
     "lastHarvest": 1798451111
    },
    {
@@ -2929,8 +2935,8 @@
     "type": "standard",
     "chain": "ethereum",
     "strategy": "0xEA1C8999C20f76aFAFCe34ED6265890EFF8b3B36",
-    "pricePerFullShare": "1119461711644680595",
-    "lastHarvest": 1798508963
+    "pricePerFullShare": "1119478595200450249",
+    "lastHarvest": 1798519751
    },
    {
     "id": "morpho-v2-ethereum-clearstar-3jane-ecosystem-vault-usdc",
@@ -2978,8 +2984,8 @@
     "isGovVault": false,
     "chain": "ethereum",
     "strategy": "0xb50d373a65fCfC39C7E2D6Ab78D71Ac1b9f7b58d",
-    "pricePerFullShare": "1034216274067524175",
-    "lastHarvest": 1798494035
+    "pricePerFullShare": "1034241367615104447",
+    "lastHarvest": 1798512887
    },
    {
     "id": "morpho-base-gauntlet-frontier-usdc",
@@ -3024,7 +3030,7 @@
     "type": "standard",
     "chain": "base",
     "strategy": "0x1FdD1C2533B0bABab328eb4bCB3c94b19a3a5cEB",
-    "pricePerFullShare": "1102144998805615964",
+    "pricePerFullShare": "1102144998807273522",
     "lastHarvest": 1798482913
    },
    {
@@ -3070,7 +3076,7 @@
     "type": "standard",
     "chain": "arbitrum",
     "strategy": "0x5Dae568d7291aAbC597Ed5E000cB8b745EC8b273",
-    "pricePerFullShare": "1031575455141751517",
+    "pricePerFullShare": "1031589362392482404",
     "lastHarvest": 1798445433
    },
    {
@@ -3115,7 +3121,7 @@
     "isGovVault": false,
     "chain": "ethereum",
     "strategy": "0x9B3C720622065582CADC194eF22DF948DfCB95A3",
-    "pricePerFullShare": "1031872012698158302",
+    "pricePerFullShare": "1031990787490725753",
     "lastHarvest": 1798508963
    },
    {
@@ -3161,7 +3167,7 @@
     "isGovVault": false,
     "chain": "ethereum",
     "strategy": "0x3FB835e01Aa4e6c6Db5FE1E6cfae28a159c0c1e3",
-    "pricePerFullShare": "1011094157807530938",
+    "pricePerFullShare": "1011126315463228088",
     "lastHarvest": 1798434539
    },
    {
@@ -3300,7 +3306,7 @@
     "type": "standard",
     "chain": "arbitrum",
     "strategy": "0x64415603590988CE1b3DDF2f205c759BCFB76c10",
-    "pricePerFullShare": "1253754197301105163",
+    "pricePerFullShare": "1253770974645533566",
     "lastHarvest": 1798452743
    },
    {
@@ -3346,8 +3352,8 @@
     "isGovVault": false,
     "chain": "base",
     "strategy": "0x9d6719c1115bD81f0B292d9C677f74240A5AFF08",
-    "pricePerFullShare": "1205675216401764116",
-    "lastHarvest": 1798502374
+    "pricePerFullShare": "1205706345934913134",
+    "lastHarvest": 1798514427
    },
    {
     "id": "morpho-base-gauntlet-prime-usdc",
@@ -3392,7 +3398,7 @@
     "type": "standard",
     "chain": "base",
     "strategy": "0xAbcD8A94Db286949B3D725bd3bC4601BC71cb369",
-    "pricePerFullShare": "1037066048278037357",
+    "pricePerFullShare": "1037075909846031779",
     "lastHarvest": 1798500995
    },
    {
@@ -3438,7 +3444,7 @@
     "type": "standard",
     "chain": "base",
     "strategy": "0xD90ec9e27c47FDF0f766c0D6fC4f0f47376dAA47",
-    "pricePerFullShare": "1062879013417094159",
+    "pricePerFullShare": "1062879013417641875",
     "lastHarvest": 1798471716
    },
    {
@@ -3539,7 +3545,7 @@
  "rates": {
   "EUR": 1.0677,
   "JPY": 0.0061511,
-  "BTC": 48855.56
+  "BTC": 49161.27
  },
  "expected": [
   {
@@ -3547,21 +3553,21 @@
    "adapter": "aave-v3",
    "chainId": 1,
    "token": "0x98C23E9d8f34FEFb1B7BD6a91B7FF122F4e16F5c",
-   "amount": 3079578.728201
+   "amount": 3079618.099307
   },
   {
    "account": "0x464C71f6c2F760DdA6093dCB91C24c39e5d6e18c",
    "adapter": "aave-v3",
    "chainId": 1,
    "token": "0x018008bfb33d285247A21d44E50697654f754e63",
-   "amount": 255083.7541775309
+   "amount": 255085.6839874532
   },
   {
    "account": "0x000000000004444c5dc75cB358380D2e3dE08A90",
    "adapter": "sky-ssr",
    "chainId": 1,
    "token": "0xa3931d71877c0e7a3148cb7eb4463524fec27fbd",
-   "amount": 149765.22812819263
+   "amount": 149914.95375882782
   },
   {
    "account": "0x000000000004444c5dc75cB358380D2e3dE08A90",
@@ -3575,28 +3581,28 @@
    "adapter": "fluid-lending",
    "chainId": 1,
    "token": "0x6A29A46E21C730DcA1d8b23d637c101cec605C5B",
-   "amount": 911.9591713805598
+   "amount": 911.9745678213897
   },
   {
    "account": "0xBA12222222228d8Ba445958a75a0704d566BF2C8",
    "adapter": "sdai-gnosis",
    "chainId": 100,
    "token": "0xaf204776c7245bF4147c2612BF6e5972Ee483701",
-   "amount": 37957.05892638741
+   "amount": 37962.088866914055
   },
   {
    "account": "0x53E82ABbb12638F09d9e624578ccB666217a765e",
    "adapter": "morpho",
    "chainId": 1,
    "token": "0xBEefb9f61CC44895d8AEc381373555a64191A9c4",
-   "amount": 8558984.213773
+   "amount": 8559094.486299
   },
   {
    "account": "0xE8A8B458BcD1Ececc6b6b58F80929b29cCecFF40",
    "adapter": "beefy",
    "chainId": 1,
    "token": "0x562Ea6FfFD1293b9433E7b81A2682C31892ea013",
-   "amount": 2465.282584
+   "amount": 2465.32111
   },
   {
    "account": "0xE8A8B458BcD1Ececc6b6b58F80929b29cCecFF40",
@@ -3617,21 +3623,21 @@
    "adapter": "spark-savings",
    "chainId": 42161,
    "token": "0xdDb46999F8891663a8F2828d25298f70416d7610",
-   "amount": 77673054.32653564
+   "amount": 77672903.45074353
   },
   {
    "account": "0x1601843c5E9bC251A3272907010AFa41Fa18347E",
    "adapter": "sparklend",
    "chainId": 1,
    "token": "0x377C3bd93f2a2984E1E7bE6A5C22c525eD4A4815",
-   "amount": 5332252.30675
+   "amount": 5332333.206524
   },
   {
    "account": "0x1601843c5E9bC251A3272907010AFa41Fa18347E",
    "adapter": "sparklend",
    "chainId": 1,
    "token": "0xC02aB1A5eaA8d1B114EF786D9bde108cD4364359",
-   "amount": 537056615.4897139
+   "amount": 537062818.4133773
   }
  ]
 }

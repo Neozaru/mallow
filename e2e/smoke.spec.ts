@@ -605,7 +605,12 @@ test('Stocks tab: each stock, its own total, and the currency of both tabs', asy
     expect(price).toHaveLength(2)
     expect(parseNumber(price[1])).toBeCloseTo(stock.amount, 1)
     expect(total).toEqual([usd(stock.value), `${signOf(stock.change)}${Math.abs(stock.change24h! * 100).toFixed(2)}%`])
+    // The issuer's logo, really drawn.
+    const logo = rows.nth(i).locator('img')
+    await expect(logo).toHaveAttribute('src', stock.logo!)
+    await expect.poll(() => logo.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(1)
   }
+  await expect(page.getByTestId('stock-logo-placeholder')).toHaveCount(0)
   await expect(page.getByText('* issuer price')).toHaveCount(0)
   const sum = sumOf(recordedStocks.map(s => s.value))
   const change = sumOf(recordedStocks.map(s => s.change))
@@ -641,6 +646,29 @@ test('The Stocks tab is grayed out when no stock is held', async ({ page }) => {
     await expect(tab(page, 'Stocks')).toBeDisabled()
     await expect(tab(page, 'Stable')).toHaveAttribute('aria-selected', 'true')
   }
+})
+
+test('A stock without a logo, or with a broken one, shows its first letter', async ({ page }) => {
+  const [missing, broken] = recordedStocks
+  await page.route('**/api/stocks', route => route.fulfill({
+    json: {
+      ...recorded.stocks.answer,
+      stocks: recorded.stocks.answer.stocks.map(stock => stock.symbol === missing.symbol ? { ...stock, logo: null } : stock),
+    },
+  }))
+  await page.route(broken.logo!, route => route.fulfill({ status: 404 }))
+  await watchAddresses(page, stockAddresses)
+  await page.goto('/dashboard')
+  await tab(page, 'Stocks').click({ timeout: TIMEOUT })
+
+  for (const stock of [missing, broken]) {
+    const row = page.getByTestId('stock-row').filter({ hasText: stock.symbol })
+    await expect(row.getByTestId('stock-logo-placeholder')).toHaveText(stock.ticker[0])
+    await expect(row.locator('img')).toHaveCount(0)
+  }
+  await expect(page.getByTestId('stocks-total')).toHaveText(usd(sumOf(recordedStocks.map(s => s.value))))
+  await expect(page.getByTestId('failed-stocks')).toHaveCount(0)
+  await expectNoHorizontalScroll(page)
 })
 
 test('A failed stock read or price is shown, never taken for no stock or $0', async ({ page }) => {

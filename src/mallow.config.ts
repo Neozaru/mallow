@@ -48,7 +48,7 @@ type MallowConfig = {
    * Tokenized stocks (ADR 0017): each issuer's public API. Its list is what makes a token a stock, never a name or a
    * symbol (anyone can create a fake "AAPLx").
    */
-  stockIssuers: { xstocks: { apiUrl: string } };
+  stockIssuers: { xstocks: { apiUrl: string; logoHost: string } };
   /** 0 to 3 (S, L, M, H). Formula, rubric, reasons and sources: docs/decisions/0010-risk-measurement.md */
   risks: {
     /** Unlisted chain: 2. */
@@ -105,8 +105,12 @@ const mallowConfig: MallowConfig = {
     }
   },
   stockIssuers: {
-    // https://docs.xstocks.fi/apis/openapi (public, no key)
-    xstocks: { apiUrl: 'https://api.xstocks.fi/api/v2/public' },
+    xstocks: {
+      // https://docs.xstocks.fi/apis/openapi (public, no key)
+      apiUrl: 'https://api.xstocks.fi/api/v2/public',
+      // The only host a logo is accepted from, the one of each asset's `logo`: https://api.xstocks.fi/api/v2/public/assets
+      logoHost: 'xstocks-metadata.backed.fi',
+    },
   },
   risks: {
     chains: {
