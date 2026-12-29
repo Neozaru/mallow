@@ -21,7 +21,8 @@ yarn test:e2e:nightly              # 1 to 3 min, live data
 | See the screenshots of a failure | `yarn playwright show-report e2e-results/report` |
 | Let Claude explore the app | `yarn e2e:explore` (add `--headed` to watch); needs `claude` (logged in) and `jq` |
 
-The tests start the app on port 3100. With `ALCHEMY_API_KEY` in `.env.local` the app
+The tests start the app on port 3100, and on port 3102 a second one of the same build with the feature flags off
+(`FEATURE_STOCKS=off`; with `E2E_BASE_URL` its tests are skipped). With `ALCHEMY_API_KEY` in `.env.local` the app
 uses it in the nightly tests; without it, public RPCs. The API allows 120
 adapter requests a minute per visitor: start your own server with `TRUST_PROXY=1` so that each nightly test counts as one
 visitor, or a page can stay on "Loading...".
@@ -103,8 +104,9 @@ pick a holder with a public name tag, a contract if possible. Add it with its so
 Kamino or Jupiter position, and no holder of one with a public name was found: their pools are checked in Explore, their
 rows with made-up positions in the smoke test, and the Kamino mapping by unit tests.
 
-`e2e/stock-wallets.json`: Raydium pools that hold a tokenized stock (ADR 0017), for the Stocks tab. `yarn e2e:record`
-fails when one holds none any more: take another pool from the token's DexScreener list.
+`e2e/stock-wallets.json`: Raydium pools on Solana and Aerodrome pools on Base that hold a tokenized stock (ADR 0017,
+0019), for the Stocks tab. `yarn e2e:record` fails when one holds none any more: take another pool from the token's
+DexScreener list.
 
 ## Recorded data
 

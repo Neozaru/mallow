@@ -63,7 +63,15 @@ export async function useRecordedData(page: Page): Promise<string[]> {
     }
     if (route.request().resourceType() === 'image') {
       const logo = recorded.stocks.logos[url]
-      if (logo) return route.fulfill({ contentType: 'image/png', body: Buffer.from(logo, 'base64') })
+      if (logo) {
+        // As each issuer serves them: Coinbase's aren't typed as images.
+        const coinbase = new URL(url).hostname === 'api.coinbase.com'
+        return route.fulfill({
+          contentType: coinbase ? 'binary/octet-stream' : 'image/png',
+          headers: coinbase ? { 'x-content-type-options': 'nosniff' } : {},
+          body: Buffer.from(logo, 'base64'),
+        })
+      }
       return route.fulfill({ contentType: 'image/svg+xml', body: PIXEL })
     }
     return route.abort() // wallet connection services
@@ -125,10 +133,13 @@ export async function useRecordedData(page: Page): Promise<string[]> {
     if (pathname === '/api/stocks') {
       const { accounts } = request.postDataJSON() as { accounts: string[] }
       // Recorded for the stock wallets together. The other test wallets hold no stock.
-      const isStockWallets = [...accounts].sort().join() === [...recorded.stocks.accounts].sort().join()
+      const same = (list: string[]) => [...accounts].sort().join() === [...list].sort().join()
+      if (same(recorded.stocks.accounts)) return route.fulfill({ json: recorded.stocks.answer })
+      // The Solana ones alone: what a build from before ADR 0019 asks for (the "before" screenshot).
+      const xstocks = same(recorded.stocks.accounts.filter(account => !account.startsWith('0x')))
+        ? recorded.stocks.answer.stocks.filter(stock => stock.issuer === 'xstocks') : []
       return route.fulfill({
-        json: isStockWallets ? recorded.stocks.answer
-          : { stocks: [], failures: { list: false, wallets: [], prices: [] }, fetchedAt: Date.parse(recorded.recordedAt) },
+        json: { stocks: xstocks, failures: { lists: [], wallets: [], prices: [] }, fetchedAt: Date.parse(recorded.recordedAt) },
       })
     }
     // No accounts, as a server without their settings. A test that wants them routes /api/account itself.

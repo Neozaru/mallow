@@ -212,6 +212,19 @@ sudo docker compose start staging
 
 **Off again:** remove `ACCOUNTS_DB` from the env file and `docker compose up -d`. The data stays in `data/`.
 
+## Features on / off
+
+Stocks (the Stocks tabs and their routes) are on unless `staging.env` or `prod.env` says `FEATURE_STOCKS=off`. The same
+image runs both ways. The container must be created again to read the file (`docker restart` doesn't read it):
+
+```bash
+cd /opt/mallow
+echo 'FEATURE_STOCKS=off' | sudo tee -a prod.env    # or staging.env
+sudo docker compose --profile prod up -d            # staging: sudo docker compose up -d
+```
+
+Back on: remove the line and run the same `up -d`. A page already open keeps the old setting until it is reloaded.
+
 ## Kill switch
 
 `sudo docker stop mallow-watchtower` freezes both environments on their current image.

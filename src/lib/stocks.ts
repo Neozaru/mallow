@@ -1,34 +1,63 @@
-/** Tokenized stocks (ADR 0017, 0018): the shapes and rules of the stock routes. No server import: the browser can use it. */
+/** Tokenized stocks (ADR 0017, 0018, 0019): the shapes and rules of the stock routes. No server import: the browser can use it. */
 
-export type StockVersion = {
-  issuer: 'xstocks'; chain: 'solana'; address: SolanaAddress; symbol: string;
+export type StockIssuer = 'xstocks' | 'coinbase'
+
+type VersionBase = {
+  symbol: string;
   /** An https address on the issuer's own host, null when its list has none. The browser loads it from there. */
   logo: string | null;
 }
+export type XStockVersion = VersionBase & { issuer: 'xstocks'; chainId: 'solana'; address: SolanaAddress }
+/**
+ * `decimals`: of the token, from the issuer's list. `shares`: how shares come from a balance (ADR 0019).
+ * `erc8056`: balanceOf × uiMultiplier().
+ */
+export type CoinbaseStockVersion = VersionBase &
+  { issuer: 'coinbase'; chainId: number; address: EvmAddressInternal; decimals: number; shares: 'erc8056' }
+export type StockVersion = XStockVersion | CoinbaseStockVersion
 /** `isin`: of the underlying share, the same across issuers. */
 export type Stock = { isin: string; ticker: string; name: string; versions: StockVersion[] }
 
 export type StockPrice = {
-  price: number | null; // USD per share
-  priceSource: 'jupiter' | 'issuer' | null;
+  price: number | null; // USD per share; in a `Quote`, per share or per token (`Quote.per`)
+  priceSource: 'jupiter' | 'issuer' | 'defillama' | 'dexscreener' | null;
   change24h: number | null; // of the price, decimal fraction (-0.01 = -1 %)
+}
+
+/** A source's price, and what it is per (ADR 0019): xStocks' are per share, Coinbase's per token. */
+export type Quote = StockPrice & { per: 'token' | 'share' }
+/** `tokens`: balance / 10^decimals. `shares`: with dividends and splits. */
+export type Holding = { tokens: number; shares: number }
+
+/**
+ * A holding's USD value, and its price per share. A price per token is multiplied by tokens and a price per share by
+ * shares, so the multiplier is never counted twice.
+ */
+export function valueHolding({ tokens, shares }: Holding, { price, per }: Quote): { value: number | null; price: number | null } {
+  if (price === null) return { value: null, price: null }
+  if (per === 'share') return { value: shares * price, price }
+  const value = tokens * price
+  return { value, price: value / shares }
 }
 
 /** One token held, summed over the wallets. */
 export type StockRow = StockVersion & Omit<Stock, 'versions'> & StockPrice & {
-  amount: number; // shares: the RPC's `uiAmount`, so dividends and splits are included
+  amount: number; // shares, so dividends and splits are included
   value: number | null; // USD, null without a price
 }
 
 export type StocksResponse = {
   stocks: StockRow[];
-  /** What the answer may be missing. `list`: the stock list couldn't be read, so nothing is known. */
-  failures: { list: boolean; wallets: SolanaAddress[]; prices: string[] /* symbols */ };
+  /**
+   * What the answer may be missing. `lists`: the issuers whose stock list couldn't be read, so nothing is known of
+   * their stocks.
+   */
+  failures: { lists: StockIssuer[]; wallets: WalletAddress[]; prices: string[] /* symbols */ };
   fetchedAt: number;
 }
 
 /** One xStock of the Explore list (ADR 0018), without its price. */
-export type ListedStock = Pick<StockVersion, 'address' | 'symbol' | 'logo'> & Pick<Stock, 'name' | 'ticker'>
+export type ListedStock = Pick<XStockVersion, 'address' | 'symbol' | 'logo'> & Pick<Stock, 'name' | 'ticker'>
 /** `GET /api/stocks/list`. */
 export type StockListResponse = { stocks: ListedStock[] }
 /** `POST /api/stocks/prices`. `failed`: symbols without a price because a read failed, not because there is none. */
@@ -36,6 +65,16 @@ export type StockPricesResponse = { prices: Record<string, StockPrice>; failed: 
 
 /** Rows Explore shows at a time, and the most mints a price request takes: it bounds the issuer's calls (ADR 0018). */
 export const STOCK_PAGE_SIZE = 10
+
+/** One stock per ISIN, with the versions of every list. The first list that has it names it. */
+export function mergeStockLists(lists: Stock[][]): Stock[] {
+  const byIsin = new Map<string, Stock>()
+  for (const stock of lists.flat()) {
+    const known = byIsin.get(stock.isin)
+    byIsin.set(stock.isin, known ? { ...known, versions: [...known.versions, ...stock.versions] } : stock)
+  }
+  return [...byIsin.values()]
+}
 
 /** By name or symbol, ignoring case. An empty search matches everything. */
 export function searchStocks<T extends Pick<ListedStock, 'name' | 'symbol'>>(stocks: T[], search: string): T[] {
@@ -77,23 +116,30 @@ export function stockTotals(rows: Pick<StockRow, 'value' | 'change24h'>[]) {
 /** `held` and `failed`: the tab opens. A failed read is never "no stocks". */
 export type StocksStatus = 'loading' | 'empty' | 'held' | 'failed'
 
-export function stocksStatus({ hasSolanaWallet, isPending, isError, answer }: {
-  hasSolanaWallet: boolean;
+export function stocksStatus({ hasWallet, isPending, isError, answer }: {
+  hasWallet: boolean;
   isPending: boolean;
   isError: boolean;
   answer?: StocksResponse;
 }): StocksStatus {
-  if (!hasSolanaWallet) return 'empty'
+  if (!hasWallet) return 'empty'
   if (isPending) return 'loading'
-  if (isError || !answer || answer.failures.list || answer.failures.wallets.length) return 'failed'
+  if (isError || !answer || answer.failures.lists.length || answer.failures.wallets.length) return 'failed'
   return answer.stocks.length ? 'held' : 'empty'
 }
 
+const LIST_NAMES: Record<StockIssuer, string> = { xstocks: 'xStocks list', coinbase: 'Coinbase stocks list' }
+
+/** An EVM wallet's stocks are read on Base only (ADR 0019): its warning says so. */
+const walletName = (address: WalletAddress) => address.startsWith('0x')
+  ? `wallet ${address.slice(0, 6)}...${address.slice(-4)} (Base)`
+  : `wallet ${address.slice(0, 5)}...${address.slice(-4)}`
+
 /** What the warning names. */
-export function failedStockSources({ list, wallets, prices }: StocksResponse['failures']): string[] {
+export function failedStockSources({ lists, wallets, prices }: StocksResponse['failures']): string[] {
   return [
-    ...(list ? ['xStocks list'] : []),
-    ...wallets.map(address => `wallet ${address.slice(0, 5)}...${address.slice(-4)}`),
+    ...lists.map(issuer => LIST_NAMES[issuer]),
+    ...wallets.map(walletName),
     ...prices.map(symbol => `price of ${symbol}`),
   ]
 }

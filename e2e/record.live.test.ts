@@ -25,8 +25,9 @@ import { readHolding } from './support/chain'
 import type { Recorded } from './support/recorded'
 import { readSolanaHolding } from './support/solana'
 import { recordStockCatalog, recordStockLogos } from './support/stockRecording'
-import { solanaWallets, stockAddresses, stockWallets, testAddresses, testWallets } from './support/wallets'
+import { solanaStockAddresses, solanaWallets, stockAddresses, stockWallets, testAddresses, testWallets } from './support/wallets'
 import { readStocks } from '@/pages/api/stocks'
+import { isEvmAddress } from '@/lib/walletAddress'
 
 const FILE = fileURLToPath(new URL('./fixtures/recorded.json', import.meta.url))
 /** Enough for every adapter; a slow public RPC on another chain would only hold up the recording. */
@@ -96,27 +97,29 @@ it('records the answers of the API routes', async () => {
   const jupiter = results.find(r => r.id === 'jupiter-lend')!.result.opportunities
   const mints = [...solanaStablecoinMints.map(t => t.mint), ...jupiter.map(o => solanaAddress(o.poolTokenAddress))]
   const solana: Recorded['solana'] = { balances: {}, expected: [] }
-  for (const wallet of [...solanaWallets, ...stockWallets]) {
-    const { balances: found } = await getSolanaWalletBalances(solanaAddress(wallet.address), mints)
+  for (const address of [...solanaWallets.map(w => w.address), ...solanaStockAddresses]) {
+    const { balances: found } = await getSolanaWalletBalances(solanaAddress(address), mints)
     found.forEach(({ balance, decimals, uiAmount }, mint) => {
-      if (balance > BigInt(0)) solana.balances[`${mint}:${wallet.address}`] = { balance: balance.toString(), decimals, uiAmount }
+      if (balance > BigInt(0)) solana.balances[`${mint}:${address}`] = { balance: balance.toString(), decimals, uiAmount }
     })
-    for (const { symbol, mint } of stockWallets.includes(wallet) ? [] : wallet.holds) {
+  }
+  for (const wallet of solanaWallets) {
+    for (const { symbol, mint } of wallet.holds) {
       const amount = await readSolanaHolding(wallet.address, mint)
       expect(amount, `${wallet.label} no longer holds ${symbol}: pick another wallet (docs/agent/e2e.md)`).toBeGreaterThan(2)
       solana.expected.push({ account: wallet.address, symbol, mint, amount })
     }
   }
 
-  // Tokenized stocks (ADR 0017): the route's own answer.
-  const stockAccounts = stockAddresses.map(solanaAddress)
+  // Tokenized stocks (ADR 0017, 0019): the route's own answer.
+  const stockAccounts = stockAddresses.map(address => isEvmAddress(address) ? address : solanaAddress(address))
   const stocks: Recorded['stocks'] = { accounts: stockAccounts, answer: await readStocks(stockAccounts, false), logos: {} }
   // Public Solana RPCs refuse bursts (429): wait and ask again. What was read stays cached.
   for (let retry = 0; retry < 4 && stocks.answer.failures.wallets.length; retry++) {
     await new Promise(resolve => setTimeout(resolve, 12_000))
     stocks.answer = await readStocks(stockAccounts, false)
   }
-  expect(stocks.answer.failures, 'a stock source is down').toEqual({ list: false, wallets: [], prices: [] })
+  expect(stocks.answer.failures, 'a stock source is down').toEqual({ lists: [], wallets: [], prices: [] })
   for (const { symbol } of stockWallets.flatMap(w => w.holds)) {
     expect(stocks.answer.stocks.map(s => s.symbol), `no ${symbol} left: pick another wallet (docs/agent/e2e.md)`).toContain(symbol)
   }
