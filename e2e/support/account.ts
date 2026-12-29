@@ -5,15 +5,16 @@ export const ACCOUNT_EMAIL = 'you@example.com'
 
 /**
  * The account routes of a server with accounts, in memory (ADR 0021): any 6-digit code signs in. Call it after
- * useRecordedData. Returns what the account holds and what the page sent.
+ * useRecordedData. Returns what the account holds and what the page sent. `down`: its database does not answer.
  */
-export async function useFakeAccount(page: Page, { signedIn = false, settings }: { signedIn?: boolean; settings?: SyncedSettings } = {}) {
-  const state = { signedIn, version: settings ? 1 : 0, settings: settings ?? null, sent: [] as unknown[] }
+export async function useFakeAccount(page: Page, { signedIn = false, settings, down = false }: { signedIn?: boolean; settings?: SyncedSettings; down?: boolean } = {}) {
+  const state = { signedIn, down, version: settings ? 1 : 0, settings: settings ?? null, sent: [] as unknown[] }
   const user = { id: 'user-1', email: ACCOUNT_EMAIL }
   await page.route(url => url.pathname === '/api/account' || url.pathname.startsWith('/api/account/'), async route => {
     const request = route.request()
     const path = `${request.method()} ${new URL(request.url()).pathname.slice('/api/account'.length)}`
-    if (path === 'GET ') return route.fulfill({ json: { enabled: true, user: state.signedIn ? user : null } })
+    if (path === 'GET ') return route.fulfill({ json: state.down ? { enabled: true, unavailable: true } : { enabled: true, user: state.signedIn ? user : null } })
+    if (state.down) return route.fulfill({ status: 503, json: { error: 'unavailable' } })
     if (path === 'POST /code') return route.fulfill({ json: {} })
     if (path === 'POST /sign-in') {
       state.signedIn = true

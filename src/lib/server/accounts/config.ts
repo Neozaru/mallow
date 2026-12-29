@@ -3,7 +3,7 @@
  * answers, no privacy page, nothing visible. PR previews get none of them (deploy/previews/mallow-previews.sh).
  */
 export const ACCOUNT_ENV = [
-  'BETTER_AUTH_URL', 'BETTER_AUTH_SECRET', 'ACCOUNTS_DB', 'ACCOUNTS_KEY', 'ACCOUNTS_MAIL_FROM',
+  'BETTER_AUTH_URL', 'BETTER_AUTH_SECRET', 'DATABASE_URL', 'ACCOUNTS_KEY', 'ACCOUNTS_MAIL_FROM',
   'SCALEWAY_SECRET_KEY', 'SCALEWAY_PROJECT_ID', 'PRIVACY_CONTACT_NAME', 'PRIVACY_CONTACT_EMAIL',
 ] as const
 
@@ -13,7 +13,6 @@ export type AccountsConfig = {
   /** Our own origin: the only `Origin` the account routes accept. */
   origin: string;
   secret: string;
-  dbPath: string;
   /** AES-256 key of the saved settings. */
   dataKey: Buffer;
   mail: { from: string; secretKey: string; projectId: string };
@@ -32,10 +31,10 @@ function originOf(url: string): string | undefined {
 
 let warned = ''
 
-/** Names only, never values. Silent when nothing is set. */
-function off(problems: AccountEnv[]): null {
+/** Names only, never values. Silent when no account setting is set: a database alone (ADR 0022) asks for nothing. */
+function off(problems: AccountEnv[], isAsked: boolean): null {
   const message = problems.join(', ')
-  if (problems.length < ACCOUNT_ENV.length && message !== warned) {
+  if (isAsked && message !== warned) {
     warned = message
     console.warn(`Accounts are off: missing or invalid ${message}`)
   }
@@ -51,12 +50,11 @@ export function getAccountsConfig(env: Record<string, string | undefined> = proc
     || (name === 'BETTER_AUTH_URL' && !origin)
     || (name === 'BETTER_AUTH_SECRET' && value(name).length < 32)
     || (name === 'ACCOUNTS_KEY' && dataKey.length !== 32))
-  if (invalid.length > 0) return off(invalid)
+  if (invalid.length > 0) return off(invalid, ACCOUNT_ENV.some(name => name !== 'DATABASE_URL' && value(name)))
 
   return {
     origin: origin!,
     secret: value('BETTER_AUTH_SECRET'),
-    dbPath: value('ACCOUNTS_DB'),
     dataKey,
     mail: { from: value('ACCOUNTS_MAIL_FROM'), secretKey: value('SCALEWAY_SECRET_KEY'), projectId: value('SCALEWAY_PROJECT_ID') },
     privacy: { name: value('PRIVACY_CONTACT_NAME'), email: value('PRIVACY_CONTACT_EMAIL') },

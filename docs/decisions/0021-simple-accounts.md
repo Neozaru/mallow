@@ -1,15 +1,16 @@
 # ADR 0021: simple accounts, to find your settings on another device
 
-- Status: **Accepted**: Neozaru asked for the first version, with the recommended options, on 2026-12-29
+- Status: **Accepted**: Neozaru asked for the first version, with the recommended options, on 2026-12-29. Storage
+  changed the same day, by Neozaru's decision: one database server, PostgreSQL (ADR 0022), and no SQLite.
 - Date: 2026-12-29
-- Scope: issue #117, step 1 (sections 8 and 9). Amends ADR 0003 ("no database") and `CLAUDE.md`. Against ADR 0007's
-  order, the record and the code are in the same PR, as Neozaru asked.
+- Scope: issue #117, step 1 (sections 8 and 9). Amends ADR 0022 (the database now also keeps the accounts) and
+  `CLAUDE.md`. Against ADR 0007's order, the record and the code are in the same PR, as Neozaru asked.
 
 **In plain words**
 
 1. An account is optional. Without one, mallow works as today, in the browser.
 2. You type your email, we send a 6-digit code, you are in. No password. Google comes next.
-3. The sign-in library runs inside the app ([Better Auth](https://better-auth.com)). Accounts are one SQLite file on our server.
+3. The sign-in library runs inside the app ([Better Auth](https://better-auth.com)). Accounts are in our PostgreSQL (ADR 0022).
 4. Saved: wallets and manual positions. **Never the exchange API keys.** Nothing in the browser is replaced without asking.
 5. You can export and delete your account from the app. A privacy page comes with the first version.
 
@@ -23,7 +24,7 @@
 | Email code | [plugin included](https://better-auth.com/docs/plugins/email-otp) | [built in](https://docs.logto.io/end-user-flows/sign-up-and-sign-in) | [needs a third-party extension](https://keycloakpro.com/blogs/keycloak-magic-link-email-otp-passwordless-login) |
 | Google | [included](https://better-auth.com/docs/authentication/google) | [built in](https://docs.logto.io/end-user-flows/sign-up-and-sign-in) | [built in](https://www.keycloak.org/docs/latest/server_admin/index.html) |
 | Memory | No extra process (added memory not measured) | [8 GiB minimum advised](https://docs.logto.io/logto-oss/get-started-with-oss) | [750 MB at least, 2 GB advised](https://www.keycloak.org/server/containers) |
-| To operate | One file to back up, library updates | Two more containers, their updates | Same, and the heaviest to configure |
+| To operate | Our database to back up, library updates | Two more containers, their updates | Same, and the heaviest to configure |
 | To leave | Users are in our own tables | Users are in its PostgreSQL | Export through its tools |
 
 Recommendation, **Better Auth**: one container stays one container. Leaving is easy: there are no passwords, so another
@@ -32,8 +33,7 @@ system only needs the email list, and people sign in by code again.
 - Cost of the choice: security is now our update job. It has had
   [several advisories](https://github.com/better-auth/better-auth/security/advisories) in 2026. Pin the exact version
   (1.7.32 or later) and read that page at each update and in the code audit (ADR 0013).
-- New dependency: `better-auth` (pinned to 1.7.32), nothing else at run time; `@types/node` moves to 24 for the
-  `node:sqlite` types. Its telemetry is [off by default](https://better-auth.com/docs/reference/telemetry); we also turn it off.
+- New dependency: `better-auth` (pinned to 1.7.32), nothing else (`pg` came with ADR 0022). Its telemetry is [off by default](https://better-auth.com/docs/reference/telemetry); we also turn it off.
 - Its catch-all handler is **not** mounted: fixed routes under `/api/account` call the few functions used (send a code,
   sign in, sign out, delete). Its many other endpoints (passwords, profile, email change) don't exist on the site.
 - Rejected: Auth.js (NextAuth), now [maintained by the Better Auth team, which points new projects to Better Auth](https://github.com/nextauthjs/next-auth/discussions/13252);
@@ -71,19 +71,24 @@ Send from a subdomain (`signin@mail.mallow.money`) with:
 
 ## 3. Storage
 
-**SQLite, one file, through Node's own `node:sqlite`** ([supported by Better Auth](https://better-auth.com/docs/adapters/sqlite)).
+**The PostgreSQL of ADR 0022**, one server per environment. No second database.
 
-- Node 22 still marks it [in active development](https://nodejs.org/docs/latest-v22.x/api/sqlite.html); Node 24 calls it a
-  [release candidate](https://nodejs.org/docs/latest-v24.x/api/sqlite.html). So `Dockerfile` and `.nvmrc` move to Node 24.
-- Rejected: PostgreSQL (a second container, useful only with several app instances; Better Auth can move to it later);
-  `better-sqlite3` (one more dependency, with native code); a JSON file per user (no adapter for it).
+- Through `src/lib/server/db`: the same `DATABASE_URL`, the same connection pool (Better Auth
+  [takes a `pg` pool](https://better-auth.com/docs/adapters/postgresql)), the same numbered migrations.
+- All tables are named `accounts_*`: Better Auth's four (`user`, `session`, `identity` for its `account`,
+  `verification`), the saved `settings`, and the ids and dates of deleted accounts (`deletions`).
+- **Database down:** nobody can sign in or save, and the page says so. The browser keeps its list and the rest of mallow
+  works. Nothing in the browser is removed or replaced because of it; a change made meanwhile is sent once it is back.
+- Rejected: a SQLite file (the first choice here; Neozaru wants one database server and no SQLite); Better Auth creating
+  its tables itself at run time (`getMigrations`: a second way to change the schema); a schema or database of their own
+  (a second connection setting).
 
 | Need | How |
 |---|---|
-| Where | A volume per environment: `/opt/mallow/data/staging`, `/opt/mallow/data/prod`. Never shared |
-| Backup | Host timer, nightly: [`VACUUM INTO`](https://sqlite.org/lang_vacuum.html) a dated file (safe while the app runs), encrypted, copied off the server, kept 30 days |
-| Restore | Stop the container, put the file back, start: the app deletes again the accounts listed in the deletion log (`deletions.log`, ids and dates, copied with the backups). Tried once on staging before launch |
-| Migrate | When the database is first opened: [`getMigrations`](https://better-auth.com/docs/concepts/database) for its tables, `CREATE TABLE IF NOT EXISTS` for our one table (numbered SQL from the first change) |
+| Where | The volume of the environment's database (`db-staging-data`, `db-prod-data`). Never shared |
+| Backup | Host timer, nightly: `pg_dump` of the data of the `accounts_*` tables only, encrypted before it touches the disk, copied off the server, kept 30 days |
+| Restore | Stop the app, empty the tables and load the dump in one transaction, start: the app deletes again the accounts listed in `accounts_deletions` (also copied with the backups, in case the database is lost). Tried once on staging before launch |
+| Migrate | Migration 2 of `src/lib/server/db/migrations.ts`, applied on first use, also with accounts off (the tables are then empty). A test compares them with what Better Auth asks for: after a library update that needs more, add the next migration |
 | Rollback | Migrations only add (tables, columns), so the previous image still runs. Staging migrates on merge, prod on promote, after a fresh backup |
 
 ## 4. What is saved
@@ -97,7 +102,7 @@ request's key id and signature (and the OKX passphrase), without storing them. A
 Protection of the link between an email and wallet addresses:
 
 - The saved settings are encrypted in the database (AES-256-GCM, `node:crypto`), with a key that is only in the server's
-  env file and your password manager. A stolen file or backup then shows emails, not wallets.
+  env file and your password manager. A stolen database or backup then shows emails, not wallets.
 - No IP address or browser name in the session table (Better Auth has [columns for both](https://github.com/better-auth/better-auth/blob/main/packages/core/src/db/get-tables.ts): leave them empty).
 - Logs never contain an email, a code or settings.
 
@@ -190,7 +195,7 @@ This is a plan, not legal advice.
   so set `useSecureCookies: false`, the full name and `secure: true` ourselves, and test the `Set-Cookie` header.
 
 **PR previews never reach accounts.** No auth secret, mail key or database in them (they already have no secret, no
-volume and no access to the host, ADR 0011), and accounts are off unless all are set. Still: a preview's page is
+`DATABASE_URL` and no access to the host, ADR 0011), and accounts are off unless all are set. Still: a preview's page is
 unreviewed code. **Never type an email code into a preview.** It shows no sign-in, so one that does is a red flag.
 
 **Rate limits.** The auth and account routes call `rateLimited()` like the others. Codes: 3 per address per 15 minutes,
@@ -210,7 +215,7 @@ Whoever controls your mailbox controls the account, as with most sites.
 
 | Step | In the app | What you do by hand |
 |---|---|---|
-| **1. Email accounts** (this PR) | Code sign-in, save and load, merge question, sign out, export, delete, privacy page. Off until configured | Scaleway account, sending domain, DNS records, API key. A contact mailbox. On the server: new `compose.yaml`, data folders, secrets in `staging.env` and `prod.env` (different ones), backup timer and off-site copy, one restore test |
+| **1. Email accounts** (this PR) | Code sign-in, save and load, merge question, sign out, export, delete, privacy page. Off until configured | Scaleway account, sending domain, DNS records, API key. A contact mailbox. On the server: the database of ADR 0022, then secrets in `staging.env` and `prod.env` (different ones), backup timer and off-site copy, one restore test |
 | **2. Google** | Google button, "Link Google" | Google Cloud project and consent screen (only `openid email profile`), one client for staging and one for prod, redirect `/api/auth/callback/google`, two env values each |
 | **3. Wallet limit** | About 3 saved wallets without an account. Existing lists are kept, only adding is stopped. A nudge, not a lock | Set it in `prod.env`, not on staging |
 | **4. Cleanup** | The 2-year warning and deletion, before the first account is that old | Nothing |
@@ -219,18 +224,20 @@ Others (GitHub, Apple) are one more entry each, later. Out: payments, teams, wal
 
 **What step 1 changes:**
 
-- Code: `src/lib/server/accounts/`, `src/pages/api/account/`, `limits.ts`, `src/lib/accountSettings.ts` and
-  `src/hooks/useAccountSync.ts` (sync), an Account button and dialog on the Dashboard, `src/app/privacy/`.
-- Deploy: `Dockerfile` and `.nvmrc` (Node 24, **applies on merge even with accounts off**), `deploy/compose.yaml` (data
-  volumes), `deploy/accounts/` (backup script and timer), `deploy/README.md` (section 4), `.env.example`.
+- Code: `src/lib/server/accounts/`, `src/pages/api/account/`, migration 2 in `src/lib/server/db/`, `limits.ts`,
+  `src/lib/accountSettings.ts` and `src/hooks/useAccountSync.ts` (sync), an Account button and dialog on the Dashboard,
+  `src/app/privacy/`.
+- Deploy: `deploy/accounts/` (backup script and timer), `deploy/README.md` (section 5), `.env.example`. `compose.yaml`,
+  the image and Node don't change.
 - **The switch:** accounts are on only when all of these server settings are set and valid: `BETTER_AUTH_URL`,
-  `BETTER_AUTH_SECRET`, `ACCOUNTS_DB`, `ACCOUNTS_KEY`, `ACCOUNTS_MAIL_FROM`, `SCALEWAY_SECRET_KEY`,
+  `BETTER_AUTH_SECRET`, `DATABASE_URL`, `ACCOUNTS_KEY`, `ACCOUNTS_MAIL_FROM`, `SCALEWAY_SECRET_KEY`,
   `SCALEWAY_PROJECT_ID`, `PRIVACY_CONTACT_NAME`, `PRIVACY_CONTACT_EMAIL`. Else the account routes answer 404,
   `/api/account` says `enabled: false`, and nothing shows.
-- `CLAUDE.md`: "no database" becomes "one SQLite file, only for accounts"; the backup timer is the one job; account
-  routes check `Origin`. Read-only stays: nothing signs or moves money.
-- Tests: temporary database and fake mailer (refused fields, `Origin`, limits, delete and restore), merge rules, backup
-  script, browser tests and screenshots with a fake account API.
+- On but the database down: the account routes answer 503 and `/api/account` says `unavailable: true`.
+- `CLAUDE.md`: the database also keeps the accounts; the backup timer is the one job; account routes check `Origin`.
+  Read-only stays: nothing signs or moves money.
+- Tests: a real PostgreSQL (`TEST_DATABASE_URL`, as in CI) and a fake mailer (refused fields, `Origin`, limits, database
+  down, delete and restore), merge rules, backup script, browser tests and screenshots with a fake account API.
 
 **Not in this version:** Google (step 2), the wallet limit (3), the 2-year warning and deletion (4, promised on the
 privacy page, so due before the first account is 2 years old), "Sign out everywhere", a separate legal notice with the

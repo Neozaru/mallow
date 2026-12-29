@@ -257,14 +257,15 @@ describe.skipIf(!TEST_URL)('PostgreSQL', () => {
 
   it('migrates once, even when run again or by two processes at once', async () => {
     const pool = new Pool({ connectionString: inSchema(TEST_URL!) })
-    const more = [...MIGRATIONS, { id: 2, sql: 'CREATE TABLE later (id integer)' }]
+    const next = MIGRATIONS.length + 1
+    const more = [...MIGRATIONS, { id: next, sql: 'CREATE TABLE later (id integer)' }]
     try {
       await Promise.all([migrate(pool, more), migrate(pool, more)])
       await migrate(pool, more)
       const { rows: applied } = await pool.query('SELECT id FROM schema_migrations ORDER BY id')
-      expect(applied.map(row => row.id)).toEqual([1, 2])
+      expect(applied.map(row => row.id)).toEqual(more.map(migration => migration.id))
     } finally {
-      await pool.query('DROP TABLE IF EXISTS later; DELETE FROM schema_migrations WHERE id = 2')
+      await pool.query(`DROP TABLE IF EXISTS later; DELETE FROM schema_migrations WHERE id = ${next}`)
       await pool.end()
     }
   })

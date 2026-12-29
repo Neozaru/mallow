@@ -8,12 +8,13 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   try {
     const user = await getUser(accounts, req, res)
     if (!user) return res.status(401).json({ error: 'signed-out' })
-    const { settings, updatedAt } = accounts.readSettings(user.id)
+    const { settings, updatedAt } = await accounts.readSettings(user.id)
+    const signIns = await accounts.listSessions(user.id)
     res.setHeader('Content-Disposition', 'attachment; filename="mallow-account.json"')
     return res.status(200).json({
       email: user.email,
       createdAt: user.createdAt,
-      signIns: accounts.listSessions(user.id),
+      signIns,
       settingsSavedAt: updatedAt,
       settings,
     })

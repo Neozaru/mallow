@@ -5,6 +5,8 @@ export class AccountError extends Error {
   }
 }
 
+export const UNAVAILABLE_MESSAGE = 'Accounts can\'t be reached right now. Your wallets and manual positions stay in this browser. Try again later.'
+
 export async function accountRequest<T = unknown>(method: 'GET' | 'POST' | 'PUT' | 'DELETE', path: string, body?: unknown): Promise<T> {
   const response = await fetch(path ? `/api/account/${path}` : '/api/account', {
     method,

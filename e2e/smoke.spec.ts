@@ -1029,6 +1029,43 @@ test('Sign in, choose what to do with two different lists, sign out', async ({ p
   expect(account.sent).toHaveLength(2)
 })
 
+test('With the accounts database down, the browser keeps its list and says why, then syncs when it is back', async ({ page }) => {
+  const wallet = (address: string) => ({ address: address as `0x${string}`, chainType: 'evm' as const })
+  const both = [wallet(testAddresses[0]), wallet(testAddresses[1])]
+  const account = await useFakeAccount(page, { signedIn: true })
+  await watchAddresses(page, [testAddresses[0], testAddresses[1]])
+  await page.goto('/dashboard')
+  await button(page, 'Save to my account').click()
+  await expect.poll(() => account.sent.length).toBe(1)
+
+  // A save that fails: said, and the change stays here. (The question opened by itself, so it closed by itself.)
+  await expect(dialog(page)).toHaveCount(0)
+  account.down = true
+  await button(page, 'Sources (2)').click()
+  await button(page, `Remove wallet ${testAddresses[1]}`).click()
+  await button(page, 'Close').click()
+  await button(page, 'Account (!)').click()
+  await expect(dialog(page)).toContainText('could not be reached')
+  expect((await readSettings(page)).onChainAccounts).toEqual([both[0]])
+  expect(account.settings?.onChainAccounts).toEqual(both)
+
+  // Loading the page again: nobody can sign in, a clear message, and the portfolio works from the browser.
+  await page.reload()
+  await expect(page.getByTestId('table-row').first()).toBeVisible({ timeout: TIMEOUT })
+  await button(page, 'Sign in').click()
+  await expect(dialog(page)).toContainText('Accounts can\'t be reached right now')
+  await expectNoHorizontalScroll(page)
+  expect((await readSettings(page)).onChainAccounts).toEqual([both[0]])
+
+  account.down = false
+  await page.reload()
+  await expect.poll(() => account.sent.length).toBe(2)
+  expect(account.settings?.onChainAccounts).toEqual([both[0]])
+  expect((await readSettings(page)).onChainAccounts).toEqual([both[0]])
+  // The one failed request is the one this test caused.
+  expect([...new Set(errors.splice(0))]).toEqual(['GET /api/account/settings: HTTP 503'])
+})
+
 test('The portfolio this browser had before the account\'s stays exportable, manual positions included', async ({ page }) => {
   const wallet = (address: string) => ({ address: address as `0x${string}`, chainType: 'evm' as const })
   const before = {

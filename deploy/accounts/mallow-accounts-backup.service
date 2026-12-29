@@ -1,5 +1,5 @@
 [Unit]
-Description=mallow: encrypted backup of the accounts database, off the server
+Description=mallow: encrypted backup of the accounts data, off the server
 After=docker.service network-online.target
 Requires=docker.service
 

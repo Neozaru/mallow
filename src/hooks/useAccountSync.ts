@@ -17,7 +17,8 @@ const STATE_KEY = 'accountSync'
 const BACKUP_KEY = 'accountBackup'
 const ACCOUNT_QUERY = ['account']
 
-export type Account = { enabled: boolean; user?: { id: string; email: string } | null }
+/** `unavailable`: the server has accounts, but its database is down. */
+export type Account = { enabled: boolean; unavailable?: boolean; user?: { id: string; email: string } | null }
 /** A question only the user can answer, about two lists. */
 export type SyncQuestion = { step: 'ask-save' | 'ask-conflict'; account: SyncedSettings; browser: SyncedSettings; version: number }
 export type SyncAnswer = 'merge' | 'account' | 'browser'
@@ -62,8 +63,10 @@ export default function useAccountSync() {
     queryFn: () => accountRequest<Account>('GET', ''),
     staleTime: 60_000,
     retry: false,
+    refetchInterval: query => query.state.data?.unavailable ? 30_000 : false,
   })
   const enabled = !!data?.enabled
+  const unavailable = enabled && !!data?.unavailable
   const user = (enabled && data?.user) || undefined
   const userId = user?.id
 
@@ -191,5 +194,5 @@ export default function useAccountSync() {
     }
   }
 
-  return { enabled, user, question, error, answer, signedIn, signOut, deleteAccount, previous }
+  return { enabled, unavailable, user, question, error, answer, signedIn, signOut, deleteAccount, previous }
 }

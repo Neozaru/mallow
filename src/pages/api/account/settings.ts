@@ -16,16 +16,17 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     if (!user) return res.status(401).json({ error: 'signed-out' })
 
     if (req.method === 'GET') {
-      const { version, settings } = accounts.readSettings(user.id)
+      const { version, settings } = await accounts.readSettings(user.id)
       return res.status(200).json({ userId: user.id, version, settings })
     }
 
     const body = exactBody(req, ['version', 'settings'])
     const baseVersion = body?.version
-    if (!Number.isInteger(baseVersion) || (baseVersion as number) < 0 || !isSyncedSettings(body!.settings)) {
+    // The column is a 32-bit integer.
+    if (!Number.isInteger(baseVersion) || (baseVersion as number) < 0 || (baseVersion as number) >= 2 ** 31 - 1 || !isSyncedSettings(body!.settings)) {
       return res.status(400).json({ error: 'invalid-settings' })
     }
-    const version = accounts.writeSettings(user.id, baseVersion as number, body!.settings)
+    const version = await accounts.writeSettings(user.id, baseVersion as number, body!.settings)
     if (version === null) return res.status(409).json({ error: 'conflict' })
     return res.status(200).json({ version })
   } catch (error) {

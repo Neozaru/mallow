@@ -2,12 +2,14 @@ import type { NextApiRequest, NextApiResponse } from 'next'
 import { APIError } from 'better-auth/api'
 import { openAccounts } from '@/lib/server/accounts/accounts'
 import { getAccountsConfig } from '@/lib/server/accounts/config'
+import { DatabaseUnavailable } from '@/lib/server/db'
 import { accountRoute, authHeaders, fail, forwardCookies, getUser } from '@/lib/server/accounts/http'
 import { rateLimited } from '@/lib/server/rateLimit'
 
 /**
  * GET → are there accounts here, and who is signed in. It is what the page asks before it shows anything, so it
- * answers `{ enabled: false }`, not 404, when accounts are off.
+ * answers `{ enabled: false }`, not 404, when accounts are off, and `{ enabled: true, unavailable: true }` while the
+ * database is down: the page then says why nobody can sign in.
  * DELETE → removes the account and everything saved with it. The browser keeps its own data.
  */
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
@@ -20,6 +22,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       const user = await getUser(await openAccounts(config), req, res)
       return res.status(200).json({ enabled: true, user: user && { id: user.id, email: user.email } })
     } catch (error) {
+      if (error instanceof DatabaseUnavailable) return res.status(200).json({ enabled: true, unavailable: true })
       return fail(res, 'status', error)
     }
   }

@@ -1,13 +1,15 @@
 /** What every account route does first (ADR 0021). */
 import type { NextApiRequest, NextApiResponse } from 'next'
+import { DatabaseUnavailable } from '../db'
 import type { RateLimitedRoute } from '../limits'
 import { rateLimited } from '../rateLimit'
 import { openAccounts, type Accounts } from './accounts'
 import { getAccountsConfig } from './config'
 
 /**
- * Answers and returns null when the request can't go on: accounts off (404), wrong method, over the rate limit, or a
- * change asked by another origin. PR previews are the same site as mallow.money, so `SameSite` doesn't stop them.
+ * Answers and returns null when the request can't go on: accounts off (404), wrong method, over the rate limit, a
+ * change asked by another origin, or the database down (503). PR previews are the same site as mallow.money, so
+ * `SameSite` doesn't stop them.
  */
 export async function accountRoute(
   req: NextApiRequest,
@@ -63,6 +65,8 @@ export function exactBody(req: NextApiRequest, keys: string[]): Record<string, u
 
 /** Logs the kind of error only: a message could quote an email or a wallet address. */
 export function fail(res: NextApiResponse, where: string, error: unknown) {
+  // The database layer has already said why, once, without the password.
+  if (error instanceof DatabaseUnavailable) return void res.status(503).json({ error: 'unavailable' })
   console.error(`accounts: ${where} failed`, (error as Error).name, (error as NodeJS.ErrnoException).code ?? '')
   res.status(500).json({ error: 'Internal error' })
 }

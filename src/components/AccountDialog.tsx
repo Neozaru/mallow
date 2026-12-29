@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import type { SyncedSettings } from '@/lib/accountSettings';
-import { AccountError, accountRequest } from '@/lib/accountClient';
+import { AccountError, accountRequest, UNAVAILABLE_MESSAGE } from '@/lib/accountClient';
 import SettingsService from '@/lib/settingsService';
 import type useAccountSync from '@/hooks/useAccountSync';
 import type { Account, SyncAnswer } from '@/hooks/useAccountSync';
@@ -24,7 +24,10 @@ const PrivacyLink = () => <Link href='/privacy' className={linkStyle}>Privacy</L
 
 const Alert = ({ children }: { children: React.ReactNode }) => <p role='alert' className='text-sm text-error'>{children}</p>
 
+const isUnavailable = (error: unknown) => error instanceof AccountError && error.status === 503
+
 const sendError = (error: unknown) => {
+  if (isUnavailable(error)) return UNAVAILABLE_MESSAGE
   if (error instanceof AccountError && error.status === 429) return 'Too many codes asked. Try again later.'
   if (error instanceof AccountError && error.code === 'invalid-email') return 'Not an email address.'
   return 'The code could not be sent. Try again later.'
@@ -69,7 +72,7 @@ const SignIn = ({ onSignedIn }: { onSignedIn: (user: NonNullable<Account['user']
     } catch (failure) {
       setError(failure instanceof AccountError && failure.status === 400
         ? 'This code does not work. Check it, or ask for a new one.'
-        : 'Could not sign in. Try again later.')
+        : isUnavailable(failure) ? UNAVAILABLE_MESSAGE : 'Could not sign in. Try again later.')
     }
   })
 
@@ -180,10 +183,12 @@ const Manage = ({ account, onClose }: { account: AccountSync; onClose: () => voi
 
 const AccountDialog = ({ account, onClose }: { account: AccountSync; onClose: () => void }) => {
   const { user, question } = account
-  const title = !user ? 'Sign in' : question?.step === 'ask-conflict' ? 'Two lists' : question ? 'Save to your account' : 'Account'
+  const title = account.unavailable ? 'Account' : !user ? 'Sign in' : question?.step === 'ask-conflict' ? 'Two lists' : question ? 'Save to your account' : 'Account'
   return (
     <Modal title={title} onClose={onClose}>
-      {!user
+      {account.unavailable
+        ? <Alert>{UNAVAILABLE_MESSAGE}</Alert>
+        : !user
         ? <SignIn onSignedIn={account.signedIn} />
         : question
           ? <>
