@@ -99,9 +99,13 @@ the source of its address. **Never add a personal address.** They hold a positio
 To replace one that emptied, or cover a new adapter: open the position's token on the chain's explorer, "Holders" tab, and
 pick a holder with a public name tag, a contract if possible. Add it with its source, then record again.
 
+`e2e/solana-wallets.json`: the same for Solana, with the stablecoins held as is. The one there (JupUSD's custodian) has no
+Kamino or Jupiter position, and no holder of one with a public name was found: their pools are checked in Explore, their
+rows with made-up positions in the smoke test, and the Kamino mapping by unit tests.
+
 ## Recorded data
 
-`e2e/fixtures/recorded.json` is what the adapters, `/api/balances` and the outside APIs really answered. Record it again
+`e2e/fixtures/recorded.json` is what the adapters, the balance routes and the outside APIs really answered. Record it again
 with `yarn e2e:record` (10 s, live) when an adapter is added, its fields change or a
 wallet does, and commit it. The smoke job warns on the PR about an adapter that isn't recorded. The browser's
 clock is set to the recording date.

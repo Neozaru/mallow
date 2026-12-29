@@ -4,7 +4,7 @@ import { expect, test, type Page, type PageScreenshotOptions } from '@playwright
 import { installWallet, watchAddresses } from './support/app'
 import { compareShots } from './support/compare-shots'
 import { useRecordedData } from './support/recorded'
-import { layoutAddresses, testAddresses } from './support/wallets'
+import { layoutAddresses, solanaWallets, testAddresses } from './support/wallets'
 
 // Screenshots for the before/after comment on PRs. scripts/agent/ui-shots.sh runs this against the base build
 // (SHOTS_SIDE=before), then against the PR's (after), on recorded data, then compares the two (compare). No check
@@ -35,6 +35,7 @@ const shots: Shot[] = [
   { name: 'portfolio', path: '/dashboard', addresses: layoutAddresses, table: true },
   { name: 'partial-total', path: '/dashboard', addresses: layoutAddresses, down: 'https://api.beefy.finance/**', table: true },
   { name: 'first-visit', path: '/dashboard' },
+  { name: 'solana-wallet', path: `/dashboard/${solanaWallets[0].address}`, table: true },
   {
     name: 'add-dialog', path: '/dashboard', addresses: layoutAddresses, table: true,
     open: page => page.getByRole('button', { name: '+ Add' }).click(),

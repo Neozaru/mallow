@@ -7,7 +7,8 @@ import {
 import { readHolding } from './support/chain'
 import { expectPosition, expectTotals, isShown } from './support/expected'
 import { reportFailure } from './support/findings'
-import { layoutAddresses, testAddresses, testWallets } from './support/wallets'
+import { readSolanaHolding } from './support/solana'
+import { layoutAddresses, solanaWallets, testAddresses, testWallets } from './support/wallets'
 
 // Live data through the real API routes. A failed test becomes an issue (scripts/agent/e2e-issues.sh), so a source
 // that is down (error or no answer), or a balance the server could not read, skips the test instead: protocol-watch
@@ -114,6 +115,34 @@ for (const wallet of testWallets) {
       skipIfBalancesUnread()
       throw error
     }
+    await expectNoBrokenText(page)
+    expect(errors, 'errors in the app').toEqual([])
+  })
+}
+
+for (const wallet of solanaWallets) {
+  test(`Portfolio: ${wallet.label} (Solana), amounts match the chain`, async ({ page }) => {
+    let onChain: { symbol: string; amount: number }[] = []
+    try {
+      onChain = await Promise.all(wallet.holds.map(async ({ symbol, mint }) =>
+        ({ symbol, amount: await readSolanaHolding(wallet.address, mint) })))
+    } catch (error) {
+      test.skip(true, `RPC unavailable: ${(error as Error).message}`)
+    }
+    await watchAddresses(page, [wallet.address])
+    await page.goto('/dashboard')
+    await waitUntilLoadedOrSkip(page)
+    const unread = await page.getByTestId('failed-sources').filter({ hasText: 'Solana balances' }).count()
+    test.skip(unread > 0, 'RPC unavailable: Solana balances not read')
+    await expect(async () => {
+      const rows = await readRows(page)
+      onChain.filter(({ amount }) => amount >= 2).forEach(({ symbol, amount }) => {
+        const row = rows.find(r => r.pool === `Spot ${symbol}` && r.images.includes('Solana'))
+        expect(row, `no Solana ${symbol} row`).toBeDefined()
+        expect(Math.abs(row!.tokens - amount)).toBeLessThanOrEqual(1 + amount * 0.01)
+      })
+      expectTotals(rows, parseNumber(await page.getByTestId('total-balance').innerText()), parseNumber(await page.getByTestId('total-apy').innerText()))
+    }).toPass({ timeout: 20_000 })
     await expectNoBrokenText(page)
     expect(errors, 'errors in the app').toEqual([])
   })

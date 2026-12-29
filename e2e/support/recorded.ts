@@ -10,6 +10,12 @@ export type Recorded = {
   balances: Record<string, string>;
   /** `<vault>:<shares>` (lowercase) → raw assets, for /api/sexydai-assets. */
   sexyDaiAssets: Record<string, string>;
+  solana: {
+    /** `<mint>:<account>` (case-sensitive) → token balance, for /api/solana/balances. Zero balances are left out. */
+    balances: Record<string, { balance: string; decimals: number; uiAmount: number }>;
+    /** Read by plain JSON-RPC when recording, as `expected`. */
+    expected: { account: string; symbol: string; mint: string; amount: number }[];
+  };
   /** POST /api/positions/<id>, for the adapters that have it. */
   positions: Record<string, Record<string, unknown>[]>;
   /** The parts of api.beefy.finance/vaults and /boosts that the page reads itself. */
@@ -78,6 +84,20 @@ export async function useRecordedData(page: Page): Promise<string[]> {
             chainId,
             status: 'success',
             balance: recorded.balances[`${chainId}:${address}:${accountAddress}`.toLowerCase()] ?? '0',
+          }))),
+        },
+      })
+    }
+    if (pathname === '/api/solana/balances') {
+      const { accounts, tokens } = request.postDataJSON() as { accounts: string[]; tokens: string[] }
+      return route.fulfill({
+        json: {
+          fetchedAt: Date.parse(recorded.recordedAt),
+          balances: accounts.flatMap(accountAddress => tokens.map(tokenAddress => ({
+            accountAddress,
+            tokenAddress,
+            status: 'success',
+            ...(recorded.solana.balances[`${tokenAddress}:${accountAddress}`] ?? { balance: '0', decimals: 0, uiAmount: 0 }),
           }))),
         },
       })
