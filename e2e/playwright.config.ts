@@ -18,7 +18,8 @@ export const featuresOffURL = process.env.E2E_BASE_URL ? undefined : `http://loc
 const server = (serverPort: number, env: Record<string, string> = {}) => ({
   command: `yarn next start -p ${serverPort}`,
   cwd: '..',
-  env: { TRUST_PROXY: '1', ...env }, // TRUST_PROXY: see useOwnVisitorIp
+  // TRUST_PROXY: see useOwnVisitorIp. No database, whatever .env.local says: no background refresh (ADR 0022).
+  env: { TRUST_PROXY: '1', DATABASE_URL: '', ...env },
   url: `http://localhost:${serverPort}/dashboard`,
   reuseExistingServer: !process.env.CI,
   timeout: 60_000,

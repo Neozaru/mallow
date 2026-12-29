@@ -3,7 +3,7 @@ import { fileURLToPath } from 'node:url'
 import { expect, test, type Page, type PageScreenshotOptions } from '@playwright/test'
 import { installWallet, watchAddresses } from './support/app'
 import { compareShots } from './support/compare-shots'
-import { useRecordedData } from './support/recorded'
+import { recorded, useRecordedData } from './support/recorded'
 import { layoutAddresses, solanaWallets, stockAddresses, testAddresses } from './support/wallets'
 
 // Screenshots for the before/after comment on PRs. scripts/agent/ui-shots.sh runs this against the base build
@@ -26,7 +26,8 @@ type Shot = {
   wallet?: string; // a browser wallet, already connected
   down?: string; // URL of a source that answers with an error
   table?: boolean; // wait for its rows
-  open?: (page: Page) => Promise<void>; // for what only shows after a click: a dialog, a warning
+  old?: string; // id of an adapter whose result is old: its source stopped answering
+  open?:(page: Page) => Promise<void>; // for what only shows after a click: a dialog, a warning
 }
 
 // A change that shows only in a dialog or a warning needs its own line here, with `open`.
@@ -53,6 +54,7 @@ const shots: Shot[] = [
     open: page => page.getByRole('button', { name: /^Sources/ }).click(),
   },
   { name: 'explore', path: '/explore', table: true },
+  { name: 'explore-old-data', path: '/explore', table: true, old: 'aave-v3' },
   { name: 'explore-stocks', path: '/explore', table: true, open: page => page.getByRole('tab', { name: 'Stocks' }).click() },
   { name: 'swap', path: '/swap' },
 ]
@@ -76,10 +78,13 @@ if (SIDE === 'compare') {
   })
 }
 
-for (const { name, path, addresses, wallet, down, table, open } of SIDE === 'compare' ? [] : shots) {
+for (const { name, path, addresses, wallet, down, table, old, open } of SIDE === 'compare' ? [] : shots) {
   test(name, async ({ page }, testInfo) => {
     await useRecordedData(page)
     if (down) await page.route(down, route => route.fulfill({ status: 502, json: { error: 'down' } }))
+    if (old) await page.route(`**/api/adapters/${old}`, route => route.fulfill({
+      json: { ...recorded.adapters[old], stale: { since: Date.parse(recorded.recordedAt) - 3 * 3_600_000 } },
+    }))
     if (addresses) await watchAddresses(page, addresses)
     if (wallet) await installWallet(page, wallet, { connected: true })
     await page.goto(path)

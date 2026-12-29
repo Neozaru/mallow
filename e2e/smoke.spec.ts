@@ -782,6 +782,22 @@ test('Explore lists every protocol, sorts and filters', async ({ page }) => {
   await expectNoHorizontalScroll(page)
 })
 
+// ADR 0022: a saved result whose source stopped answering is still shown, and said to be old.
+test('Explore and the Dashboard say which data is old', async ({ page }) => {
+  const since = Date.parse(recorded.recordedAt) - 3 * 3_600_000
+  await page.route('**/api/adapters/aave-v3', route => route.fulfill({
+    json: { ...recorded.adapters['aave-v3'], stale: { since, chainIds: [42161] } },
+  }))
+  const notice = page.getByTestId('stale-sources')
+  for (const path of ['/explore', `/dashboard/${testAddresses[0]}`]) {
+    await page.goto(path)
+    await waitUntilLoaded(page, TIMEOUT)
+    await expect(notice).toContainText('Aave (Arbitrum One) 3 h ago')
+  }
+  await expect(page.getByTestId('failed-sources')).toHaveCount(0) // old is not missing
+  await expectNoHorizontalScroll(page)
+})
+
 const { stocks: catalog, prices: catalogPrices } = recorded.stockCatalog
 
 /** What a row of Explore's Stocks tab reads: name and symbol, price, 24h change. */

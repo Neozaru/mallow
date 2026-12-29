@@ -41,10 +41,17 @@ function toWireError(error: AdapterError): WireError {
   }
 }
 
+/**
+ * The data, or a part of it, is older than it should be: the source stopped answering (ADR 0022).
+ * `since`: epoch ms of the oldest read. `chainIds`: only these chains; absent: all of it.
+ */
+export type StaleInfo = { since: number; chainIds?: number[] }
+
 /** `fetchedAt`: epoch ms when the server computed the result (it may come from the server cache). */
-export function serializeAdapterResult(result: AdapterResult, fetchedAt: number): string {
+export function serializeAdapterResult(result: AdapterResult, fetchedAt: number, stale?: StaleInfo): string {
   return JSON.stringify({
     fetchedAt,
+    stale,
     opportunities: result.opportunities,
     partialFailures: result.partialFailures.map(({ chainId, error }) => ({ chainId, error: toWireError(error) })),
   }, replacer)
@@ -58,10 +65,11 @@ function fromWireError(wire: WireError): AdapterError {
   return new AdapterError(wire.kind, wire.message, { source: wire.source })
 }
 
-export function parseAdapterResult(text: string): AdapterResult & { fetchedAt: number } {
+export function parseAdapterResult(text: string): AdapterResult & { fetchedAt: number; stale?: StaleInfo } {
   const body = JSON.parse(text, reviver)
   return {
     fetchedAt: body.fetchedAt,
+    stale: body.stale,
     opportunities: body.opportunities,
     partialFailures: (body.partialFailures as { chainId?: number; error: WireError }[])
       .map(({ chainId, error }) => ({ chainId, error: fromWireError(error) })),

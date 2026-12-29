@@ -20,8 +20,8 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   }
   res.setHeader('Content-Type', 'application/json')
   try {
-    const { result, fetchedAt } = await runAdapterOnServer(adapter.id as AdapterId, { force: isForceRequest(req) })
-    return res.status(200).send(serializeAdapterResult(result, fetchedAt))
+    const { result, fetchedAt, stale } = await runAdapterOnServer(adapter.id as AdapterId, { force: isForceRequest(req) })
+    return res.status(200).send(serializeAdapterResult(result, fetchedAt, stale))
   } catch (error) {
     const adapterError = toAdapterError(error, adapter.sources[0])
     console.error(`Adapter ${adapter.id} failed`, adapterError)

@@ -1,17 +1,17 @@
 import { useMemo } from 'react'
-import { useQuery } from '@tanstack/react-query'
+import { useQueries, useQuery, type UseQueryResult } from '@tanstack/react-query'
 import createOpportunity from '@/lib/createOpportunity'
 import { baseToShares } from '@/lib/lpUtils'
 import { forceQuery } from '@/lib/forceRefresh'
 import getChainName from '@/utils/getChainName'
 import { AdapterError, kindFromHttpStatus } from '@/adapters/errors'
-import { parseAdapterError, parseAdapterResult } from '@/adapters/serialize'
+import { parseAdapterError, parseAdapterResult, type StaleInfo } from '@/adapters/serialize'
 import type { AdapterId, AdapterResult, SolanaAdapterId } from '@/adapters/types'
 
 const CLIENT_STALE_TIME = 30_000
 
 /** Adapters run on the server (src/pages/api/adapters/[id].ts): the browser only fetches the result. */
-async function fetchAdapterResult(id: AdapterId): Promise<AdapterResult> {
+async function fetchAdapterResult(id: AdapterId): Promise<AdapterResult & { stale?: StaleInfo }> {
   const url = `/api/adapters/${id}`
   let res: Response
   try {
@@ -34,7 +34,7 @@ function adapterQueryOptions(id: AdapterId) {
   return {
     queryKey: ['adapter', id],
     queryFn: () => fetchAdapterResult(id),
-    // Short on purpose: the server caches for up to 10 min, a long client staleTime would stack on it.
+    // Short on purpose: the server caches the result, a long client staleTime would stack on it.
     staleTime: CLIENT_STALE_TIME,
     refetchOnWindowFocus: false,
   }
@@ -58,6 +58,32 @@ const SOURCE_NAMES: Record<AdapterId, string> = {
   'superstate': 'Superstate',
   'jupiter-lend': 'Jupiter Lend',
   'kamino-lend': 'Kamino',
+}
+
+export type StaleSource = {
+  /** The adapter, or "adapter (chain)" when only some chains are old. */
+  name: string;
+  /** Epoch ms when it was last read. */
+  since: number;
+}
+
+const ADAPTER_IDS = Object.keys(SOURCE_NAMES) as AdapterId[]
+
+/** Results in the order of ADAPTER_IDS. */
+const staleSources = (queries: UseQueryResult<{ stale?: StaleInfo }>[]): StaleSource[] =>
+  queries.flatMap(({ data }, i) => {
+    if (!data?.stale) return []
+    const { since, chainIds } = data.stale
+    const name = SOURCE_NAMES[ADAPTER_IDS[i]]
+    return chainIds ? chainIds.map(chainId => ({ name: `${name} (${getChainName(chainId)})`, since })) : [{ name, since }]
+  })
+
+/** The sources the page shows old data of (ADR 0022). Reads what the other hooks fetched: it never fetches. */
+export function useStaleSources(): StaleSource[] {
+  return useQueries({
+    queries: ADAPTER_IDS.map(id => ({ ...adapterQueryOptions(id), enabled: false })),
+    combine: staleSources,
+  })
 }
 
 export type AdapterOpportunities<O = YieldOpportunityOnChain> = {
