@@ -30,3 +30,49 @@ const MIN_HELD_AMOUNT_WITHOUT_PRICE = 0.001
 export function isHeld({ amount, value }: Pick<StockRow, 'amount' | 'value'>): boolean {
   return value === null ? amount >= MIN_HELD_AMOUNT_WITHOUT_PRICE : value >= MIN_HELD_VALUE_USD
 }
+
+/**
+ * The tab's total and 24h change, in USD. `total` and `change` are null when no row has one. A row without a price is in
+ * neither, one without a change only in the total.
+ */
+export function stockTotals(rows: Pick<StockRow, 'value' | 'change24h'>[]) {
+  let total: number | null = null
+  let change: number | null = null
+  let previous = 0 // value 24h ago of the rows that have a change
+  let withoutChange = 0
+  for (const { value, change24h } of rows) {
+    if (value !== null) total = (total ?? 0) + value
+    if (value === null || change24h === null) {
+      withoutChange++
+      continue
+    }
+    const before = value / (1 + change24h)
+    change = (change ?? 0) + value - before
+    previous += before
+  }
+  return { total, change, changeRatio: change === null ? null : change / previous, withoutChange }
+}
+
+/** `held` and `failed`: the tab opens. A failed read is never "no stocks". */
+export type StocksStatus = 'loading' | 'empty' | 'held' | 'failed'
+
+export function stocksStatus({ hasSolanaWallet, isPending, isError, answer }: {
+  hasSolanaWallet: boolean;
+  isPending: boolean;
+  isError: boolean;
+  answer?: StocksResponse;
+}): StocksStatus {
+  if (!hasSolanaWallet) return 'empty'
+  if (isPending) return 'loading'
+  if (isError || !answer || answer.failures.list || answer.failures.wallets.length) return 'failed'
+  return answer.stocks.length ? 'held' : 'empty'
+}
+
+/** What the warning names. */
+export function failedStockSources({ list, wallets, prices }: StocksResponse['failures']): string[] {
+  return [
+    ...(list ? ['xStocks list'] : []),
+    ...wallets.map(address => `wallet ${address.slice(0, 5)}...${address.slice(-4)}`),
+    ...prices.map(symbol => `price of ${symbol}`),
+  ]
+}

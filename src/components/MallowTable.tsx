@@ -60,7 +60,7 @@ const TableCell = styled.div<CustomAlignProp>`
   }
 `;
 
-const MallowTable = ({ table }) => {
+const MallowTable = ({ table, rowTestId = 'table-row' }) => {
   return (
     <TableWrapper>
       <TableHeader>
@@ -100,7 +100,7 @@ const MallowTable = ({ table }) => {
         ))}
       </TableHeader>
       {table.getRowModel().rows.map(row => (
-        <TableRow key={row.id} data-testid='table-row'>
+        <TableRow key={row.id} data-testid={rowTestId}>
           {row.getVisibleCells().map(cell => (
             <TableCell key={cell.id} className={cell.id === 'apy' ? 'apyCell' : ''}>
               {flexRender(cell.column.columnDef.cell, cell.getContext())}

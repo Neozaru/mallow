@@ -39,3 +39,7 @@ export type SolanaTestWallet = {
 }
 
 export const solanaWallets = JSON.parse(readFileSync(new URL('../solana-wallets.json', import.meta.url), 'utf8')) as SolanaTestWallet[]
+
+/** Public pools that hold a tokenized stock (ADR 0017). */
+export const stockWallets = JSON.parse(readFileSync(new URL('../stock-wallets.json', import.meta.url), 'utf8')) as SolanaTestWallet[]
+export const stockAddresses = stockWallets.map(w => w.address)

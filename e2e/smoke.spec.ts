@@ -6,7 +6,7 @@ import {
 } from './support/app'
 import { expectPosition, expectTotals, isShown } from './support/expected'
 import { recorded, useRecordedData } from './support/recorded'
-import { layoutAddresses, solanaWallets, testAddresses } from './support/wallets'
+import { layoutAddresses, solanaWallets, stockAddresses, testAddresses } from './support/wallets'
 
 // Runs on every PR, on recorded data: a failure here is a change of the code, never of the market or an RPC.
 const TIMEOUT = 15_000
@@ -33,11 +33,13 @@ const dialog = (page: Page) => page.getByRole('dialog')
 // Exact: Next's hidden route announcer can repeat the title, badge included.
 const notSaved = (page: Page) => header(page).getByText('not saved', { exact: true })
 
-/** From top to bottom: the header, the warning if any, the buttons, the positions. The header starts the page. */
+const tab = (page: Page, name: string) => page.getByRole('tab', { name, exact: true })
+
+/** From top to bottom: the tabs, the header, the warning if any, the buttons, the positions. The tabs start the page. */
 async function expectLayout(page: Page, firstButton: string) {
-  const parts = [header(page), ...await page.getByTestId('failed-sources').all(), button(page, firstButton), page.getByTestId('table-row').first()]
+  const parts = [page.getByRole('tablist'), header(page), ...await page.getByTestId('failed-sources').all(), button(page, firstButton), page.getByTestId('table-row').first()]
   const boxes = await Promise.all(parts.map(async part => (await part.boundingBox())!))
-  expect(boxes[0].y, 'the header is at the top of the page').toBeLessThanOrEqual(1)
+  expect(boxes[0].y, 'the tabs are at the top of the page').toBeLessThanOrEqual(1)
   boxes.slice(1).forEach((box, i) => expect(box.y).toBeGreaterThanOrEqual(boxes[i].y + boxes[i].height))
 }
 
@@ -576,6 +578,97 @@ test('A Solana read that fails leaves a partial total', async ({ page }) => {
   await expect(page.getByTestId('failed-sources')).toContainText('Solana balances', { timeout: TIMEOUT })
   await expect(page.getByTestId('failed-sources')).toContainText('Kamino')
   await expectPositionsOf(page, testAddresses[0])
+})
+
+/** The recorded stocks, with their amounts in USD computed here: the multiplier is in `amount`, once. */
+const recordedStocks = recorded.stocks.answer.stocks.map(stock => {
+  const value = stock.amount * stock.price!
+  return { ...stock, value, change: value - value / (1 + stock.change24h!) }
+}).sort((a, b) => b.value - a.value)
+
+const sumOf = (values: number[]) => values.reduce((acc, value) => acc + value, 0)
+const usd = (value: number) => `$${Math.round(Math.abs(value)).toLocaleString('en-US')}`
+const signOf = (value: number) => value < 0 ? '−' : '+'
+
+test('Stocks tab: each stock, its own total, and the currency of both tabs', async ({ page }) => {
+  await watchAddresses(page, stockAddresses)
+  await page.goto('/dashboard')
+  await waitUntilLoaded(page, TIMEOUT)
+  const stableTotal = await page.getByTestId('total-balance').innerText()
+  await tab(page, 'Stocks').click()
+
+  const rows = page.getByTestId('stock-row')
+  await expect(rows).toHaveCount(recordedStocks.length)
+  for (const [i, stock] of recordedStocks.entries()) {
+    const [name, price, total] = await rows.nth(i).evaluate(row => [...row.children].map(cell => (cell as HTMLElement).innerText.split('\n')))
+    expect(name).toEqual([stock.name, stock.symbol])
+    expect(parseNumber(price[0])).toBeCloseTo(stock.price!, 1)
+    expect(price[1]).toBe(`${signOf(stock.change)}${Math.abs(stock.change24h! * 100).toFixed(2)}%`)
+    expect(parseNumber(price[2])).toBeCloseTo(stock.amount, 1)
+    expect(total).toEqual([usd(stock.value), `${signOf(stock.change)}${usd(stock.change)}`])
+  }
+  const sum = sumOf(recordedStocks.map(s => s.value))
+  const change = sumOf(recordedStocks.map(s => s.change))
+  await expect(page.getByTestId('stocks-total')).toHaveText(usd(sum))
+  await expect(page.getByTestId('stocks-change'))
+    .toHaveText(`${signOf(change)}${usd(change)} (${signOf(change)}${Math.abs(change / (sum - change) * 100).toFixed(2)}%) 24h`)
+  // Same wallets, same buttons.
+  await expect(button(page, '+ Add')).toBeVisible()
+  await expect(button(page, `Sources (${stockAddresses.length})`)).toBeVisible()
+  await expect(page.getByTestId('failed-stocks')).toHaveCount(0)
+  await expectNoBrokenText(page)
+  await expectNoHorizontalScroll(page)
+
+  await page.getByTestId('stocks-total').click()
+  await expect(page.getByTestId('stocks-total')).toHaveText(/^€[\d,]+$/)
+  await tab(page, 'Stable').click()
+  await expect(page.getByTestId('total-balance')).toHaveText(/^€[\d,]+$/)
+  await page.getByTestId('total-balance').click()
+  await page.getByTestId('total-balance').click()
+  // Stocks are in neither the Stable total nor its positions.
+  await expect(page.getByTestId('total-balance')).toHaveText(stableTotal)
+  await expect(page.getByTestId('table-row').filter({ hasText: 'AAPL' })).toHaveCount(0)
+
+  await tab(page, 'Stocks').click()
+  await page.reload()
+  await expect(tab(page, 'Stable')).toHaveAttribute('aria-selected', 'true')
+})
+
+test('The Stocks tab is grayed out when no stock is held', async ({ page }) => {
+  for (const address of [testAddresses[0], solanaWallet.address]) {
+    await page.goto(`/dashboard/${address}`)
+    await waitUntilLoaded(page, TIMEOUT)
+    await expect(tab(page, 'Stocks')).toBeDisabled()
+    await expect(tab(page, 'Stable')).toHaveAttribute('aria-selected', 'true')
+  }
+})
+
+test('A failed stock read or price is shown, never taken for no stock or $0', async ({ page }) => {
+  await page.route('**/api/stocks', route => route.fulfill({ status: 429, json: { error: 'Too many requests' } }))
+  await watchAddresses(page, stockAddresses)
+  await page.goto('/dashboard')
+  await tab(page, 'Stocks ⚠️').click({ timeout: TIMEOUT }) // after the retries
+  await expect(page.getByTestId('failed-stocks')).toContainText('tokenized stocks')
+  await expect(page.getByTestId('stocks-total')).toHaveText('—')
+
+  // As the route answers when one stock has no price.
+  const [priced, unpriced] = recordedStocks
+  await page.route('**/api/stocks', route => route.fulfill({
+    json: {
+      ...recorded.stocks.answer,
+      stocks: recorded.stocks.answer.stocks.map(stock => stock.symbol === unpriced.symbol
+        ? { ...stock, price: null, priceSource: null, change24h: null, value: null } : stock),
+      failures: { list: false, wallets: [], prices: [unpriced.symbol] },
+    },
+  }))
+  await page.reload()
+  await tab(page, 'Stocks').click()
+  await expect(page.getByTestId('failed-stocks')).toContainText(`price of ${unpriced.symbol}`)
+  await expect(page.getByTestId('stock-row').filter({ hasText: unpriced.symbol })).toContainText('no price')
+  await expect(page.getByTestId('stocks-total')).toHaveText(usd(priced.value))
+  await expect(page.getByTestId('stocks-header')).toContainText('24h: 1 stock not counted')
+  await expectNoBrokenText(page)
+  await expectNoHorizontalScroll(page)
 })
 
 test('A URL that is no address goes back to the Dashboard', async ({ page }) => {

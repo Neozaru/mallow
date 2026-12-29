@@ -8,7 +8,8 @@ import { isHeld, type Stock, type StockRow, type StocksResponse } from '@/lib/st
 
 const MAX_ACCOUNTS = 20
 
-async function readStocks(accounts: SolanaAddress[], force: boolean): Promise<StocksResponse> {
+/** The answer of this route. Exported for `yarn e2e:record`. */
+export async function readStocks(accounts: SolanaAddress[], force: boolean): Promise<StocksResponse> {
   const answer: StocksResponse = { stocks: [], failures: { list: false, wallets: [], prices: [] }, fetchedAt: Date.now() }
   if (!accounts.length) return answer
 
