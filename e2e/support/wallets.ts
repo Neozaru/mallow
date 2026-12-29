@@ -29,3 +29,13 @@ export type TestWallet = {
 export const testWallets = JSON.parse(readFileSync(new URL('../wallets.json', import.meta.url), 'utf8')) as TestWallet[]
 export const testAddresses = testWallets.map(w => w.address)
 export const layoutAddresses = testWallets.filter(w => !w.skipLayout).map(w => w.address)
+
+/** Public Solana wallet: a company's or a protocol's, never someone's personal wallet. It holds these tokens as is. */
+export type SolanaTestWallet = {
+  address: string;
+  label: string;
+  source: string;
+  holds: { symbol: string; mint: string }[];
+}
+
+export const solanaWallets = JSON.parse(readFileSync(new URL('../solana-wallets.json', import.meta.url), 'utf8')) as SolanaTestWallet[]

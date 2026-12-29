@@ -53,7 +53,7 @@ export async function watchAddresses(page: Page, addresses: string[]) {
       'bitstampApiKey', 'bitstampApiSecret', 'okxApiKey', 'okxApiSecret', 'okxApiPassphrase']
     localStorage.setItem('settings', JSON.stringify({
       apiKeys: Object.fromEntries(keys.map(k => [k, ''])),
-      onChainAccounts: list.map(address => ({ address, chainType: 'evm' })),
+      onChainAccounts: list.map(address => ({ address, chainType: address.startsWith('0x') ? 'evm' : 'solana' })),
       manualPositions: [],
     }))
   }, addresses)
@@ -169,7 +169,7 @@ export async function readRows(page: Page): Promise<Row[]> {
       images: [...cells[0].querySelectorAll('img')].map(img => img.alt),
       balance: (cells[1]?.innerText ?? '').split('\n').filter(Boolean),
       apy: cells[cells.length - 1].innerText.split('\n')[0],
-      account: row.querySelector<HTMLAnchorElement>('a[href*="/profile/0x"]')?.href.split('/').pop(),
+      account: row.querySelector<HTMLAnchorElement>('a[href*="/profile/0x"], a[href*="explorer.solana.com/address/"]')?.href.split('/').pop(),
     }
   }))
   return raw.map(({ position, balance, apy, ...rest }) => ({

@@ -1,5 +1,8 @@
 "use client";
 
+import { isSolanaAddress } from './solana'
+import { sameAddress } from './walletAddress'
+
 // Define the structure of the settings
 interface ApiKeys {
   coinbaseKeyName: string;
@@ -15,10 +18,9 @@ interface ApiKeys {
   okxApiPassphrase: string;
 }
 
-export interface OnChainAccount {
-  address: EvmAddressInternal;
-  chainType: 'evm';
-}
+export type OnChainAccount =
+  | { chainType: 'evm'; address: EvmAddressInternal }
+  | { chainType: 'solana'; address: SolanaAddress }
 
 export interface Settings {
   apiKeys: ApiKeys;
@@ -76,8 +78,6 @@ const emptyApiKeys = (): ApiKeys => ({
   okxApiPassphrase: '',
 })
 
-const sameAddress = (a: string, b: string) => a.toLowerCase() === b.toLowerCase()
-
 /** Enough to refuse a JSON file that isn't an export, which would break the page. */
 const isSettings = (value: unknown): value is Settings => {
   if (typeof value !== 'object' || value === null) return false
@@ -110,7 +110,8 @@ class SettingsService {
     return {
       ...settings,
       apiKeys: { ...emptyApiKeys(), ...settings?.apiKeys },
-      onChainAccounts: settings?.onChainAccounts ?? [],
+      // No chainType = EVM.
+      onChainAccounts: (settings?.onChainAccounts ?? []).map(account => account.chainType ? account : { ...account as { address: EvmAddressInternal }, chainType: 'evm' as const }),
       manualPositions: settings?.manualPositions ?? [],
     };
   }
@@ -138,10 +139,11 @@ class SettingsService {
     return settings.onChainAccounts.some(account => sameAddress(account.address, address))
   }
 
-  static addWallet(address: EvmAddressInternal): void {
+  static addWallet(address: WalletAddress): void {
     const settings = this.getSettings()
     if (this.hasWallet(address, settings)) return
-    this.updateSettings({ onChainAccounts: [...settings.onChainAccounts, { address, chainType: 'evm' }] })
+    const account: OnChainAccount = isSolanaAddress(address) ? { address, chainType: 'solana' } : { address, chainType: 'evm' }
+    this.updateSettings({ onChainAccounts: [...settings.onChainAccounts, account] })
   }
 
   static removeWallet(address: string): void {

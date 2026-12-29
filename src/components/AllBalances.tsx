@@ -9,7 +9,6 @@ import getChainName from '@/utils/getChainName';
 import MallowTable from './MallowTable';
 import ApyCell from './ApyCell';
 import LoadingSpinner from './LoadingSpinner';
-import { Address } from 'viem';
 import EthereumAddress from './EthereumAddress';
 import Link from 'next/link';
 import { base } from 'viem/chains';
@@ -20,7 +19,7 @@ import useAllBalances from '@/hooks/balances/useAllbalances';
 import CurrencyExposureChart from './CurrencyExposureChart';
 
 type AllBalancesProps = {
-  accountAddresses: Array<Address> | [];
+  accountAddresses: Array<WalletAddress> | [];
   manualPositions?: Array<YieldPositionManual> | [];
   displayAccounts?: boolean;
   enableExchanges?: boolean;

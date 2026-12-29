@@ -6,7 +6,7 @@ import {
 } from './support/app'
 import { expectPosition, expectTotals, isShown } from './support/expected'
 import { recorded, useRecordedData } from './support/recorded'
-import { layoutAddresses, testAddresses } from './support/wallets'
+import { layoutAddresses, solanaWallets, testAddresses } from './support/wallets'
 
 // Runs on every PR, on recorded data: a failure here is a change of the code, never of the market or an RPC.
 const TIMEOUT = 15_000
@@ -482,6 +482,102 @@ test('Dashboard shows the positions of the address in the URL', async ({ page })
   await expectNoHorizontalScroll(page)
 })
 
+const [solanaWallet] = solanaWallets
+
+/** A row of the table for each stablecoin the Solana test wallet holds, with its amount. */
+async function expectSolanaSpot(page: Page) {
+  await expect(async () => {
+    const rows = await readRows(page)
+    recorded.solana.expected.forEach(({ symbol, amount }) => {
+      const row = rows.find(r => r.pool === `Spot ${symbol}` && r.images.includes('Solana'))
+      expect(row, `no Solana ${symbol} row`).toBeDefined()
+      expect(Math.abs(row!.tokens - amount)).toBeLessThanOrEqual(1)
+    })
+  }).toPass({ timeout: TIMEOUT })
+}
+
+test('A Solana wallet: check it, save it, remove it', async ({ page }) => {
+  await page.goto('/dashboard')
+  await page.getByLabel('Check any address').fill(solanaWallet.address)
+  await button(page, 'Check').click()
+  await expect(page).toHaveURL(new RegExp(`/dashboard/${solanaWallet.address}$`))
+  await expect(notSaved(page)).toBeVisible()
+  await waitUntilLoaded(page, TIMEOUT)
+  await expectSolanaSpot(page)
+  await expectNoBrokenText(page)
+  await expectNoHorizontalScroll(page)
+
+  await button(page, 'Save to my portfolio').click()
+  await expect(page).toHaveURL(/\/dashboard$/)
+  await page.reload()
+  await waitUntilLoaded(page, TIMEOUT)
+  await expectSolanaSpot(page)
+  expect((await readSettings(page)).onChainAccounts).toEqual([{ address: solanaWallet.address, chainType: 'solana' }])
+  await button(page, 'Sources (1)').click()
+  await button(page, `Remove wallet ${solanaWallet.address}`).click()
+  await expect(page.getByText('Welcome to Mallow')).toBeVisible()
+})
+
+test('Kamino and Jupiter positions join the EVM ones in the table and the total', async ({ page }) => {
+  const find = (adapter: string, symbol: string) => recorded.adapters[adapter].opportunities.find(o => o.symbol === symbol)!
+  const jupiter = find('jupiter-lend', 'USDC')
+  const kamino = find('kamino-lend', 'USDT')
+  // The test wallet has no position: 1,000 jlUSDC and a deposit of 2,000 USDT are made up on top of the recording.
+  await page.route('**/api/solana/balances', route => {
+    const { accounts, tokens } = route.request().postDataJSON() as { accounts: string[]; tokens: string[] }
+    return route.fulfill({
+      json: {
+        fetchedAt: Date.parse(recorded.recordedAt),
+        balances: accounts.flatMap(accountAddress => tokens.map(tokenAddress => ({
+          accountAddress, tokenAddress, status: 'success', decimals: 6,
+          balance: tokenAddress === jupiter.poolTokenAddress ? '1000000000' : '0',
+        }))),
+      },
+    })
+  })
+  await page.route('**/api/positions/kamino-lend', route => route.fulfill({
+    json: {
+      fetchedAt: Date.parse(recorded.recordedAt),
+      positions: [{ accountAddress: solanaWallet.address, poolAddress: kamino.poolAddress, balance: '2000000000' }],
+    },
+  }))
+  await watchAddresses(page, [testAddresses[0], solanaWallet.address])
+  await page.goto('/dashboard')
+  await waitUntilLoaded(page, TIMEOUT)
+  await expectPositionsOf(page, testAddresses[0])
+  await expect(async () => {
+    const rows = await readRows(page)
+    const jupiterRow = rows.find(row => row.pool === jupiter.poolName)!
+    const kaminoRow = rows.find(row => row.pool === kamino.poolName)!
+    expect(Math.abs(jupiterRow.usd - 1000 * (jupiter.rateToPrincipal as number))).toBeLessThanOrEqual(1)
+    expect(Math.abs(kaminoRow.usd - 2000)).toBeLessThanOrEqual(1)
+    expectTotals(rows, parseNumber(await page.getByTestId('total-balance').innerText()), parseNumber(await page.getByTestId('total-apy').innerText()))
+  }).toPass({ timeout: TIMEOUT })
+  await expect(page.getByTestId('failed-sources')).toHaveCount(0)
+  await expectNoBrokenText(page)
+  await expectNoHorizontalScroll(page)
+})
+
+test('A Solana read that fails leaves a partial total', async ({ page }) => {
+  // As the route answers when the RPC is down.
+  await page.route('**/api/solana/balances', route => {
+    const { accounts, tokens } = route.request().postDataJSON() as { accounts: string[]; tokens: string[] }
+    return route.fulfill({
+      json: {
+        fetchedAt: Date.parse(recorded.recordedAt),
+        balances: accounts.flatMap(accountAddress => tokens.map(tokenAddress =>
+          ({ accountAddress, tokenAddress, status: 'failure', balance: '0', decimals: 0, uiAmount: 0 }))),
+      },
+    })
+  })
+  await page.route('**/api/positions/kamino-lend', route => route.fulfill({ status: 502, json: { error: 'down' } }))
+  await watchAddresses(page, [testAddresses[0], solanaWallet.address])
+  await page.goto('/dashboard')
+  await expect(page.getByTestId('failed-sources')).toContainText('Solana balances', { timeout: TIMEOUT })
+  await expect(page.getByTestId('failed-sources')).toContainText('Kamino')
+  await expectPositionsOf(page, testAddresses[0])
+})
+
 test('A URL that is no address goes back to the Dashboard', async ({ page }) => {
   await page.goto('/dashboard/nope')
   await expect(page).toHaveURL(/\/dashboard$/)
@@ -523,4 +619,8 @@ test('Swap page opens', async ({ page }) => {
 test('API routes answer', async ({ request }) => {
   expect((await request.get('/api/adapters/unknown')).status()).toBe(404)
   expect((await request.post('/api/balances', { data: { accounts: ['nope'], tokens: [] } })).status()).toBe(400)
+  // Each kind of wallet is refused where the other one is read.
+  expect((await request.post('/api/solana/balances', { data: { accounts: [testAddresses[0]], tokens: [] } })).status()).toBe(400)
+  expect((await request.post('/api/positions/kamino-lend', { data: { accounts: [testAddresses[0]] } })).status()).toBe(400)
+  expect((await request.post('/api/positions/aave-app', { data: { accounts: [solanaWallet.address] } })).status()).toBe(400)
 })

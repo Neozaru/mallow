@@ -1,0 +1,10 @@
+[
+  {
+    "address": "B3q4P4XSmycvoHLaiEjchsGDafFPhKokvHvNRuW29N1y",
+    "label": "JupUSD custodian (Anchorage)",
+    "source": "https://docs.jup.ag/user-docs/earn/jupusd (key addresses)",
+    "holds": [
+      { "symbol": "USDC", "mint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v" }
+    ]
+  }
+]

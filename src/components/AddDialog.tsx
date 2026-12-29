@@ -18,7 +18,7 @@ const WalletStep = ({ onSaved }: { onSaved: OnSaved }) => {
   const [saveOnConnect, setSaveOnConnect] = useState(false)
   const [isDuplicate, setIsDuplicate] = useState(false)
 
-  const save = (address: EvmAddressInternal) => {
+  const save = (address: WalletAddress) => {
     if (SettingsService.hasWallet(address)) {
       setIsDuplicate(true)
       return

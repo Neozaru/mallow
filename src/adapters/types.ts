@@ -93,6 +93,16 @@ export type AccountPosition = {
   apy: number;
 }
 
+/**
+ * A deposit of a Solana wallet that it doesn't hold as a token (ADR 0016). `balance`: raw base units of the
+ * underlying, to format with the `poolTokenDecimals` of the opportunity whose `poolAddress` this is.
+ */
+export type SolanaAccountPosition = {
+  accountAddress: SolanaAddress;
+  poolAddress: SolanaAddress;
+  balance: bigint;
+}
+
 export interface ProtocolAdapter {
   id: AdapterId;
   protocol: Protocol;
@@ -114,4 +124,6 @@ export interface ProtocolAdapter {
    * POST /api/positions/<id>. Accounts with a zero balance are left out; a failed read throws.
    */
   fetchPositions?(ctx: BaseAdapterContext, accounts: `0x${string}`[]): Promise<AccountPosition[]>;
+  /** The same for Solana wallets, same route (ADR 0016). */
+  fetchSolanaPositions?(ctx: BaseAdapterContext, accounts: SolanaAddress[]): Promise<SolanaAccountPosition[]>;
 }

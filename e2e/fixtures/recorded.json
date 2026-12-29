@@ -2260,8 +2260,26 @@
  "sexyDaiAssets": {
   "0xaf204776c7245bf4147c2612bf6e5972ee483701:30236641798797922146926": "38515359702288675301501"
  },
+ "solana": {
+  "balances": {
+   "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v:B3q4P4XSmycvoHLaiEjchsGDafFPhKokvHvNRuW29N1y": {
+    "balance": "7030552413983",
+    "decimals": 6,
+    "uiAmount": 7030552.413983
+   }
+  },
+  "expected": [
+   {
+    "account": "B3q4P4XSmycvoHLaiEjchsGDafFPhKokvHvNRuW29N1y",
+    "symbol": "USDC",
+    "mint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+    "amount": 7030552.413983
+   }
+  ]
+ },
  "positions": {
-  "aave-app": []
+  "aave-app": [],
+  "kamino-lend": []
  },
  "beefy": {
   "vaults": [

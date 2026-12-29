@@ -71,11 +71,16 @@ type WithCurrency = {
 
 type YieldPositionOnChain = YieldOpportunityOnChain & PositionBalances & { accountAddress: EvmAddressInternal }
 
+type YieldPositionSolana = YieldOpportunitySolana & PositionBalances & { accountAddress: SolanaAddress }
+
+/** Address of a wallet of the portfolio. */
+type WalletAddress = EvmAddressInternal | SolanaAddress
+
 type YieldPositionExchange = YieldOpportunityExchange & PositionBalances
 
 type YieldPositionManual = YieldOpportunityManual & PositionBalances & WithBalanceUsd
 
-type YieldPositionAnyWithCurrencyInfo = (YieldPositionOnChain | YieldPositionExchange | YieldPositionManual) & WithBalanceUsd & WithCurrency
+type YieldPositionAnyWithCurrencyInfo = (YieldPositionOnChain | YieldPositionSolana | YieldPositionExchange | YieldPositionManual) & WithBalanceUsd & WithCurrency
 
 type LoadableData<T> = {
   isLoading: boolean;

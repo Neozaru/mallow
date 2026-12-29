@@ -14,14 +14,17 @@ import { adapters } from '@/adapters/registry'
 import { redactSecrets, serializeAdapterResult } from '@/adapters/serialize'
 import { runAdapterOnServer } from '@/adapters/serverRun'
 import mallowConfig from '@/mallow.config'
-import { isEvmOpportunity } from '@/lib/solana'
+import { isEvmOpportunity, solanaAddress } from '@/lib/solana'
 import stablecoinAddresses from '@/constants/stablecoinAddresses'
 import { balanceKey, getChainBalances } from '@/lib/server/balancesCache'
+import { getSolanaWalletBalances } from '@/lib/server/solanaBalancesCache'
+import solanaStablecoinMints from '@/constants/solanaStablecoinMints'
 import { createServerContext, getServerClient } from '@/adapters/context/server'
 import sexyDaiAbi from '@/abis/sexyDaiAbi'
 import { readHolding } from './support/chain'
 import type { Recorded } from './support/recorded'
-import { testAddresses, testWallets } from './support/wallets'
+import { readSolanaHolding } from './support/solana'
+import { solanaWallets, testAddresses, testWallets } from './support/wallets'
 
 const FILE = fileURLToPath(new URL('./fixtures/recorded.json', import.meta.url))
 /** Enough for every adapter; a slow public RPC on another chain would only hold up the recording. */
@@ -80,10 +83,27 @@ it('records the answers of the API routes', async () => {
 
   // Per-account positions (ADR 0009). Empty while no test wallet has one: see docs/agent/e2e.md.
   const positions: Recorded['positions'] = {}
-  for (const { id, fetchPositions } of adapters) {
-    if (!fetchPositions) continue
-    positions[id] = (await fetchPositions(createServerContext(), testAddresses))
-      .map(({ balance, ...position }) => ({ ...position, balance: balance.toString() }))
+  const solanaAddresses = solanaWallets.map(w => solanaAddress(w.address))
+  for (const { id, fetchPositions, fetchSolanaPositions } of adapters) {
+    const found = fetchPositions ? await fetchPositions(createServerContext(), testAddresses)
+      : await fetchSolanaPositions?.(createServerContext(), solanaAddresses)
+    if (found) positions[id] = found.map(({ balance, ...position }) => ({ ...position, balance: balance.toString() }))
+  }
+
+  // Solana: the spot stablecoins and the jlTokens, as the Dashboard asks for them.
+  const jupiter = results.find(r => r.id === 'jupiter-lend')!.result.opportunities
+  const mints = [...solanaStablecoinMints.map(t => t.mint), ...jupiter.map(o => solanaAddress(o.poolTokenAddress))]
+  const solana: Recorded['solana'] = { balances: {}, expected: [] }
+  for (const wallet of solanaWallets) {
+    const { balances: found } = await getSolanaWalletBalances(solanaAddress(wallet.address), mints)
+    found.forEach(({ balance, decimals, uiAmount }, mint) => {
+      if (balance > BigInt(0)) solana.balances[`${mint}:${wallet.address}`] = { balance: balance.toString(), decimals, uiAmount }
+    })
+    for (const { symbol, mint } of wallet.holds) {
+      const amount = await readSolanaHolding(wallet.address, mint)
+      expect(amount, `${wallet.label} no longer holds ${symbol}: pick another wallet (docs/agent/e2e.md)`).toBeGreaterThan(2)
+      solana.expected.push({ account: wallet.address, symbol, mint, amount })
+    }
   }
 
   const beefyIds = new Set(recordedAdapters.beefy.opportunities.map(o => o.id))
@@ -106,6 +126,7 @@ it('records the answers of the API routes', async () => {
     adapters: recordedAdapters,
     balances,
     sexyDaiAssets,
+    solana,
     positions,
     beefy: { vaults, boosts },
     rates: { EUR: await usd('EUR'), JPY: await usd('JPY'), BTC: btc },

@@ -3,12 +3,17 @@ import { uniq } from 'lodash'
 import useExchangeBalances from './useExchangeBalances'
 import { useOnChainBalances } from './useOnChainBalances'
 import useCurrencyRates from '../useCurrencyRates'
+import { useSolanaBalances } from './useSolanaBalances'
+import { isSolanaAddress } from '@/lib/solana'
+import { isEvmAddress } from '@/lib/walletAddress'
 
 const emptyArray = []
 
 const supportedCurrencies = ['USD', 'EUR', 'JPY', 'BTC']
 
-const getPositionCurrency = (position: YieldPositionOnChain) => {
+type OnChainPosition = YieldPositionOnChain | YieldPositionSolana
+
+const getPositionCurrency = (position: OnChainPosition) => {
   const { symbol } = position
   const currencyFromSymbol = supportedCurrencies.find(currency => symbol.includes(currency))
   if (currencyFromSymbol) {
@@ -17,7 +22,7 @@ const getPositionCurrency = (position: YieldPositionOnChain) => {
   return 'USD';
 }
 
-const addCurrency = (position: YieldPositionOnChain) => {
+const addCurrency = (position: OnChainPosition) => {
   return {
     ...position,
     currency: getPositionCurrency(position)
@@ -31,15 +36,19 @@ const useAllBalances = ({
 }) => {
 
   const { data: exchangeBalances, isLoading: isExchangeBalancesLoading, failedSources: failedExchanges } = useExchangeBalances(enableExchanges)
-  const { data: onChainBalances, isLoading: isOnChainBalancesLoading, failedSources: failedOnChain } = useOnChainBalances(accountAddresses)
+  // Read apart: the EVM code only takes EVM addresses.
+  const evmAddresses = useMemo(() => (accountAddresses as WalletAddress[]).filter(isEvmAddress), [accountAddresses])
+  const solanaAddresses = useMemo(() => (accountAddresses as WalletAddress[]).filter(isSolanaAddress), [accountAddresses])
+  const { data: onChainBalances, isLoading: isOnChainBalancesLoading, failedSources: failedOnChain } = useOnChainBalances(evmAddresses)
+  const { data: solanaBalances, isLoading: isSolanaBalancesLoading, failedSources: failedSolana } = useSolanaBalances(solanaAddresses)
 
   const isLoading = useMemo(() => {
-    return isOnChainBalancesLoading || isExchangeBalancesLoading
-  }, [isOnChainBalancesLoading, isExchangeBalancesLoading])
+    return isOnChainBalancesLoading || isSolanaBalancesLoading || isExchangeBalancesLoading
+  }, [isOnChainBalancesLoading, isSolanaBalancesLoading, isExchangeBalancesLoading])
 
   const { data: currencyRates } = useCurrencyRates()
 
-  const addBalanceUsd = useCallback((position: YieldPositionOnChain & WithCurrency) => {
+  const addBalanceUsd = useCallback((position: OnChainPosition & WithCurrency) => {
     const rate = currencyRates && position.currency !== 'USD' ? currencyRates[position.currency] : 1
     const balanceUsd = position.balanceUnderlying * rate
     return {
@@ -54,6 +63,7 @@ const useAllBalances = ({
     }
     return [
       ...(onChainBalances || emptyArray),
+      ...(solanaBalances || emptyArray),
       ...(exchangeBalances || emptyArray),
       ...(manualPositions || emptyArray),
     ]
@@ -61,6 +71,7 @@ const useAllBalances = ({
     .map(addBalanceUsd)
   }, [
     onChainBalances,
+    solanaBalances,
     exchangeBalances,
     manualPositions,
     isLoading,
@@ -71,7 +82,7 @@ const useAllBalances = ({
   const missingRates = currencyRates
     ? allBalances.map(p => p.currency).filter(c => c !== 'USD' && !currencyRates[c]).map(c => `${c} exchange rate`)
     : []
-  const failedSources = isLoading ? [] : uniq([...(failedOnChain ?? []), ...(failedExchanges ?? []), ...missingRates])
+  const failedSources = isLoading ? [] : uniq([...(failedOnChain ?? []), ...(failedSolana ?? []), ...(failedExchanges ?? []), ...missingRates])
 
   return {
     data: allBalances,

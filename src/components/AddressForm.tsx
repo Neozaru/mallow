@@ -1,16 +1,14 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from 'react';
-import { isAddress } from 'viem';
+import { isWalletAddress } from '@/lib/walletAddress';
 
 export const inputClassName = 'w-full min-w-0 rounded border border-[#ccc] bg-[rgb(48,16,99)] p-2.5 text-sm text-white'
-
-const isWalletAddress = (value: string): value is EvmAddressInternal => isAddress(value, { strict: false })
 
 type AddressFormProps = {
   label: string;
   button: string;
-  onAddress: (address: EvmAddressInternal) => void;
+  onAddress: (address: WalletAddress) => void;
   /** Once true, the field takes the cursor and is scrolled into view. */
   focus?: boolean;
 }
@@ -45,7 +43,7 @@ const AddressForm = ({ label, button, onAddress, focus = false }: AddressFormPro
           id={id}
           className={inputClassName}
           type='text'
-          placeholder='0xabd...'
+          placeholder='0x... or Solana address'
           autoComplete='off'
           spellCheck={false}
           value={value}
