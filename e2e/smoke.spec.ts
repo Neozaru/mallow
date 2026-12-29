@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { expect, test, type Page } from '@playwright/test'
+import { featuresOffURL } from './playwright.config'
 import {
   collectErrors, expectNoBrokenText, expectNoHorizontalScroll, installWallet, parseNumber, readRows, readSettings, waitUntilLoaded,
   watchAddresses,
@@ -854,6 +855,57 @@ test('Swap page opens', async ({ page }) => {
   await page.goto('/swap')
   await expect(page.locator('body')).toContainText(/Zap|Connect/i)
   await expectNoBrokenText(page)
+})
+
+// On by default: the server renders the switch, so it doesn't appear after the page. The tests above use it.
+test('The server renders the Stocks tab of Explore', async ({ request }) => {
+  expect(await (await request.get('/explore')).text()).toContain('role="tablist"')
+})
+
+test.describe('With FEATURE_STOCKS=off', () => {
+  test.skip(!featuresOffURL, 'needs the second server of playwright.config.ts')
+  test.use({ baseURL: featuresOffURL })
+
+  /** The paths of the stock routes this page asked for, filled while it runs. */
+  function collectStockRequests(page: Page) {
+    const asked: string[] = []
+    page.on('request', request => {
+      const { pathname } = new URL(request.url())
+      if (pathname.startsWith('/api/stocks')) asked.push(pathname)
+    })
+    return asked
+  }
+
+  test('the Dashboard has no switch and asks for no stock', async ({ page }) => {
+    const asked = collectStockRequests(page)
+    await watchAddresses(page, stockAddresses)
+    for (const path of ['/dashboard', `/dashboard/${stockAddresses[0]}`]) {
+      await page.goto(path)
+      await waitUntilLoaded(page, TIMEOUT)
+      await expect(page.getByRole('tablist')).toHaveCount(0)
+      expect((await header(page).boundingBox())!.y, 'the header is at the top of the page').toBeLessThanOrEqual(1)
+      await expectNoBrokenText(page)
+      await expectNoHorizontalScroll(page)
+    }
+    expect(asked).toEqual([])
+  })
+
+  test('Explore has no switch and asks for no stock', async ({ page, request }) => {
+    expect(await (await request.get('/explore')).text()).not.toContain('role="tablist"')
+    const asked = collectStockRequests(page)
+    await page.goto('/explore')
+    await waitUntilLoaded(page, TIMEOUT)
+    await expect(page.getByRole('tablist')).toHaveCount(0)
+    await expectNoBrokenText(page)
+    await expectNoHorizontalScroll(page)
+    expect(asked).toEqual([])
+  })
+
+  test('the stock routes answer 404', async ({ request }) => {
+    expect((await request.post('/api/stocks', { data: { accounts: stockAddresses } })).status()).toBe(404)
+    expect((await request.get('/api/stocks/list')).status()).toBe(404)
+    expect((await request.post('/api/stocks/prices', { data: { mints: [] } })).status()).toBe(404)
+  })
 })
 
 // The pages above never reach the server's own API routes: check that they start and refuse bad input.
