@@ -35,8 +35,14 @@ refresh fails, the last good list stays. A list with a missing page or no asset 
 
 ```ts
 type Stock = { isin: string; ticker: string; name: string; versions: StockVersion[] }
-type StockVersion = { issuer: 'xstocks'; chain: 'solana'; address: SolanaAddress; symbol: string }
+type StockVersion = { issuer: 'xstocks'; chain: 'solana'; address: SolanaAddress; symbol: string; logo: string | null }
 ```
+
+**Logos** (issue #110): the list's `logo`, kept only as `https` on the issuer's logo host (`mallow.config`), else `null`.
+The browser loads it from there, with no referrer: the issuer can see a visitor's IP address and which stocks' logos
+they load, never a wallet address. A missing or broken logo shows the ticker's first letter. Rejected: serving them
+through mallow (a new image route with its cache and rate limit, or `next/image`, which caches on disk); copies in
+`public/` (a new listing would have none).
 
 Rejected: a token search (anyone can create a fake "AAPLx"); a committed file (about 1,500 addresses nobody can review,
 a scheduled job to refresh it, and until then a newly listed stock is missing without a warning).
@@ -183,7 +189,7 @@ The Raydium AAPLx/USDC pool (a public program account), read through
 └──────────────────────────────────┘
 ```
 
-A row has two lines in each column: name and symbol, price and amount, total and 24h change (%). An issuer price is
+A row has the logo, then two lines in each column: name (cut with … when too long) and symbol, price and amount, total and 24h change (%). An issuer price is
 marked `*` next to the price, explained under the table (issue #108).
 
 The tab's 24h figure sums the rows that have a change; if some don't, it says "24h: 1 stock not counted". The currency

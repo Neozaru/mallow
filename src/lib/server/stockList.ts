@@ -23,10 +23,18 @@ type Asset = {
   underlyingSymbol?: unknown; // deprecated by `underlying`
   underlyingIsin?: unknown; // deprecated by `underlying`
   deployments?: { network?: unknown; address?: unknown }[];
+  logo?: unknown;
 }
 type AssetPage = { nodes?: Asset[]; page?: { hasNextPage?: unknown } }
 
 const text = (...values: unknown[]) => values.find((v): v is string => typeof v === 'string' && v !== '')
+
+/** The issuer's logo, only as https on its own host. Never a reason to fail the list. */
+function issuerLogo(value: unknown): string | null {
+  if (typeof value !== 'string' || !URL.canParse(value)) return null
+  const { protocol, host, href } = new URL(value)
+  return protocol === 'https:' && host === mallowConfig.stockIssuers.xstocks.logoHost ? href : null
+}
 
 /** Every page, or an error: a short list would hide stocks without saying so. Not cached. */
 export async function fetchStockList(): Promise<Stock[]> {
@@ -51,7 +59,7 @@ export async function fetchStockList(): Promise<Stock[]> {
           name: name.replace(/ xStock$/, ''),
           versions: [],
         }
-        stock.versions.push({ issuer: 'xstocks', chain: 'solana', address, symbol })
+        stock.versions.push({ issuer: 'xstocks', chain: 'solana', address, symbol, logo: issuerLogo(asset.logo) })
         stocks.set(isin, stock)
       }
     }

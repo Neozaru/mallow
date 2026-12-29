@@ -18,7 +18,12 @@ export type Recorded = {
     expected: { account: string; symbol: string; mint: string; amount: number }[];
   };
   /** POST /api/stocks for the stock test wallets together. */
-  stocks: { accounts: string[]; answer: StocksResponse };
+  stocks: {
+    accounts: string[];
+    answer: StocksResponse;
+    /** The logo of each recorded stock: its URL → the PNG in base64. */
+    logos: Record<string, string>;
+  };
   /** POST /api/positions/<id>, for the adapters that have it. */
   positions: Record<string, Record<string, unknown>[]>;
   /** The parts of api.beefy.finance/vaults and /boosts that the page reads itself. */
@@ -55,6 +60,8 @@ export async function useRecordedData(page: Page): Promise<string[]> {
       return route.fulfill({ json: beefy === 'apy' ? {} : recorded.beefy[beefy as 'vaults' | 'boosts'] })
     }
     if (route.request().resourceType() === 'image') {
+      const logo = recorded.stocks.logos[url]
+      if (logo) return route.fulfill({ contentType: 'image/png', body: Buffer.from(logo, 'base64') })
       return route.fulfill({ contentType: 'image/svg+xml', body: PIXEL })
     }
     return route.abort() // wallet connection services

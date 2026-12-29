@@ -20,15 +20,36 @@ const formatPercent = (ratio: number | null) => ratio === null ? '—' : `${sign
 const formatChange = (usd: number | null, currency: DisplayCurrency) =>
   usd === null ? '—' : `${sign(usd)}${currency.format(Math.abs(usd))}`
 
+type StockLogoProps = { src: string | null; ticker: string; onError: () => void }
+
+/** Sized and shaped like the token logos of the Stable tab. Without a logo, or a broken one: the ticker's first letter. */
+function StockLogo({ src, ticker, onError }: StockLogoProps) {
+  if (!src) {
+    return <span aria-hidden data-testid='stock-logo-placeholder'
+      className='flex h-8 w-8 flex-none items-center justify-center rounded-full bg-[rgb(50,15,105)] text-sm text-[#b4b0c4]'>
+      {ticker.charAt(0)}
+    </span>
+  }
+  // Decorative: the name is next to it. No referrer: the issuer needn't know which site asks.
+  return <img src={src} alt='' referrerPolicy='no-referrer' onError={onError} className='h-8 w-8 flex-none rounded-full object-cover' />
+}
+
 const columnHelper = createColumnHelper<StockRow>()
 
-const columns = (currency: DisplayCurrency) => [
+const columns = (currency: DisplayCurrency, brokenLogos: ReadonlySet<string>, onBrokenLogo: (url: string) => void) => [
   columnHelper.accessor('name', {
     header: () => <span>Stock</span>,
-    cell: info => <div className='whitespace-normal break-words'>
-      <div>{info.getValue()}</div>
-      <div className='text-[13px] text-grayTxt'>{info.row.original.symbol}</div>
-    </div>,
+    cell: info => {
+      const { symbol, ticker, logo } = info.row.original
+      return <div className='flex items-center gap-3'>
+        <StockLogo src={logo && !brokenLogos.has(logo) ? logo : null} ticker={ticker} onError={() => logo && onBrokenLogo(logo)} />
+        {/* `w-0`: a long name is cut, instead of widening its column or taking a third line. */}
+        <div className='w-0 flex-1'>
+          <div className='truncate' title={info.getValue()}>{info.getValue()}</div>
+          <div className='truncate text-[13px] text-grayTxt'>{symbol}</div>
+        </div>
+      </div>
+    },
     enableGrouping: false,
   }),
   columnHelper.accessor(row => row.price ?? -1, {
@@ -73,10 +94,13 @@ const StockBalances = ({ stocks: { status, rows, failedSources }, currency, titl
   const isPartial = failedSources.length > 0
   const { total, change, changeRatio, withoutChange } = stockTotals(rows)
   const [sorting, setSorting] = useState<SortingState>([{ id: 'total', desc: true }])
+  // Kept here: the cells are mounted again on each render.
+  const [brokenLogos, setBrokenLogos] = useState<ReadonlySet<string>>(new Set())
+  const onBrokenLogo = (url: string) => setBrokenLogos(broken => new Set(broken).add(url))
 
   const table = useReactTable({
     data: rows,
-    columns: columns(currency),
+    columns: columns(currency, brokenLogos, onBrokenLogo),
     state: { sorting },
     onSortingChange: setSorting,
     getCoreRowModel: getCoreRowModel(),

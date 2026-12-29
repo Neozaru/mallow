@@ -17,12 +17,13 @@ const WALLET = solanaAddress('11111111111111111111111111111112')
 const OTHER_WALLET = solanaAddress('11111111111111111111111111111113')
 const NOW = Date.parse('2026-12-29T01:15:00Z')
 
-const asset = (symbol: string, name: string, ticker: string, isin: string, address: string) => ({
-  name: `${name} xStock`, symbol, isin: `CH-${symbol}`, underlying: { symbol: ticker, isin },
+const LOGO = 'https://xstocks-metadata.backed.fi/logos/tokens/AAPLx.png'
+const asset = (symbol: string, name: string, ticker: string, isin: string, address: string, logo?: unknown) => ({
+  name: `${name} xStock`, symbol, isin: `CH-${symbol}`, underlying: { symbol: ticker, isin }, logo,
   deployments: [{ network: 'Ethereum', address: '0x1' }, { network: 'Solana', address }],
 })
 const PAGES = [
-  [asset('AAPLx', 'Apple', 'AAPL', 'US0378331005', AAPLX), asset('NFLXx', 'Netflix', 'NFLX', 'US64110L1061', NFLXX)],
+  [asset('AAPLx', 'Apple', 'AAPL', 'US0378331005', AAPLX, LOGO), asset('NFLXx', 'Netflix', 'NFLX', 'US64110L1061', NFLXX)],
   [asset('WMSx', 'Williams-Sonoma', 'WSM', 'US9699041011', WMSX)],
 ]
 
@@ -107,8 +108,24 @@ describe('stock list', () => {
     expect(list.map(s => s.ticker)).toEqual(['AAPL', 'NFLX', 'WSM'])
     expect(list[0]).toEqual({
       isin: 'US0378331005', ticker: 'AAPL', name: 'Apple',
-      versions: [{ issuer: 'xstocks', chain: 'solana', address: AAPLX, symbol: 'AAPLx' }],
+      versions: [{ issuer: 'xstocks', chain: 'solana', address: AAPLX, symbol: 'AAPLx', logo: LOGO }],
     })
+  })
+
+  it('keeps a logo only as https on the issuer\'s host, and lists the stock without one', async () => {
+    const refused = [
+      undefined, null, '', 'not a url', 42,
+      'http://xstocks-metadata.backed.fi/logos/tokens/AAPLx.png',
+      'https://example.com/AAPLx.png',
+      'https://xstocks-metadata.backed.fi.example.com/AAPLx.png',
+      'https://xstocks-metadata.backed.fi@example.com/AAPLx.png',
+      'data:image/png;base64,AAAA',
+    ]
+    for (const logo of refused) {
+      fetchMock.mockImplementationOnce(async () =>
+        json({ nodes: [asset('AAPLx', 'Apple', 'AAPL', 'US0378331005', AAPLX, logo)], page: { hasNextPage: false } }))
+      expect((await fetchStockList())[0].versions[0].logo, String(logo)).toBeNull()
+    }
   })
 
   it('fails on a missing page, and on a list with no asset', async () => {
@@ -178,8 +195,9 @@ describe('POST /api/stocks', () => {
     expect(answer.body.failures).toEqual({ list: false, wallets: [], prices: [] })
     expect(answer.body.stocks.map(s => s.symbol)).toEqual(['AAPLx', 'NFLXx', 'WMSx'])
     expect(row(answer, 'AAPLx')).toMatchObject({
-      isin: 'US0378331005', name: 'Apple', ticker: 'AAPL', address: AAPLX, amount: 333.9328989, priceSource: 'jupiter',
+      isin: 'US0378331005', name: 'Apple', ticker: 'AAPL', address: AAPLX, amount: 333.9328989, priceSource: 'jupiter', logo: LOGO,
     })
+    expect(row(answer, 'NFLXx').logo).toBeNull()
     expect(row(answer, 'AAPLx').value).toBeCloseTo(114_724.64, 0)
     expect(row(answer, 'AAPLx').change24h).toBeCloseTo(-0.003063, 6)
     // NFLXx: 15.064 raw tokens × 10 = 150.64 shares, × the price per share. The multiplier is counted once.

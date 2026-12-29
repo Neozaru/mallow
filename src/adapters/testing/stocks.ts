@@ -36,7 +36,8 @@ export const stockChecks: StockCheck[] = [
       const failures = [['AAPLx', AAPLX], ['NFLXx', NFLXX]]
         .filter(([symbol, address]) => !versions.some(v => v.symbol === symbol && v.address === address))
         .map(([symbol, address]) => `${symbol} is not listed with the mint ${address}`)
-      return { count: versions.length, failures, warnings: [] }
+      const noLogo = versions.filter(v => !v.logo).length
+      return { count: versions.length, failures, warnings: [`${noLogo} of ${versions.length} xStocks have no logo`] }
     },
   },
   {
