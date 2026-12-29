@@ -12,8 +12,12 @@ The repo folder is `stabledancer` (old name): don't rename anything.
   read (balances, allowance, swap quote, tx receipt) goes through a route in `src/pages/api/*`
   (ADR 0003). The browser makes **no RPC call**: ESLint forbids `useReadContract(s)`, `useBalance`,
   `usePublicClient`, `useWaitForTransactionReceipt`, `getPublicClient` outside `src/pages/api` and `src/adapters`.
-  Routes validate their inputs; **no generic RPC proxy**. Still no NestJS, no separate service, no external cache,
-  and no database or job except for accounts (below). Otherwise the only server state is in-memory: an adapter-result cache (10 min), a
+  Routes validate their inputs; **no generic RPC proxy**. Still no NestJS, no separate
+  backend service, no external cache or job (but the accounts backup, below). One database, PostgreSQL (ADR 0022):
+  optional (`DATABASE_URL`, server-only; the app must work without it or with it down), reached only through
+  `src/lib/server/db` with numbered migrations, and it only keeps the last good result of each adapter, refreshed by the
+  app itself about every hour, and the accounts (ADR 0021). Anything else in it needs an ADR. The rest of the server
+  state is in-memory: an adapter-result cache (10 min without a database), a
   balances cache (60 s), a tokenized stock list cache (6 h) and a stock price cache (60 s, ADR 0017) built on
   `lru-cache`, and a per-IP rate limit on the read routes built on `rate-limiter-flexible` (no hand-rolled
   Maps/counters). Their limits live in `src/lib/server/limits.ts`;
@@ -21,10 +25,13 @@ The repo folder is `stabledancer` (old name): don't rename anything.
   call it**. Client IP = socket address (`x-forwarded-for` only when env `TRUST_PROXY` is set). `force=1`
   bypasses the caches (stricter limit).
 - **Accounts** (ADR 0021): optional, mallow works fully without one. **Off, with nothing visible, unless every setting
-  of `src/lib/server/accounts/config.ts` is set**; PR previews never get them. One SQLite file (`node:sqlite`) holds
-  emails, sessions and, encrypted, wallets and manual positions: **never exchange API keys**. No IP, browser name, email,
-  code or settings in logs or sessions. Every account route that changes something checks `Origin` (`accountRoute`).
-  The one server job is the backup timer (`deploy/accounts/`). Better Auth's catch-all handler is not mounted.
+  of `src/lib/server/accounts/config.ts`, `DATABASE_URL` included, is set**; PR previews never get them. The `accounts_*`
+  tables of that PostgreSQL hold emails, sessions, codes and, encrypted with `ACCOUNTS_KEY`, wallets and manual
+  positions: **never exchange API keys**. Better Auth gets the pool of `src/lib/server/db`; its tables are created by our
+  migrations, never by itself. No IP, browser name, email, code or settings in logs, no IP or browser name in sessions.
+  Every account route that changes something checks `Origin` (`accountRoute`). Database down: accounts say so, and the
+  browser's list is never removed or replaced because of it. The one server job is the backup timer
+  (`deploy/accounts/`). Better Auth's catch-all handler is not mounted.
 - **Solana** (ADR 0016): `chainId` is `'solana'` and addresses are `SolanaAddress` (made only by `src/lib/solana.ts`),
   **case-sensitive**: never lowercase one. No Solana library. Chain reads are fixed, read-only JSON-RPC calls, server
   side (`getSolanaRpcUrls`). Protocol adapter for Solana: its id in `SolanaAdapterId`, an explicit list of mints, and
@@ -67,7 +74,7 @@ Yarn 4 is the package manager, through Corepack (`corepack enable`; version pinn
 |---|---|
 | `yarn test:adapters` | Live contract test of every protocol adapter + per-adapter report (`adapter-report.json`) |
 | `yarn discover:protocols` | DefiLlama stablecoin protocols not covered by an adapter → shortlist for the weekly Claude pick (`discovery-shortlist.json`) |
-| `yarn test:unit` | Unit tests (no network): server cache, balances cache, rate limit |
+| `yarn test:unit` | Unit tests (no network): server cache, balances cache, rate limit, saved opportunities (those needing PostgreSQL run when `TEST_DATABASE_URL` is set, as in CI) |
 | `yarn test:agent` | Offline tests of the agent scripts (`scripts/agent/`) |
 | `yarn test:e2e:smoke` | Browser tests on recorded data, after `yarn build` (`--headed` to watch). Run it after a UI change: `docs/agent/e2e.md` |
 | `yarn test:e2e:nightly` | Browser tests on live data, after `yarn build` |

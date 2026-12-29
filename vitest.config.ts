@@ -7,6 +7,8 @@ import { defineConfig } from 'vitest/config'
 for (const file of ['.env.local', '.env']) {
   if (existsSync(file)) process.loadEnvFile(file)
 }
+// Tests never use the database of the app, whatever .env.local says (ADR 0022). Those that need one: TEST_DATABASE_URL.
+process.env.DATABASE_URL = ''
 
 export default defineConfig({
   resolve: {

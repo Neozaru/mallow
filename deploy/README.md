@@ -40,8 +40,10 @@ sudo curl -fsSLO https://raw.githubusercontent.com/Neozaru/mallow/main/deploy/co
 sudo cp /PATH/TO/CURRENT/.env.local staging.env      # current prod env as a base
 echo 'TRUST_PROXY=1' | sudo tee -a staging.env       # Apache mod_proxy appends X-Forwarded-For
 sudo chmod 600 staging.env
+# Database passwords: compose.yaml needs both files. Then add DATABASE_URL to staging.env (section 4, step 3).
+sudo bash -c 'umask 077; for e in staging prod; do [ -f db-$e.env ] || printf "POSTGRES_USER=mallow_$e\nPOSTGRES_DB=mallow_$e\nPOSTGRES_PASSWORD=%s\n" "$(openssl rand -hex 24)" > db-$e.env; done'
 
-# 3. Start staging + watchtower (prod is behind the "prod" profile, not started)
+# 3. Start staging, its database + watchtower (prod is behind the "prod" profile, not started)
 sudo docker compose pull && sudo docker compose up -d
 sudo docker compose ps
 curl -sI http://127.0.0.1:3001/ | head -1
@@ -127,10 +129,56 @@ Test of the script, offline (fake GitHub and Docker), and of the vhosts with a l
 
 Why and security: `docs/decisions/0011-pr-previews.md`.
 
-## 4. Accounts (off until all of this is done)
+## 4. Database (one time)
 
-Sign-in by email code (ADR 0021). Without the settings of step C, nothing shows and no database is created. Do staging
-first, then prod. PR previews never have accounts: never add these settings to them.
+mallow keeps the opportunities in PostgreSQL (ADR 0022), one server per environment, next to the app in
+`compose.yaml`. Without it the app works from memory: nothing changes until these commands are run. They are safe to run
+again, and the app is only stopped while its container is recreated (a few seconds).
+
+Staging, once the version with the database is on `:staging`:
+
+```bash
+cd /opt/mallow
+# 1. New compose.yaml (the old one is kept, once)
+sudo cp -n compose.yaml compose.yaml.before-db
+sudo curl -fsSL -o compose.yaml https://raw.githubusercontent.com/Neozaru/mallow/main/deploy/compose.yaml
+# 2. One password per environment, readable by root only. An existing file is left as it is.
+#    Both files now: compose.yaml names both.
+sudo bash -c 'umask 077; for e in staging prod; do [ -f db-$e.env ] || printf "POSTGRES_USER=mallow_$e\nPOSTGRES_DB=mallow_$e\nPOSTGRES_PASSWORD=%s\n" "$(openssl rand -hex 24)" > db-$e.env; done'
+# 3. Tell staging where its database is (only if staging.env doesn't say already)
+sudo bash -c 'grep -q "^DATABASE_URL=." staging.env || printf "\nDATABASE_URL=postgres://mallow_staging:%s@db-staging:5432/mallow_staging\n" "$(sed -n "s/^POSTGRES_PASSWORD=//p" db-staging.env)" >> staging.env'
+# 4. Database first, then the app
+sudo docker compose up -d --wait db-staging
+sudo docker compose up -d staging
+# 5. Check: the start line, no "Database unavailable", and about 16 rows after a minute
+sudo docker logs mallow-staging 2>&1 | grep -E 'Opportunities|Database'
+sudo docker compose exec db-staging psql -U mallow_staging -d mallow_staging -c 'SELECT adapter_id, fetched_at FROM opportunity_results ORDER BY 1'
+```
+
+Prod, after *Promote staging to prod* (step 2 above already made `db-prod.env`):
+
+```bash
+cd /opt/mallow
+sudo bash -c 'grep -q "^DATABASE_URL=." prod.env || printf "\nDATABASE_URL=postgres://mallow_prod:%s@db-prod:5432/mallow_prod\n" "$(sed -n "s/^POSTGRES_PASSWORD=//p" db-prod.env)" >> prod.env'
+sudo docker compose --profile prod up -d --wait db-prod
+sudo docker compose --profile prod up -d prod
+sudo docker logs mallow-prod 2>&1 | grep -E 'Opportunities|Database'
+sudo docker compose --profile prod exec db-prod psql -U mallow_prod -d mallow_prod -c 'SELECT adapter_id, fetched_at FROM opportunity_results ORDER BY 1'
+```
+
+- Data: Docker volumes `mallow-deploy_db-staging-data` and `mallow-deploy_db-prod-data`. The opportunities are fetched
+  again, so they need no backup. The accounts (section 5) can't be: back them up (5.D), and **never
+  `docker compose down -v`**, which deletes the volumes, so every account.
+- The password is set when the volume is first created. Changing it later: `ALTER USER` in `psql`, then both env files.
+- Watchtower does not update PostgreSQL. A minor version: change the tag in `compose.yaml`, then `up -d --wait`.
+  A major one needs a dump and restore.
+- Off: remove the `DATABASE_URL` line and run `up -d` again: the app works from memory, and accounts are off.
+
+## 5. Accounts (off until all of this is done)
+
+Sign-in by email code (ADR 0021), kept in the database of section 4: do that one first. Without all the settings of step
+C, nothing shows and the accounts tables stay empty. Do staging first, then prod. PR previews never have accounts: never
+add these settings to them.
 
 **A. Email (Scaleway), once**
 
@@ -146,13 +194,10 @@ first, then prod. PR previews never have accounts: never add these settings to t
 **B. Contact address, once.** Create `privacy@mallow.money`, forwarded to you (your registrar's email forwarding is
 enough). It is shown on `/privacy`.
 
-**C. Server, per environment** (`staging`, later `prod`)
+**C. Server, per environment** (`staging`, later `prod`). `DATABASE_URL` is already in the env file (section 4).
 
 ```bash
 cd /opt/mallow
-sudo cp compose.yaml compose.yaml.bak
-sudo curl -fsSLO https://raw.githubusercontent.com/Neozaru/mallow/main/deploy/compose.yaml   # adds the data volumes
-
 # Two new secrets per environment. Keep a copy of both in your password manager.
 openssl rand -base64 32   # BETTER_AUTH_SECRET
 openssl rand -base64 32   # ACCOUNTS_KEY: without it, the saved settings can't be read
@@ -163,7 +208,6 @@ sudo nano staging.env
 ```ini
 BETTER_AUTH_URL=https://staging.mallow.money
 BETTER_AUTH_SECRET=...
-ACCOUNTS_DB=/data/accounts.sqlite
 ACCOUNTS_KEY=...
 ACCOUNTS_MAIL_FROM=signin@mail.mallow.money
 SCALEWAY_SECRET_KEY=...
@@ -173,15 +217,16 @@ PRIVACY_CONTACT_EMAIL=privacy@mallow.money
 ```
 
 ```bash
-sudo docker compose up -d                                  # prod: sudo docker compose --profile prod up -d
-sudo docker logs mallow-staging 2>&1 | grep -i accounts    # "Accounts are off: ..." names what is missing
+sudo docker compose up -d staging                          # prod: sudo docker compose --profile prod up -d prod
+sudo docker logs mallow-staging 2>&1 | grep -iE 'accounts|database'   # "Accounts are off: ..." names what is missing
 ```
 
 Then on the site: Dashboard ▸ *Sign in*, with a Gmail and an Outlook address (check the spam folders), save, sign in
 from a second browser, export, delete. For prod, run *Promote staging to prod* first, then the same in `prod.env` with
 `BETTER_AUTH_URL=https://mallow.money` and **other** secrets.
 
-**D. Backups** (before the first real user of prod)
+**D. Backups** (before the first real user of prod). Every night: `pg_dump` of the accounts tables only, encrypted,
+sent off the server, kept 30 days.
 
 ```bash
 # On your computer, not the server: the private key never goes there. Keep key.txt safe.
@@ -190,7 +235,7 @@ age-keygen -o key.txt     # prints the public key: age1...
 # On the server
 sudo apt-get install -y age rclone
 sudo rclone config        # a remote at ANOTHER provider than the server's, e.g. named "off"
-printf 'AGE_RECIPIENT=age1...\nBACKUP_REMOTE=off:mallow-backups\n' | sudo tee /opt/mallow/backup.env
+printf 'AGE_RECIPIENT=age1...\nBACKUP_REMOTE=off:mallow-backups\nENVIRONMENTS=staging\n' | sudo tee /opt/mallow/backup.env
 curl -fsSL https://github.com/Neozaru/mallow/archive/main.tar.gz | tar xz -C /tmp
 sudo install -m 755 /tmp/mallow-main/deploy/accounts/backup.sh /usr/local/sbin/mallow-accounts-backup
 sudo install -m 644 /tmp/mallow-main/deploy/accounts/mallow-accounts-backup.{service,timer} /etc/systemd/system/
@@ -198,19 +243,33 @@ sudo systemctl daemon-reload && sudo systemctl enable --now mallow-accounts-back
 sudo systemctl start mallow-accounts-backup && sudo journalctl -u mallow-accounts-backup -n 20
 ```
 
-`ENVIRONMENTS=staging` in `backup.env` (or `"staging prod"`) chooses what is backed up; default: `prod`.
+`ENVIRONMENTS` in `backup.env` says what is backed up (`"staging prod"` once prod has accounts; default: `prod`).
 
-**Restore** (try it once on staging): download a file (`rclone copyto off:mallow-backups/staging/accounts-<day>.sqlite.age a.age`),
-decrypt it where the private key is (`age -d -i key.txt -o accounts.sqlite a.age`), then:
+**Restore** (try it once on staging). On the server, download the day you want and the list of deleted accounts:
 
 ```bash
-cd /opt/mallow && sudo docker compose stop staging
-sudo cp accounts.sqlite data/staging/accounts.sqlite && sudo rm -f data/staging/accounts.sqlite-journal
-# Keep data/staging/deletions.log (lost: put back the copy from the backups). The app deletes those accounts again.
-sudo docker compose start staging
+sudo rclone copyto off:mallow-backups/staging/accounts-<day>.sql.age accounts.sql.age
+sudo rclone copyto off:mallow-backups/staging/deletions.sql.age deletions.sql.age
 ```
 
-**Off again:** remove `ACCOUNTS_DB` from the env file and `docker compose up -d`. The data stays in `data/`.
+Decrypt both where the private key is (`age -d -i key.txt -o accounts.sql accounts.sql.age`, the same for
+`deletions.sql`), put `accounts.sql` and `deletions.sql` in `/opt/mallow`, then:
+
+```bash
+cd /opt/mallow
+# On a new, empty database only: start the app once before, it creates the tables (sudo docker compose up -d staging).
+sudo docker compose stop staging
+db() { sudo docker compose exec -T db-staging psql -q -v ON_ERROR_STOP=1 --single-transaction -U mallow_staging -d mallow_staging; }
+# All or nothing: empties the accounts tables, then loads the backup. The list of deleted accounts is not emptied.
+{ echo 'TRUNCATE accounts_user, accounts_verification CASCADE;'; cat accounts.sql; } | db
+db < deletions.sql                 # adds what the database doesn't know; the app then deletes those accounts again
+sudo docker compose start staging
+sudo rm accounts.sql accounts.sql.age deletions.sql deletions.sql.age
+```
+
+Prod: `--profile prod`, `prod`, `db-prod`, `mallow_prod`. `ACCOUNTS_KEY` must be the one of the day of the backup.
+
+**Off again:** remove `BETTER_AUTH_URL` from the env file and `up -d` again. The data stays in the database.
 
 ## Features on / off
 

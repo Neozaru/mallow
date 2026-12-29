@@ -1,8 +1,33 @@
 /**
- * Server-side cache and rate-limit tuning, in one place. In memory only (one Next process): no
- * Redis, no database. Caches use `lru-cache`, rate limits `rate-limiter-flexible` (ADR 0003).
- * Set a limit to 0 to disable the matching feature.
+ * Server-side cache and rate-limit tuning, in one place. In memory (one Next process): no Redis. Caches use
+ * `lru-cache`, rate limits `rate-limiter-flexible` (ADR 0003). The only thing kept in the database is the opportunities
+ * (ADR 0022). Set a limit to 0 to disable the matching feature.
  */
+
+/**
+ * With a database (`DATABASE_URL`, ADR 0022): every adapter is refreshed at start, then about this often (±10 %).
+ * Without one, the TTLs below apply.
+ */
+export const OPPORTUNITIES_REFRESH_INTERVAL_MS = 3_600_000
+/** After a failed or partial refresh. */
+export const OPPORTUNITIES_RETRY_MS = 5 * 60_000
+/** A read of a source that takes longer is a failure: a source that never answers must not hold back the others. */
+export const OPPORTUNITIES_REFRESH_TIMEOUT_MS = 2 * 60_000
+/** A saved result older than this is shown as old, even if no refresh failed. */
+export const OPPORTUNITIES_STALE_AFTER_MS = 2 * OPPORTUNITIES_REFRESH_INTERVAL_MS
+/** A saved result, or what is kept of a failing chain, is no longer shown after this time. */
+export const OPPORTUNITIES_MAX_AGE_MS = 24 * 3_600_000
+/** Adapters refreshed at the same time. */
+export const OPPORTUNITIES_REFRESH_CONCURRENCY = 3
+/** At start, adapters are started this far apart. */
+export const OPPORTUNITIES_REFRESH_STAGGER_MS = 1_000
+
+/** A database that is slower than this counts as down. */
+export const DATABASE_CONNECT_TIMEOUT_MS = 2_000
+export const DATABASE_QUERY_TIMEOUT_MS = 3_000
+/** After a failure, the database is not tried again for this long. */
+export const DATABASE_RETRY_MS = 30_000
+export const DATABASE_MAX_CONNECTIONS = 4
 
 /** Adapter result cache: default TTL (an adapter's own `staleTimeMs` wins only if shorter). 0 = no cache. */
 export const ADAPTER_CACHE_TTL_MS = 600_000

@@ -1,8 +1,8 @@
-# Server deploy: staging + prod + Watchtower. Lives in /opt/mallow on the server (see deploy/README.md).
+# Server deploy: staging + prod + their databases + Watchtower. Lives in /opt/mallow on the server (see deploy/README.md).
 # The repo-root compose.yaml stays the local/dev one.
 #
-#   docker compose up -d                  → staging + watchtower only (prod untouched)
-#   docker compose --profile prod up -d   → also prod on :3000, once staging is validated
+#   docker compose up -d                  → staging + its database + watchtower (prod untouched)
+#   docker compose --profile prod up -d   → also prod on :3000 and its database, once staging is validated
 name: mallow-deploy   # distinct project name: never touches the legacy prod container
 
 x-app: &app
@@ -13,16 +13,32 @@ x-app: &app
     driver: json-file
     options: { max-size: "10m", max-file: "3" }
 
+# PostgreSQL (ADR 0022), one per environment: own data, user, password and network. No `ports`: only its app reaches it.
+# No Watchtower label: never updated on its own. Small memory settings.
+x-db: &db
+  image: postgres:18.7-alpine3.25
+  restart: unless-stopped
+  command: ["postgres", "-c", "shared_buffers=32MB", "-c", "max_connections=20"]
+  mem_limit: 256m
+  logging:
+    driver: json-file
+    options: { max-size: "10m", max-file: "3" }
+  healthcheck:
+    # Over TCP: the temporary server of the first start listens on its socket only, and is not ready.
+    test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+    interval: 5s
+    timeout: 5s
+    retries: 10
+
 services:
   staging:
     <<: *app
     image: ghcr.io/neozaru/mallow:staging
     container_name: mallow-staging
     env_file: ./staging.env
-    volumes:
-      - ./data/staging:/data   # the accounts database (ADR 0021); never shared with prod
     ports:
       - "127.0.0.1:3001:3000"   # only the host reverse proxy reaches it
+    networks: [default, db-staging]
 
   prod:
     <<: *app
@@ -30,10 +46,26 @@ services:
     container_name: mallow-prod
     profiles: [prod]
     env_file: ./prod.env
-    volumes:
-      - ./data/prod:/data
     ports:
       - "127.0.0.1:3000:3000"
+    networks: [default, db-prod]
+
+  db-staging:
+    <<: *db
+    container_name: mallow-db-staging
+    env_file: ./db-staging.env
+    volumes:
+      - db-staging-data:/var/lib/postgresql
+    networks: [db-staging]
+
+  db-prod:
+    <<: *db
+    container_name: mallow-db-prod
+    profiles: [prod]
+    env_file: ./db-prod.env
+    volumes:
+      - db-prod-data:/var/lib/postgresql
+    networks: [db-prod]
 
   watchtower:
     # containrrr/watchtower is archived (Dec 2025) and breaks on Docker 29; this is the maintained fork.
@@ -49,3 +81,14 @@ services:
       WATCHTOWER_CLEANUP: "true"           # remove the old image after update
       WATCHTOWER_INCLUDE_RESTARTING: "true"
       TZ: Europe/Paris
+
+# internal: no route to or from outside Docker.
+networks:
+  db-staging:
+    internal: true
+  db-prod:
+    internal: true
+
+volumes:
+  db-staging-data:
+  db-prod-data:

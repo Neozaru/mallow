@@ -17,6 +17,7 @@ import sortApyCell from '@/lib/sortApyCell';
 import getChainName from '@/utils/getChainName';
 import AssetTabs, { type AssetTab } from './AssetTabs';
 import ExploreStocks from './ExploreStocks';
+import StaleSources from './StaleSources';
 
 const Container = styled.div`
   padding-top: 10px;
@@ -99,6 +100,7 @@ const StableOpportunities = () => {
   }
   return <Container>
     <SearchBar autoFocus={true} value={textFilter} onChange={e => setTextFilter(e.target.value)} onClear={() => setTextFilter('')} />
+    <StaleSources />
     <MallowTable table={table}/>
   </Container>
 

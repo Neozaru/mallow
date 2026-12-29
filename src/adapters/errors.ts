@@ -49,7 +49,8 @@ function isRpcFailure(error: unknown, depth = 0): boolean {
 
 /** Turn anything an adapter throws (viem, ethers, axios, fetch…) into an AdapterError. */
 export function toAdapterError(error: unknown, source?: string): AdapterError {
-  if (error instanceof AdapterError) return error
+  // By name too: a shared refresh can throw the class of the other server bundle (see processState).
+  if (error instanceof AdapterError || (error as Error | undefined)?.name === 'AdapterError') return error as AdapterError
   const e = error as { name?: string; code?: string; message?: string; shortMessage?: string; status?: number; cause?: { code?: string } }
   const message = e?.shortMessage || e?.message || String(error)
 
