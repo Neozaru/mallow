@@ -10,6 +10,7 @@
 - **Addresses** (Solana): jlToken and underlying mints in `src/adapters/jupiter-lend/index.ts`, from the API above.
   jlToken decimals: from the API, checked with `getTokenSupply` by the contract test.
 - **Row link:** `https://jup.ag/lend/earn` ([docs](https://docs.jup.ag/user-docs/earn/lend/guides/using-earn)).
+- **Positions** (Dashboard): the jlTokens a wallet holds (`getTokenAccountsByOwner`, `/api/solana/balances`) × `rateToPrincipal`.
 - **Risk:** H until its collateral is reviewed: Earn and Borrow [share one pool](https://developers.jup.ag/docs/lend/liquidity).
-- **Known limits:** no positions yet (second PR of ADR 0016). USDGO is left out until the token is reviewed. The docs ask
+- **Known limits:** USDGO is left out until the token is reviewed. The docs ask
   for a key, which calls work without today. The APR reading is not confirmed by Jupiter.

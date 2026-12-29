@@ -2,6 +2,7 @@ import Link from 'next/link';
 import React, { useState } from "react";
 import { FaCopy, FaThumbsUp } from 'react-icons/fa';
 import styled from 'styled-components';
+import { isSolanaAddress } from '@/lib/solana';
 
 const Wrapper = styled.span`
   cursor: pointer;
@@ -26,7 +27,9 @@ const EthereumAddress = ({ address, enableCopy = false, enableLink = false }) =>
       {enableCopy && <button style={{ marginLeft: "8px" }}>
         {copied ? <FaThumbsUp/> : <FaCopy/>}
       </button>}
-      {enableLink && <Link target='blank' href={`https://debank.com/profile/${address}`}> ↗</Link>}
+      {enableLink && <Link target='blank' href={isSolanaAddress(address)
+        ? `https://explorer.solana.com/address/${address}`
+        : `https://debank.com/profile/${address}`}> ↗</Link>}
     </Wrapper>
   );
 };

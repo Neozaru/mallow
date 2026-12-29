@@ -7,11 +7,11 @@ import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useAccount, useDisconnect } from 'wagmi';
 import { useQueryClient } from '@tanstack/react-query';
-import { isAddress } from 'viem';
 import dynamic from 'next/dynamic';
 import { useConnectModal } from '@rainbow-me/rainbowkit';
 import { FaEye, FaSave } from 'react-icons/fa';
 import SettingsService, { ExchangeId, EXCHANGES, Settings } from '@/lib/settingsService';
+import { isWalletAddress } from '@/lib/walletAddress';
 import EthereumAddress from './EthereumAddress';
 import LoadingSpinner from './LoadingSpinner';
 import MallowLogo from './MallowLogo';
@@ -49,7 +49,7 @@ const Actions = ({ children }: { children: React.ReactNode }) => (
 )
 
 type CheckAnotherProps = {
-  onCheck: (address: EvmAddressInternal) => void;
+  onCheck: (address: WalletAddress) => void;
   /** "Watch another address" led here: the field takes the cursor. */
   isRequested: boolean;
 }
@@ -62,7 +62,7 @@ const CheckAnother = ({ onCheck, isRequested, isLoaded }: CheckAnotherProps & { 
 )
 
 type WalletViewProps = {
-  address: EvmAddressInternal;
+  address: WalletAddress;
   isSaved: boolean;
   onSave: () => void;
   stopLabel: string;
@@ -150,7 +150,7 @@ function DashboardComponent() {
   const isCheckRequested = !!useSearchParams()?.has('check')
 
   const urlAddress = params?.address
-  const watchedAddress = urlAddress && isAddress(urlAddress, { strict: false }) ? urlAddress as EvmAddressInternal : undefined
+  const watchedAddress = isWalletAddress(urlAddress) ? urlAddress : undefined
   const isBadUrl = !!urlAddress && !watchedAddress
 
   // TODO: Could this be better done via middleware ?
@@ -173,16 +173,16 @@ function DashboardComponent() {
     closeDialog()
   }, [reload, closeDialog])
 
-  const check = useCallback((address: EvmAddressInternal) => router.push(`/dashboard/${address}`), [router])
+  const check = useCallback((address: WalletAddress) => router.push(`/dashboard/${address}`), [router])
 
-  const save = (address: EvmAddressInternal) => {
+  const save = (address: WalletAddress) => {
     SettingsService.addWallet(address)
     reload()
     if (watchedAddress) router.push('/dashboard')
   }
 
   type Stop = Pick<WalletViewProps, 'stopLabel' | 'stopIcon' | 'onStop' | 'checkAnother'>
-  const walletView = (address: EvmAddressInternal, stop: Stop) =>
+  const walletView = (address: WalletAddress, stop: Stop) =>
     <WalletView address={address} isSaved={SettingsService.hasWallet(address, settings)} onSave={() => save(address)} {...stop} />
 
   const checkAnother = { onCheck: check, isRequested: isCheckRequested }
