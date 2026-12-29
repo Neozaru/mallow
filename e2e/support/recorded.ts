@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs'
 import type { Page } from '@playwright/test'
+import type { StocksResponse } from '@/lib/stocks'
 
 /** Real answers of the API routes, saved by `yarn e2e:record`. */
 export type Recorded = {
@@ -16,6 +17,8 @@ export type Recorded = {
     /** Read by plain JSON-RPC when recording, as `expected`. */
     expected: { account: string; symbol: string; mint: string; amount: number }[];
   };
+  /** POST /api/stocks for the stock test wallets together. */
+  stocks: { accounts: string[]; answer: StocksResponse };
   /** POST /api/positions/<id>, for the adapters that have it. */
   positions: Record<string, Record<string, unknown>[]>;
   /** The parts of api.beefy.finance/vaults and /boosts that the page reads itself. */
@@ -100,6 +103,15 @@ export async function useRecordedData(page: Page): Promise<string[]> {
             ...(recorded.solana.balances[`${tokenAddress}:${accountAddress}`] ?? { balance: '0', decimals: 0, uiAmount: 0 }),
           }))),
         },
+      })
+    }
+    if (pathname === '/api/stocks') {
+      const { accounts } = request.postDataJSON() as { accounts: string[] }
+      // Recorded for the stock wallets together. The other test wallets hold no stock.
+      const isStockWallets = [...accounts].sort().join() === [...recorded.stocks.accounts].sort().join()
+      return route.fulfill({
+        json: isStockWallets ? recorded.stocks.answer
+          : { stocks: [], failures: { list: false, wallets: [], prices: [] }, fetchedAt: Date.parse(recorded.recordedAt) },
       })
     }
     if (pathname === '/api/sexydai-assets') {

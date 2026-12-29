@@ -24,7 +24,8 @@ import sexyDaiAbi from '@/abis/sexyDaiAbi'
 import { readHolding } from './support/chain'
 import type { Recorded } from './support/recorded'
 import { readSolanaHolding } from './support/solana'
-import { solanaWallets, testAddresses, testWallets } from './support/wallets'
+import { solanaWallets, stockAddresses, stockWallets, testAddresses, testWallets } from './support/wallets'
+import { readStocks } from '@/pages/api/stocks'
 
 const FILE = fileURLToPath(new URL('./fixtures/recorded.json', import.meta.url))
 /** Enough for every adapter; a slow public RPC on another chain would only hold up the recording. */
@@ -94,16 +95,24 @@ it('records the answers of the API routes', async () => {
   const jupiter = results.find(r => r.id === 'jupiter-lend')!.result.opportunities
   const mints = [...solanaStablecoinMints.map(t => t.mint), ...jupiter.map(o => solanaAddress(o.poolTokenAddress))]
   const solana: Recorded['solana'] = { balances: {}, expected: [] }
-  for (const wallet of solanaWallets) {
+  for (const wallet of [...solanaWallets, ...stockWallets]) {
     const { balances: found } = await getSolanaWalletBalances(solanaAddress(wallet.address), mints)
     found.forEach(({ balance, decimals, uiAmount }, mint) => {
       if (balance > BigInt(0)) solana.balances[`${mint}:${wallet.address}`] = { balance: balance.toString(), decimals, uiAmount }
     })
-    for (const { symbol, mint } of wallet.holds) {
+    for (const { symbol, mint } of stockWallets.includes(wallet) ? [] : wallet.holds) {
       const amount = await readSolanaHolding(wallet.address, mint)
       expect(amount, `${wallet.label} no longer holds ${symbol}: pick another wallet (docs/agent/e2e.md)`).toBeGreaterThan(2)
       solana.expected.push({ account: wallet.address, symbol, mint, amount })
     }
+  }
+
+  // Tokenized stocks (ADR 0017): the route's own answer.
+  const stockAccounts = stockAddresses.map(solanaAddress)
+  const stocks = { accounts: stockAccounts, answer: await readStocks(stockAccounts, false) }
+  expect(stocks.answer.failures, 'a stock source is down').toEqual({ list: false, wallets: [], prices: [] })
+  for (const { symbol } of stockWallets.flatMap(w => w.holds)) {
+    expect(stocks.answer.stocks.map(s => s.symbol), `no ${symbol} left: pick another wallet (docs/agent/e2e.md)`).toContain(symbol)
   }
 
   const beefyIds = new Set(recordedAdapters.beefy.opportunities.map(o => o.id))
@@ -127,6 +136,7 @@ it('records the answers of the API routes', async () => {
     balances,
     sexyDaiAssets,
     solana,
+    stocks,
     positions,
     beefy: { vaults, boosts },
     rates: { EUR: await usd('EUR'), JPY: await usd('JPY'), BTC: btc },

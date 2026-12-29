@@ -1,0 +1,18 @@
+[
+  {
+    "address": "ApniVWuZbZoruTAJdyJcLBA4AVw4DKGdV5fHxo6qrAZT",
+    "label": "Raydium AAPLx/USDC pool",
+    "source": "https://api.dexscreener.com/tokens/v1/solana/XsbEhLAtcf6HdfpFZ5xEMdqW8nfAvcsP5bdudRLJzJp",
+    "holds": [
+      { "symbol": "AAPLx", "mint": "XsbEhLAtcf6HdfpFZ5xEMdqW8nfAvcsP5bdudRLJzJp" }
+    ]
+  },
+  {
+    "address": "7RQXW5KEBgHCcy1eSNs1Kh7BWaEL46q8jb9t18S151bL",
+    "label": "Raydium NFLXx pool",
+    "source": "https://api.dexscreener.com/tokens/v1/solana/XsEH7wWfJJu2ZT3UCFeVfALnVA6CP5ur7Ee11KmzVpL",
+    "holds": [
+      { "symbol": "NFLXx", "mint": "XsEH7wWfJJu2ZT3UCFeVfALnVA6CP5ur7Ee11KmzVpL" }
+    ]
+  }
+]

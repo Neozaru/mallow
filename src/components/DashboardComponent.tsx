@@ -14,6 +14,8 @@ import SettingsService, { ExchangeId, EXCHANGES, Settings } from '@/lib/settings
 import { isWalletAddress } from '@/lib/walletAddress';
 import EthereumAddress from './EthereumAddress';
 import LoadingSpinner from './LoadingSpinner';
+import DashboardTabs from './DashboardTabs';
+import useDisplayCurrency from '@/hooks/useDisplayCurrency';
 import MallowLogo from './MallowLogo';
 import ActionButton, { linkStyle } from './ActionButton';
 import AddressForm from './AddressForm';
@@ -75,19 +77,21 @@ type WalletViewProps = {
 const WalletView = ({ address, isSaved, onSave, stopLabel, stopIcon, onStop, checkAnother }: WalletViewProps) => {
   const accountAddresses = useMemo(() => [address], [address])
   const [isLoaded, setIsLoaded] = useState(false)
+  const currency = useDisplayCurrency()
   const title = <>
     <EthereumAddress address={address} enableCopy />
     {!isSaved && <span className='rounded border border-grayTxt px-2'>not saved</span>}
   </>
+  const actions = <Actions>
+    {isSaved
+      ? <Link href='/dashboard' className='w-full p-2.5 text-center underline'>← My portfolio</Link>
+      : <ActionButton text='Save to my portfolio' icon={<FaSave />} callback={onSave} />}
+    <ActionButton text={stopLabel} icon={stopIcon} variant='secondary' callback={onStop} />
+  </Actions>
   return <>
-    <AllBalances key={address} accountAddresses={accountAddresses} onLoaded={setIsLoaded} title={title} actions={
-      <Actions>
-        {isSaved
-          ? <Link href='/dashboard' className='w-full p-2.5 text-center underline'>← My portfolio</Link>
-          : <ActionButton text='Save to my portfolio' icon={<FaSave />} callback={onSave} />}
-        <ActionButton text={stopLabel} icon={stopIcon} variant='secondary' callback={onStop} />
-      </Actions>
-    } />
+    <DashboardTabs key={address} accountAddresses={accountAddresses} currency={currency} title={title} actions={actions}>
+      <AllBalances currency={currency} accountAddresses={accountAddresses} onLoaded={setIsLoaded} title={title} actions={actions} />
+    </DashboardTabs>
     {checkAnother && <CheckAnother {...checkAnother} isLoaded={isLoaded} />}
   </>
 }
@@ -104,13 +108,17 @@ const PortfolioView = ({ settings, onAdd, onSources, checkAnother }: PortfolioVi
   const [isLoaded, setIsLoaded] = useState(false)
   const accountAddresses = useMemo(() => settings.onChainAccounts.map(account => account.address), [settings])
 
+  const currency = useDisplayCurrency()
+  const title = 'My portfolio'
+  const actions = <Actions>
+    <ActionButton text='+ Add' callback={onAdd} />
+    <ActionButton text={`Sources (${SettingsService.countSources(settings)})`} variant='secondary' callback={onSources} />
+  </Actions>
+
   return <>
-    <AllBalances title='My portfolio' accountAddresses={accountAddresses} manualPositions={settings.manualPositions} enableExchanges={true} displayAccounts={!isMobile} onLoaded={setIsLoaded} actions={
-      <Actions>
-        <ActionButton text='+ Add' callback={onAdd} />
-        <ActionButton text={`Sources (${SettingsService.countSources(settings)})`} variant='secondary' callback={onSources} />
-      </Actions>
-    } />
+    <DashboardTabs accountAddresses={accountAddresses} currency={currency} title={title} actions={actions}>
+      <AllBalances currency={currency} title={title} accountAddresses={accountAddresses} manualPositions={settings.manualPositions} enableExchanges={true} displayAccounts={!isMobile} onLoaded={setIsLoaded} actions={actions} />
+    </DashboardTabs>
     <CheckAnother {...checkAnother} isLoaded={isLoaded} />
   </>
 }

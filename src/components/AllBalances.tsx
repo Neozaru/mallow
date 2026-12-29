@@ -1,7 +1,7 @@
 "use client";
 
 import { pick, sumBy } from 'lodash'
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import styled from 'styled-components';
 import { createColumnHelper, getCoreRowModel, getExpandedRowModel, getGroupedRowModel, getSortedRowModel, GroupingState, Row, SortingState, useReactTable } from '@tanstack/react-table';
 import PlatformDisplay from './PlatformDisplay';
@@ -14,11 +14,12 @@ import Link from 'next/link';
 import { base } from 'viem/chains';
 import ToggleButton from './ToggleButton';
 import sortApyCell from '@/lib/sortApyCell';
-import useCurrencyRates from '@/hooks/useCurrencyRates';
+import type { DisplayCurrency } from '@/hooks/useDisplayCurrency';
 import useAllBalances from '@/hooks/balances/useAllbalances';
 import CurrencyExposureChart from './CurrencyExposureChart';
 
 type AllBalancesProps = {
+  currency: DisplayCurrency;
   accountAddresses: Array<WalletAddress> | [];
   manualPositions?: Array<YieldPositionManual> | [];
   displayAccounts?: boolean;
@@ -39,7 +40,7 @@ const formatUsdBalance = (balance: number, minimumFractionDigits = 0, maximumFra
   }).format(balance);
 };
 
-const ComponentHeader = styled.div`
+export const ComponentHeader = styled.div`
   display: flex;
   flex-direction: column;
   padding: 10px 10px;
@@ -56,7 +57,7 @@ const Summary = styled.div`
   color: #fff;
 `;
 
-const Total = styled.div<{ $isPartial: boolean }>`
+export const Total = styled.div<{ $isPartial: boolean }>`
   color: ${({ $isPartial }) => $isPartial ? '#d98e04' : 'inherit'};
   font-size: 3rem;
   font-weight: bold;
@@ -105,15 +106,13 @@ const NothingToShow = styled.div`
   text-align: center;
 `;
 
-const FailedSources = styled.div`
+export const FailedSources = styled.div`
   margin: 10px;
   padding: 10px;
   border: 1px solid #d98e04;
   border-radius: 8px;
   color: #d98e04;
 `;
-
-const availableCurrencies =['USD', 'EUR', 'BTC']
 
 const columnHelper = createColumnHelper<YieldPositionAnyWithCurrencyInfo>()
 
@@ -211,6 +210,7 @@ const columns = [
 const emptyArray = []
 
 const AllBalances: React.FC<AllBalancesProps> = ({
+  currency,
   accountAddresses,
   manualPositions = emptyArray,
   displayAccounts = false,
@@ -233,10 +233,6 @@ const AllBalances: React.FC<AllBalancesProps> = ({
     if (!isLoading) onLoaded?.(true)
   }, [isLoading, onLoaded])
 
-  const [currency, setCurrency] = useState(availableCurrencies[0])
-
-  const { data: currencyRates } = useCurrencyRates()
-
   const allBalancesFiltered = useMemo(() => {
     return allBalances.filter(({ balanceUsd, apy, isSpot }) =>
       balanceUsd >= smallBalancesHideAmount
@@ -245,29 +241,10 @@ const AllBalances: React.FC<AllBalancesProps> = ({
     )
   }, [allBalances, hideZeroApy, countSpot])
 
-  const toggleCurrency = useCallback(() => {
-    if (!currencyRates) return;
-
-    const currentIndex = availableCurrencies.indexOf(currency);
-    const nextIndex = (currentIndex + 1) % availableCurrencies.length;
-
-    setCurrency(availableCurrencies[nextIndex]);
-  }, [currency, currencyRates, setCurrency]);
-
   const balancesSum = useMemo(
     () => sumBy(allBalancesFiltered, 'balanceUsd'),
     [allBalancesFiltered]
   )
-
-  const formatDashboardBalance = useCallback((balanceUsd) => {
-    if (!currencyRates || currency === 'USD') {
-      return `$${formatUsdBalance(balanceUsd)}`
-    } else if (currency === 'EUR') {
-      return `€${formatUsdBalance(balanceUsd / currencyRates['EUR'])}`
-    } else if (currency === 'BTC') {
-      return `₿${formatUsdBalance(balanceUsd / currencyRates['BTC'], 2, 5)}`
-    }
-  }, [currencyRates, currency])
 
   const averageAPY = useMemo(
     () => {
@@ -326,14 +303,14 @@ const AllBalances: React.FC<AllBalancesProps> = ({
   const isPartial = failedSources.length > 0
 
   // While loading, the header already has its place and size, with no number in it.
-  const amount = (balanceUsd: number) => isLoading ? '…' : formatDashboardBalance(balanceUsd)
+  const amount = (balanceUsd: number) => isLoading ? '…' : currency.format(balanceUsd)
 
   return <>
     <ComponentHeader data-testid='header'>
       {title && <h1 className='flex flex-wrap items-center gap-2 text-sm text-grayTxt'>{title}</h1>}
       <Summary>
         <TotalWithAPY>
-          <Total data-testid={isLoading ? undefined : 'total-balance'} $isPartial={isPartial} onClick={toggleCurrency}>{amount(balancesSum)}</Total>
+          <Total data-testid={isLoading ? undefined : 'total-balance'} $isPartial={isPartial} onClick={currency.toggle}>{amount(balancesSum)}</Total>
           <APY data-testid={isLoading ? undefined : 'total-apy'}>{isLoading ? '…' : (hasEnoughBalance ? averageAPY*100 : 0).toFixed(2)}% APY</APY>
         </TotalWithAPY>
         {(isLoading || hasEnoughBalance) && <Details className={isLoading ? 'invisible' : undefined}>
