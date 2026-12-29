@@ -58,7 +58,8 @@ const tokenIcons = {
   GHO: tokenLogo('gho.png'),
   aGHO: tokenLogo('gho.png'),
   stkGHO: tokenLogo('gho.png'),
-  mUSD: "https://coin-images.coingecko.com/coins/images/68451/large/MetaMask-mUSD-Icon-200x200.png",
+  // https://github.com/MetaMask/metamask-mobile/blob/59cf97bffa83d3093fbbffcd538cab1cc5f34f2d/app/images/musd-icon-2x.png
+  mUSD: tokenLogo('musd.png'),
   USTBL: "https://coin-images.coingecko.com/coins/images/39666/large/USTB.png",
   USTB: "https://coin-images.coingecko.com/coins/images/35012/large/Invesco_icon_lg.png",
   PYUSD: "https://coin-images.coingecko.com/coins/images/31212/large/PYUSD_Token_Logo_2x.png",
@@ -105,6 +106,13 @@ const platformNames = {
   superstate: "Superstate",
   kamino: "Kamino",
   jupiter: "Jupiter",
+}
+
+// Shown in place of an icon that fails to load: a plain grey disc.
+const BROKEN_ICON = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32"><circle cx="16" cy="16" r="16" fill="#6b6880"/></svg>')}`
+
+function showPlaceholder({ currentTarget }: React.SyntheticEvent<HTMLImageElement>) {
+  if (currentTarget.src !== BROKEN_ICON) currentTarget.src = BROKEN_ICON
 }
 
 const PlatformWrapper = styled.div`
@@ -228,13 +236,13 @@ const PlatformDisplay = (params: PlatformParameters) => {
   return (
     <PlatformWrapper>
         <TokenWrapper>
-          <TokenIcon src={tokenIconUrl} alt={symbol} />
-          {!isSpot && <PlatformIcon src={platformIconUrl} alt={platform} />}
+          <TokenIcon src={tokenIconUrl} alt={symbol} onError={showPlaceholder} />
+          {!isSpot && <PlatformIcon src={platformIconUrl} alt={platform} onError={showPlaceholder} />}
         </TokenWrapper>
         <PlatformInfo>
           <PlatformNameWrapper>
             <PlatformName>{isSpot ? symbol : platformName}</PlatformName>
-            {chainIconUrl && <ChainIcon src={chainIconUrl} alt={chainName} />}
+            {chainIconUrl && <ChainIcon src={chainIconUrl} alt={chainName} onError={showPlaceholder} />}
           </PlatformNameWrapper>
           <PoolName>
             <PoolNameText>{poolName || 'Spot'}</PoolNameText>
