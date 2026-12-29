@@ -1,4 +1,5 @@
 import type { NextApiRequest, NextApiResponse } from 'next'
+import { featureOff } from '@/lib/server/features'
 import { isForceRequest, rateLimited } from '@/lib/server/rateLimit'
 import { getSolanaWalletBalances } from '@/lib/server/solanaBalancesCache'
 import { getStockList } from '@/lib/server/stockList'
@@ -58,6 +59,7 @@ export async function readStocks(accounts: SolanaAddress[], force: boolean): Pro
  * (ADR 0017). Fixed reads of fixed sources: not a proxy.
  */
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
+  if (featureOff(res, 'stocks')) return
   if (req.method !== 'POST') {
     res.setHeader('Allow', 'POST')
     return res.status(405).json({ error: 'Method not allowed' })
