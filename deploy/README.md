@@ -111,6 +111,8 @@ One-time setup, after staging (section 1). Same command to update it after a cha
 curl -fsSL https://github.com/Neozaru/mallow/archive/main.tar.gz | tar xz -C /tmp && sudo bash /tmp/mallow-main/deploy/previews/install.sh
 ```
 
+- A browser gives the password once: a cookie then opens the four hosts for 90 days. To make every browser log in again
+  (lost device, password changed): `sudo rm /etc/apache2/mallow-previews-token.conf`, then run the setup command again.
 - The 3 newest open PRs that change the app have a preview. It stops when the PR closes. List: https://preview.mallow.money
 - While a push is being built, `/pr/<n>` says it is coming and reloads by itself (or the older preview stays up).
   After 20 minutes it says that the build probably failed, with a link to the PR's checks.
@@ -121,7 +123,7 @@ curl -fsSL https://github.com/Neozaru/mallow/archive/main.tar.gz | tar xz -C /tm
 - Off: `sudo systemctl disable --now mallow-previews.timer && sudo docker rm -f mallow-preview-{1,2,3}`; to remove the
   site too, `sudo a2dissite mallow-previews && sudo systemctl reload apache2`.
 
-Test of the script, offline (fake GitHub and Docker): `yarn test:previews`.
+Test of the script, offline (fake GitHub and Docker), and of the vhosts with a local Apache: `yarn test:previews`.
 
 Why and security: `docs/decisions/0011-pr-previews.md`.
 

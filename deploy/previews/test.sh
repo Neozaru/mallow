@@ -1,10 +1,15 @@
 #!/usr/bin/env bash
 # Test of mallow-previews.sh, offline: fake GitHub API (curl), fake docker and iptables. Needs jq and flock.
+# Then of mallow-previews.conf, with a real Apache on local ports (skipped without apache2).
 # Usage: yarn test:previews
 set -uo pipefail
 [ "$(uname)" = Linux ] || { echo "Skipped: the preview script runs on Linux only"; exit 0; }
 DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-T="$(mktemp -d)"; trap 'rm -rf "$T"' EXIT
+T="$(mktemp -d)"
+apache_pid="" app_pid=""
+# shellcheck disable=SC2086
+trap 'kill $apache_pid $app_pid 2> /dev/null; wait; rm -rf "$T"' EXIT
+CURL=$(command -v curl) # the real one, for Apache: a fake one is first in PATH below
 
 failures=0
 check() { # <name> <command...>
@@ -150,21 +155,159 @@ dirs=$(sed -n 's|/\*\*$|/|p' <<< "$paths" | paste -sd'|')
 files=$(grep -v '\*' <<< "$paths" | sed 's/\./\\./g' | paste -sd'|')
 check "APP_PATHS matches" grep -qxF "APP_PATHS='^($dirs|($files)\$)'" "$DIR/mallow-previews.sh"
 
-echo "Apache config"
+echo "Login token (install.sh)"
+check "created" bash "$DIR/token.sh" "$T/token.conf"
+first=$(cat "$T/token.conf")
+token=${first##* }
+check "long and random" grep -qxE 'Define MallowPreviewToken [0-9a-f]{64}' "$T/token.conf"
+check "owner only" test "$(stat -c %a "$T/token.conf")" = 600
+again=$(bash "$DIR/token.sh" "$T/token.conf" 2>&1)
+check "a second run prints nothing" test -z "$again"
+check "and keeps the token" test "$(cat "$T/token.conf")" = "$first"
+check "install.sh runs it" grep -qxF 'bash token.sh /etc/apache2/mallow-previews-token.conf' "$DIR/install.sh"
+
+echo "Apache"
 if [ -x /usr/sbin/apache2 ]; then
-  # What `apachectl configtest` checks, on this vhost alone: the HTTPS part too, with a dummy certificate.
-  # The server's files (install.sh makes them) are stood in for here.
-  echo dummy > "$T/cert"; mkdir -p "$T/var/acme" "$T/var/www"; : > "$T/var/map.txt"
-  sed -e '/IfFile/d' -e "s|/etc/letsencrypt/live/preview.mallow.money/[a-z]*\.pem|$T/cert|" \
-    -e "s|/var/lib/mallow-previews|$T/var|g" "$DIR/mallow-previews.conf" > "$T/vhost.conf"
+  # The vhosts as installed, with the server's files stood in for, local ports and a self-signed certificate.
+  openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj /CN=preview.mallow.money \
+    -keyout "$T/key" -out "$T/cert" 2> /dev/null
+  htpasswd -bcB "$T/htpasswd" tester right-password 2> /dev/null
+  mkdir -p "$T/var/acme" "$T/var/www"; echo '5 1' > "$T/var/map.txt"; echo 'THE INDEX' > "$T/var/www/index.html"
+  # The app behind the three slots: answers with the headers it got, and sets two cookies of its own.
+  # Also picks two free ports for Apache.
+  cat > "$T/app.js" <<'APP'
+const http = require('http'), net = require('net'), fs = require('fs')
+const free = () => new Promise(done => {
+  const server = net.createServer().listen(0, '127.0.0.1', () => {
+    const { port } = server.address()
+    server.close(() => done(port))
+  })
+})
+const app = http.createServer((req, res) => {
+  res.setHeader('Set-Cookie', ['app_one=1; Path=/', 'app_two=2; Path=/'])
+  res.end(JSON.stringify(req.headers))
+})
+app.listen(0, '127.0.0.1', async () => {
+  fs.writeFileSync(process.argv[2], `${app.address().port} ${await free()} ${await free()}\n`)
+})
+APP
+  node "$T/app.js" "$T/ports" &
+  app_pid=$!
+  for _ in $(seq 50); do [ ! -s "$T/ports" ] || break; sleep 0.1; done
+  read -r app_port http_port port < "$T/ports"
+  sed -e '/<IfFile .*fullchain/,${/IfFile/d}' \
+    -e "s|/etc/letsencrypt/live/preview.mallow.money/fullchain.pem|$T/cert|" \
+    -e "s|/etc/letsencrypt/live/preview.mallow.money/privkey.pem|$T/key|" \
+    -e "s|/etc/apache2/mallow-previews-token.conf|$T/token.conf|g" \
+    -e "s|/etc/apache2/.htpasswd-mallow-staging|$T/htpasswd|" \
+    -e "s|/var/lib/mallow-previews|$T/var|g" -e "s|310\$n|$app_port|g" \
+    -e "s|\*:80>|127.0.0.1:$http_port>|" -e "s|\*:443>|127.0.0.1:$port>|" "$DIR/mallow-previews.conf" > "$T/vhost.conf"
   {
-    for m in mpm_event authn_core authn_file authz_core authz_user auth_basic rewrite ssl macro proxy proxy_http headers; do
+    for m in mpm_event authn_core authn_file authz_core authz_user auth_basic env dir rewrite ssl macro proxy \
+      proxy_http headers; do
       echo "LoadModule ${m}_module /usr/lib/apache2/modules/mod_$m.so"
     done
-    printf 'ServerName localhost\nErrorLog %s/error.log\nDefine APACHE_LOG_DIR %s\nInclude %s/vhost.conf\n' "$T" "$T" "$T"
+    printf 'ServerName localhost\nListen 127.0.0.1:%s\nListen 127.0.0.1:%s https\n' "$http_port" "$port"
+    printf 'PidFile %s/apache.pid\nDefaultRuntimeDir %s\nMutex file:%s default\n' "$T" "$T" "$T"
+    printf 'ErrorLog %s/error.log\nDefine APACHE_LOG_DIR %s\nInclude %s/vhost.conf\n' "$T" "$T" "$T"
   } > "$T/apache.conf"
   check "configtest passes" /usr/sbin/apache2 -t -f "$T/apache.conf"
   /usr/sbin/apache2 -t -f "$T/apache.conf" 2>&1 | sed 's/^/       /'
+
+  get() { # <host> <path> [curl options...]: headers in $T/headers, body in $T/body, status in $code
+    local host=$1.mallow.money path=$2; shift 2
+    : > "$T/headers"; : > "$T/body"
+    code=$("$CURL" -sk --max-time 10 --resolve "$host:$port:127.0.0.1" -D "$T/headers" -o "$T/body" \
+      -w '%{http_code}' "$@" "https://$host:$port$path")
+  }
+  start_apache() {
+    /usr/sbin/apache2 -DFOREGROUND -f "$T/apache.conf" & apache_pid=$!
+    for _ in $(seq 50); do get preview /; [ "$code" = 000 ] || return 0; sleep 0.1; done
+    cat "$T/error.log"; echo "  FAIL Apache doesn't answer"; failures=$((failures + 1))
+  }
+  status() { [ "$code" = "$1" ]; }
+  login_cookie() { grep -qi '^set-cookie: mallow_preview=' "$T/headers"; }
+  no_cookie() { status "$1" && no login_cookie; } # <status>
+  index() { status 200 && grep -qF 'THE INDEX' "$T/body"; }
+  app_got() { jq -e "$1" "$T/body"; } # <jq condition on the headers the app received>
+  app_cookies() { grep -qi '^set-cookie: app_one=1' "$T/headers" && grep -qi '^set-cookie: app_two=2' "$T/headers"; }
+  login=(-u tester:right-password)
+  start_apache
+
+  for host in preview preview-1 preview-2 preview-3; do
+    get "$host" /
+    check "$host, no login: 401, no cookie" no_cookie 401
+    get "$host" / -u tester:wrong-password
+    check "$host, wrong password: 401, no cookie" no_cookie 401
+    get "$host" / -u nobody:right-password
+    check "$host, unknown user: 401, no cookie" no_cookie 401
+  done
+
+  get preview / "${login[@]}" -c "$T/jar"
+  check "right password: the index" index
+  check "right password: cookie, with its attributes" grep -qixF \
+    "set-cookie: mallow_preview=$token; Domain=mallow.money; Path=/; Max-Age=7776000; Secure; HttpOnly; SameSite=Lax"$'\r' \
+    "$T/headers"
+
+  # curl's cookie jar, like a browser: which hosts get the cookie comes from its Domain.
+  get preview / -b "$T/jar"
+  check "cookie alone: the index" index
+  check "cookie alone: not set again" no login_cookie
+  get preview /pr/5 -b "$T/jar"
+  check "cookie alone: /pr/<n> redirects" status 302
+  check "to its slot" grep -qi '^location: https://preview-1.mallow.money/dashboard' "$T/headers"
+  for n in 1 2 3; do
+    get "preview-$n" /dashboard -b "$T/jar"
+    check "cookie alone: opens preview-$n" app_got ".host | startswith(\"preview-$n.\")"
+    check "preview-$n: the app gets no cookie header" app_got 'has("cookie") | not'
+    check "preview-$n: the app's cookies are set" app_cookies
+  done
+
+  get preview-2 / "${login[@]}"
+  check "login on a slot: cookie set" login_cookie
+  check "and the app's cookies too" app_cookies
+  check "the app gets no password" app_got 'has("authorization") | not'
+
+  for cookies in "mallow_preview=$token; a=1; b=2" "a=1; mallow_preview=$token; b=2" "a=1; b=2; mallow_preview=$token" \
+    "mallow_preview=other; a=1; mallow_preview=$token; b=2"; do
+    get preview-1 / -H "Cookie: $cookies"
+    check "app's cookies kept, ours removed (${cookies//$token/TOKEN})" app_got '.cookie == "a=1; b=2"'
+  done
+  get preview-1 / -H "Cookie: not_mallow_preview=x; a=1" "${login[@]}"
+  check "a cookie with a longer name is kept" app_got '.cookie == "not_mallow_preview=x; a=1"'
+
+  unset_token='mallow_preview=${MallowPreviewToken}'
+  for cookie in mallow_preview=wrong "mallow_preview=${token%?}" "mallow_preview=${token}0" "x_mallow_preview=$token" \
+    "other=$token" "$unset_token"; do
+    for host in preview preview-1; do
+      get "$host" / -H "Cookie: $cookie"
+      label=${cookie//$token/TOKEN}
+      check "$host: 401, no cookie (${label//${token%?}/TOKEN cut short})" no_cookie 401
+    done
+  done
+
+  # The login check itself fails (500): Apache has the user name, and the status isn't 401.
+  chmod 000 "$T/htpasswd"
+  if [ ! -r "$T/htpasswd" ]; then # root reads it anyway
+    get preview / "${login[@]}"
+    check "password file unreadable: 500, no cookie" no_cookie 500
+  fi
+  chmod 600 "$T/htpasswd"
+
+  # Apache redirects before it checks the login: the slot asks for it, and sets the cookie there.
+  get preview /pr/5
+  check "no login: /pr/<n> still redirects, no cookie" no_cookie 302
+  get preview /pr/6
+  check "no login, no preview for this PR: 401, no cookie" no_cookie 401
+
+  # No token file: the password still works, no cookie does.
+  kill "$apache_pid"; wait "$apache_pid"; rm "$T/token.conf"
+  start_apache
+  get preview / -H "Cookie: $unset_token"
+  check "no token file: no cookie opens it" no_cookie 401
+  get preview / "${login[@]}"
+  check "no token file: the password works" index
+  check "and sets no cookie" no login_cookie
 else
   echo "  skipped: no apache2 here"
 fi
