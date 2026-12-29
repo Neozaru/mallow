@@ -120,7 +120,8 @@ lost, loses the data: not in this version.
 | has data | has different data | Asks: **Merge** (default), Use the account's, Use this browser's |
 
 - Merge keeps everything: wallets by address (Solana case-sensitive), manual positions by id, both kept if they differ.
-- Before anything replaces the browser's list, a copy stays in the browser and Export is offered.
+- Before your answer replaces the browser's list, a copy stays in the browser and Export is offered. A list loaded
+  by itself later (changed on another device) leaves that copy as it is.
 - After that, each change is sent to the account, which has a version number. The browser remembers the last version
   it got. Server newer and nothing changed here: loaded. Server newer **and** unsent changes here: same question.
 - A removed wallet comes back if you choose Merge with a device that still has it. Accepted for the first version.

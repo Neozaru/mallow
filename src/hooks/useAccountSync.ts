@@ -35,8 +35,11 @@ const localList = () => toSynced(SettingsService.getSettings())
 const remember = (userId: string, version: number, synced: SyncedSettings) =>
   localStorage.setItem(STATE_KEY, JSON.stringify({ userId, version, synced } satisfies SyncState))
 
-/** A copy of the browser's list stays before anything replaces it. */
-function replaceLocal(list: SyncedSettings) {
+/**
+ * The user's answer replaces the browser's list: a copy of it stays. An automatic load writes none, so it can't erase
+ * that copy.
+ */
+function replaceLocalByAnswer(list: SyncedSettings) {
   const current = localList()
   if (current.onChainAccounts.length + current.manualPositions.length > 0) {
     localStorage.setItem(BACKUP_KEY, JSON.stringify(current))
@@ -90,7 +93,7 @@ export default function useAccountSync() {
     if (step === 'load') {
       const list = remote.settings ?? emptySynced()
       remember(userId, remote.version, list) // before the change is announced
-      replaceLocal(list)
+      SettingsService.replacePortfolio(list)
     }
   }, [userId, queryClient])
 
@@ -140,11 +143,11 @@ export default function useAccountSync() {
     return enqueue(async () => {
       if (choice === 'account') {
         remember(userId, version, account)
-        replaceLocal(account)
+        replaceLocalByAnswer(account)
       } else {
         const list = choice === 'merge' ? mergeSynced(account, localList()) : localList()
         remember(userId, await push(version, list), list)
-        if (choice === 'merge') replaceLocal(list)
+        if (choice === 'merge') replaceLocalByAnswer(list)
       }
       setQuestion(undefined)
     })

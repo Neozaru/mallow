@@ -1012,3 +1012,38 @@ test('Sign in, choose what to do with two different lists, sign out', async ({ p
   expect((await readSettings(page)).onChainAccounts).toEqual([])
   expect(account.sent).toHaveLength(2)
 })
+
+test('The portfolio this browser had before the account\'s stays exportable, manual positions included', async ({ page }) => {
+  const wallet = (address: string) => ({ address: address as `0x${string}`, chainType: 'evm' as const })
+  const before = {
+    onChainAccounts: [wallet(testAddresses[0])],
+    manualPositions: [{
+      id: 'manual-Bank-0', symbol: 'Bank', poolName: 'Bank', type: 'manual', apy: 0.04,
+      balanceUsd: 500, balanceUnderlying: 500, balance: '500', formattedBalance: '500',
+    }],
+  }
+  const account = await useFakeAccount(page, {
+    signedIn: true, settings: { onChainAccounts: [wallet(testAddresses[1])], manualPositions: [] },
+  })
+  await page.addInitScript(data => {
+    if (!localStorage.getItem('settings')) localStorage.setItem('settings', data)
+  }, JSON.stringify({ apiKeys: {}, ...before }))
+  const exportPrevious = async () => {
+    const download = page.waitForEvent('download')
+    await button(page, 'Export the portfolio this browser had before').click()
+    return JSON.parse(readFileSync(await (await download).path(), 'utf8'))
+  }
+
+  await page.goto('/dashboard')
+  await button(page, 'Use the account\'s').click()
+  await button(page, 'Account').click()
+  expect(await exportPrevious()).toMatchObject(before)
+
+  // Another device changes the list: it loads by itself, and the copy stays the one of this browser.
+  account.settings = { onChainAccounts: [wallet(testAddresses[1]), wallet(testAddresses[0])], manualPositions: [] }
+  account.version++
+  await page.reload()
+  await expect(button(page, 'Sources (2)')).toBeVisible()
+  await button(page, 'Account').click()
+  expect(await exportPrevious()).toMatchObject(before)
+})

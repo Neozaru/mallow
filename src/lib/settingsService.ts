@@ -91,6 +91,10 @@ const isSettings = (value: unknown): value is Settings => {
     && [onChainAccounts, manualPositions].every(list => list === undefined || Array.isArray(list))
 }
 
+/** A manual position's `balance` is a bigint, which JSON has no type for: written as a string. */
+const toJson = (settings: Settings, indent?: number) =>
+  JSON.stringify(settings, (_, v) => typeof v === 'bigint' ? v.toString() : v, indent)
+
 // Create a settings service to abstract localStorage access
 class SettingsService {
   // Helper method to get settings from localStorage
@@ -104,7 +108,7 @@ class SettingsService {
 
   // Helper method to save settings to localStorage
   private static saveSettingsToLocalStorage(settings: Settings): void {
-    localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings, (_, v) => typeof v === 'bigint' ? v.toString() : v));
+    localStorage.setItem(SETTINGS_KEY, toJson(settings));
     if (typeof window !== 'undefined') window.dispatchEvent(new Event(SETTINGS_EVENT))
   }
 
@@ -208,7 +212,7 @@ class SettingsService {
     const date = new Date().toISOString().split('T')[0]
     const fileName = `mallow-pro-settings-${date}.json`
 
-    const blob = new Blob([JSON.stringify(settings, null, 2)], {
+    const blob = new Blob([toJson(settings, 2)], {
       type: 'application/json',
     })
 
