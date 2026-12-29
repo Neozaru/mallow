@@ -29,13 +29,15 @@ install -d -m 755 /var/lib/mallow-previews /var/lib/mallow-previews/www /var/lib
 # Apache refuses the HTTPS vhost while this file is missing. The timer fills it; an existing one is kept.
 touch /var/lib/mallow-previews/map.txt
 install -m 644 mallow-previews.conf /etc/apache2/sites-available/mallow-previews.conf
+# Root only, kept by later runs. Remove it and run this again to make every browser log in again.
+bash token.sh /etc/apache2/mallow-previews-token.conf
 
 echo "== Apache and certificate"
 reload_apache() {
   apachectl configtest || { a2dissite -q mallow-previews; stop "bad vhost: disabled again, Apache not reloaded"; }
   systemctl reload apache2
 }
-a2enmod -q proxy proxy_http headers auth_basic rewrite ssl macro
+a2enmod -q proxy proxy_http headers auth_basic env rewrite ssl macro
 a2ensite -q mallow-previews
 reload_apache
 certbot certonly --webroot -w /var/lib/mallow-previews/acme --cert-name preview.mallow.money \

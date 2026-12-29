@@ -25,6 +25,11 @@ code is unreviewed: treat it as hostile.
 - Container: non-root, read-only disk, no capability, no volume, no Docker socket; 768 MB, 1 CPU, 256 processes.
 - Network: no access to the host, other containers or private ranges; out = DNS and ports 80/443. No firewall, no preview.
 - Apache: staging login, `noindex`, and the password is removed before the request reaches the preview.
+- The browser is asked once (issue #101): a login sets a cookie for 90 days, `HttpOnly` and `Secure`, that opens the four
+  hosts without the password. It is removed, like the password, before the request reaches the preview. Its value is one
+  random token for everybody, made on the server by `install.sh` (root only, not in the repo). Changing the password
+  doesn't end it: removing `/etc/apache2/mallow-previews-token.conf` and running `install.sh` again does.
+  Its `Domain` is `mallow.money` (the only one the four hosts share), so the browser also sends it to prod and staging.
 
 Remaining risk: a malicious PR can show a malicious page to the person testing it, and a slot is reused by later PRs, which
 can read what the browser stored there. Hence: no exchange API key and no funded wallet in a preview.
