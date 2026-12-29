@@ -9,6 +9,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { countTab } from '@/lib/countersClient'
 import LoadingSpinner from './LoadingSpinner'
 import { useOpportunities } from '@/hooks/useOpportunities'
+import { useFeatures } from '@/hooks/useFeatures'
 import RiskGauge from './RiskGauge';
 import SearchBar from './SearchBar';
 import styled from 'styled-components';
@@ -104,11 +105,16 @@ const StableOpportunities = () => {
 
 }
 
-/** The Stable and Stocks tabs (ADR 0018). The choice is neither saved nor in the URL: a reload opens Stable. */
+/**
+ * The Stable and Stocks tabs (ADR 0018). The choice is neither saved nor in the URL: a reload opens Stable.
+ * With stocks off, only the Stable content, without a switch.
+ */
 const ExploreComponent = () => {
+  const { stocks } = useFeatures()
   const [selected, setSelected] = useState<AssetTab>('stable')
   useEffect(() => countTab('explore', selected), [selected])
 
+  if (!stocks) return <StableOpportunities />
   return <>
     <AssetTabs selected={selected} onSelect={setSelected} />
     {/* Kept mounted: its sorting and search survive a visit to the other tab. */}

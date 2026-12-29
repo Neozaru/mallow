@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { DisplayCurrency } from '@/hooks/useDisplayCurrency'
+import { useFeatures } from '@/hooks/useFeatures'
 import useStocks from '@/hooks/useStocks'
 import { countTab } from '@/lib/countersClient'
 import AssetTabs, { type AssetTab } from './AssetTabs'
@@ -16,7 +17,7 @@ type DashboardTabsProps = {
 }
 
 /** The Stable and Stocks tabs (ADR 0017). The choice is neither saved nor in the URL: a reload opens Stable. */
-const DashboardTabs = ({ accountAddresses, currency, title, actions, children }: DashboardTabsProps) => {
+const StockTabs = ({ accountAddresses, currency, title, actions, children }: DashboardTabsProps) => {
   const stocks = useStocks(accountAddresses)
   const { status } = stocks
   const [selected, setSelected] = useState<AssetTab>('stable')
@@ -32,6 +33,16 @@ const DashboardTabs = ({ accountAddresses, currency, title, actions, children }:
     <div hidden={selected !== 'stable'}>{children}</div>
     {selected === 'stocks' && <StockBalances stocks={stocks} currency={currency} title={title} actions={actions} />}
   </>
+}
+
+/** With stocks off, only the Stable content: no switch, and no stock is asked for. */
+const DashboardTabs = (props: DashboardTabsProps) => {
+  const { stocks } = useFeatures()
+  // The Stable content still counts without the switch (ADR 0020), as on Explore.
+  useEffect(() => {
+    if (!stocks) countTab('dashboard', 'stable')
+  }, [stocks])
+  return stocks ? <StockTabs {...props} /> : <>{props.children}</>
 }
 
 export default DashboardTabs

@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { expect, test, type Page, type Request } from '@playwright/test'
 import { COUNTER_NAMES } from '@/lib/counters'
+import { featuresOffURL } from './playwright.config'
 import {
   collectErrors, expectNoBrokenText, expectNoHorizontalScroll, installWallet, parseNumber, readRows, readSettings,
   switchCountersOn, waitUntilLoaded, watchAddresses,
@@ -580,11 +581,15 @@ test('A Solana read that fails leaves a partial total', async ({ page }) => {
   await expectPositionsOf(page, testAddresses[0])
 })
 
-/** The recorded stocks, with their amounts in USD computed here: the multiplier is in `amount`, once. */
+/**
+ * The recorded stocks, with their amounts in USD computed here: the multiplier is in `amount`, once, and `price` is per
+ * share. `change` is null without a 24h change (a closed market).
+ */
 const recordedStocks = recorded.stocks.answer.stocks.map(stock => {
   const value = stock.amount * stock.price!
-  return { ...stock, value, change: value - value / (1 + stock.change24h!) }
+  return { ...stock, value, change: stock.change24h === null ? null : value - value / (1 + stock.change24h) }
 }).sort((a, b) => b.value - a.value)
+const originOf = { xstocks: 'xStocks · Solana', coinbase: 'Coinbase · Base' }
 
 const sumOf = (values: number[]) => values.reduce((acc, value) => acc + value, 0)
 const usd = (value: number) => `$${Math.round(Math.abs(value)).toLocaleString('en-US')}`
@@ -601,11 +606,12 @@ test('Stocks tab: each stock, its own total, and the currency of both tabs', asy
   await expect(rows).toHaveCount(recordedStocks.length)
   for (const [i, stock] of recordedStocks.entries()) {
     const [name, price, total] = await rows.nth(i).evaluate(row => [...row.children].map(cell => (cell as HTMLElement).innerText.split('\n')))
-    expect(name).toEqual([stock.name, stock.symbol])
+    expect(name).toEqual([stock.name, stock.symbol, originOf[stock.issuer]])
     expect(parseNumber(price[0])).toBeCloseTo(stock.price!, 1)
     expect(price).toHaveLength(2)
     expect(parseNumber(price[1])).toBeCloseTo(stock.amount, 1)
-    expect(total).toEqual([usd(stock.value), `${signOf(stock.change)}${Math.abs(stock.change24h! * 100).toFixed(2)}%`])
+    expect(total).toEqual([usd(stock.value),
+      stock.change === null ? '—' : `${signOf(stock.change)}${Math.abs(stock.change24h! * 100).toFixed(2)}%`])
     // The issuer's logo, really drawn.
     const logo = rows.nth(i).locator('img')
     await expect(logo).toHaveAttribute('src', stock.logo!)
@@ -614,10 +620,12 @@ test('Stocks tab: each stock, its own total, and the currency of both tabs', asy
   await expect(page.getByTestId('stock-logo-placeholder')).toHaveCount(0)
   await expect(page.getByText('* issuer price')).toHaveCount(0)
   const sum = sumOf(recordedStocks.map(s => s.value))
-  const change = sumOf(recordedStocks.map(s => s.change))
+  const withChange = recordedStocks.filter(s => s.change !== null)
+  const change = sumOf(withChange.map(s => s.change!))
+  const before = sumOf(withChange.map(s => s.value)) - change
   await expect(page.getByTestId('stocks-total')).toHaveText(usd(sum))
   await expect(page.getByTestId('stocks-change'))
-    .toHaveText(`${signOf(change)}${usd(change)} (${signOf(change)}${Math.abs(change / (sum - change) * 100).toFixed(2)}%) 24h`)
+    .toHaveText(`${signOf(change)}${usd(change)} (${signOf(change)}${Math.abs(change / before * 100).toFixed(2)}%) 24h`)
   // Same wallets, same buttons.
   await expect(button(page, '+ Add')).toBeVisible()
   await expect(button(page, `Sources (${stockAddresses.length})`)).toBeVisible()
@@ -649,6 +657,26 @@ test('The Stocks tab is grayed out when no stock is held', async ({ page }) => {
   }
 })
 
+test('An EVM wallet opens the Stocks tab, and a failed issuer list is named', async ({ page }) => {
+  const [pool] = stockAddresses.filter(address => address.startsWith('0x'))
+  const coinbase = recordedStocks.filter(stock => stock.issuer === 'coinbase')
+  // As the route answers when the xStocks list is down.
+  await page.route('**/api/stocks', route => route.fulfill({
+    json: {
+      ...recorded.stocks.answer,
+      stocks: recorded.stocks.answer.stocks.filter(stock => stock.issuer === 'coinbase'),
+      failures: { lists: ['xstocks'], wallets: [pool], prices: [] },
+    },
+  }))
+  await page.goto(`/dashboard/${pool}`)
+  await tab(page, 'Stocks ⚠️').click({ timeout: TIMEOUT })
+  await expect(page.getByTestId('stock-row')).toHaveCount(coinbase.length)
+  await expect(page.getByTestId('failed-stocks')).toContainText(
+    `xStocks list, wallet ${pool.slice(0, 6)}...${pool.slice(-4)} (Base)`)
+  await expect(page.getByTestId('stocks-total')).toHaveText(usd(sumOf(coinbase.map(s => s.value))))
+  await expectNoHorizontalScroll(page)
+})
+
 test('A stock without a logo, or with a broken one, shows its first letter', async ({ page }) => {
   const [missing, broken] = recordedStocks
   await page.route('**/api/stocks', route => route.fulfill({
@@ -672,6 +700,21 @@ test('A stock without a logo, or with a broken one, shows its first letter', asy
   await expectNoHorizontalScroll(page)
 })
 
+test('The mUSD icon is drawn, and a grey disc takes its place if it fails to load', async ({ page }) => {
+  const row = () => page.getByTestId('table-row').filter({ hasText: 'mUSD Vault' })
+  const icon = () => row().getByRole('img', { name: 'mUSD', exact: true })
+  const drawn = () => icon().evaluate((img: HTMLImageElement) => img.naturalWidth)
+
+  await page.goto('/explore')
+  await expect(icon()).toHaveAttribute('src', '/logos/tokens/musd.png', { timeout: TIMEOUT })
+  await expect.poll(drawn).toBeGreaterThan(1)
+
+  await page.route('**/logos/tokens/musd.png', route => route.fulfill({ status: 404 }))
+  await page.reload()
+  await expect(icon()).toHaveAttribute('src', /^data:image\/svg\+xml/, { timeout: TIMEOUT })
+  await expect.poll(drawn).toBeGreaterThan(1)
+})
+
 test('A failed stock read or price is shown, never taken for no stock or $0', async ({ page }) => {
   await page.route('**/api/stocks', route => route.fulfill({ status: 429, json: { error: 'Too many requests' } }))
   await watchAddresses(page, stockAddresses)
@@ -688,7 +731,7 @@ test('A failed stock read or price is shown, never taken for no stock or $0', as
       stocks: recorded.stocks.answer.stocks.map(stock => stock.symbol === unpriced.symbol
         ? { ...stock, price: null, priceSource: null, change24h: null, value: null }
         : { ...stock, priceSource: 'issuer', change24h: null }),
-      failures: { list: false, wallets: [], prices: [unpriced.symbol] },
+      failures: { lists: [], wallets: [], prices: [unpriced.symbol] },
     },
   }))
   await page.reload()
@@ -702,8 +745,9 @@ test('A failed stock read or price is shown, never taken for no stock or $0', as
   expect(price[0]).toMatch(/^\$[\d,.]+\*$/)
   expect(total).toEqual([usd(priced.value), '—'])
   await expect(page.getByText('* issuer price')).toBeVisible()
-  await expect(page.getByTestId('stocks-total')).toHaveText(usd(priced.value))
-  await expect(page.getByTestId('stocks-header')).toContainText('24h: 2 stocks not counted')
+  // Every row but the unpriced one: the others have the issuer's price here.
+  await expect(page.getByTestId('stocks-total')).toHaveText(usd(sumOf(recordedStocks.map(s => s.value)) - unpriced.value))
+  await expect(page.getByTestId('stocks-header')).toContainText(`24h: ${recordedStocks.length} stocks not counted`)
   await expectNoBrokenText(page)
   await expectNoHorizontalScroll(page)
 })
@@ -800,7 +844,7 @@ test('Explore Stocks tab: search and "Show more", pricing only the rows shown', 
   await expect(button(page, 'Show more')).toHaveCount(0)
   expect(asked.slice(2), 'one request for each page added').toEqual([mints.slice(10, 20), mints.slice(20, 30)])
   await expect(page.getByText('* issuer price')).toBeVisible()
-  await expect(page.getByText('On-chain prices.')).toBeVisible()
+  await expect(page.getByText('Prices can differ from the stock market')).toBeVisible()
   await expect(page.getByTestId('failed-stocks')).toHaveCount(0)
   await expectNoBrokenText(page)
   await expectNoHorizontalScroll(page)
@@ -961,6 +1005,68 @@ test('The Dashboard loads when the usage counters cannot be reached', async ({ p
   await waitUntilLoaded(page, TIMEOUT)
   await expectPositionsOf(page, testAddresses[0])
   expect(requests.length).toBeGreaterThan(0)
+})
+
+// On by default: the server renders the switch, so it doesn't appear after the page. The tests above use it.
+test('The server renders the Stocks tab of Explore', async ({ request }) => {
+  expect(await (await request.get('/explore')).text()).toContain('role="tablist"')
+})
+
+test.describe('With FEATURE_STOCKS=off', () => {
+  test.skip(!featuresOffURL, 'needs the second server of playwright.config.ts')
+  test.use({ baseURL: featuresOffURL })
+
+  /** The paths of the stock routes this page asked for, filled while it runs. */
+  function collectStockRequests(page: Page) {
+    const asked: string[] = []
+    page.on('request', request => {
+      const { pathname } = new URL(request.url())
+      if (pathname.startsWith('/api/stocks')) asked.push(pathname)
+    })
+    return asked
+  }
+
+  test('the Dashboard has no switch and asks for no stock', async ({ page }) => {
+    const asked = collectStockRequests(page)
+    await watchAddresses(page, stockAddresses)
+    for (const path of ['/dashboard', `/dashboard/${stockAddresses[0]}`]) {
+      await page.goto(path)
+      await waitUntilLoaded(page, TIMEOUT)
+      await expect(page.getByRole('tablist')).toHaveCount(0)
+      expect((await header(page).boundingBox())!.y, 'the header is at the top of the page').toBeLessThanOrEqual(1)
+      await expectNoBrokenText(page)
+      await expectNoHorizontalScroll(page)
+    }
+    expect(asked).toEqual([])
+  })
+
+  test('Explore has no switch and asks for no stock', async ({ page, request }) => {
+    expect(await (await request.get('/explore')).text()).not.toContain('role="tablist"')
+    const asked = collectStockRequests(page)
+    await page.goto('/explore')
+    await waitUntilLoaded(page, TIMEOUT)
+    await expect(page.getByRole('tablist')).toHaveCount(0)
+    await expectNoBrokenText(page)
+    await expectNoHorizontalScroll(page)
+    expect(asked).toEqual([])
+  })
+
+  test('the stock routes answer 404', async ({ request }) => {
+    expect((await request.post('/api/stocks', { data: { accounts: stockAddresses } })).status()).toBe(404)
+    expect((await request.get('/api/stocks/list')).status()).toBe(404)
+    expect((await request.post('/api/stocks/prices', { data: { mints: [] } })).status()).toBe(404)
+  })
+
+  test('the usage counters still count the Stable content of both pages', async ({ page }) => {
+    await switchCountersOn(page)
+    await watchAddresses(page, stockAddresses)
+    const requests = collectCounterRequests(page)
+    for (const path of ['/dashboard', '/explore']) {
+      await page.goto(path)
+      await waitUntilLoaded(page, TIMEOUT)
+    }
+    await expect.poll(() => counted(requests)).toEqual(expect.arrayContaining(['day-dashboard-stable', 'day-explore-stable']))
+  })
 })
 
 // The pages above never reach the server's own API routes: check that they start and refuse bad input.

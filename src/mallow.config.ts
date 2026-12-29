@@ -48,7 +48,11 @@ type MallowConfig = {
    * Tokenized stocks (ADR 0017): each issuer's public API. Its list is what makes a token a stock, never a name or a
    * symbol (anyone can create a fake "AAPLx").
    */
-  stockIssuers: { xstocks: { apiUrl: string; logoHost: string } };
+  stockIssuers: {
+    xstocks: { apiUrl: string; logoHost: string };
+    /** Its tokens are on one EVM chain (ADR 0019). */
+    coinbase: { apiUrl: string; logoHost: string; chainId: ChainId };
+  };
   /** 0 to 3 (S, L, M, H). Formula, rubric, reasons and sources: docs/decisions/0010-risk-measurement.md */
   risks: {
     /** Unlisted chain: 2. */
@@ -110,6 +114,13 @@ const mallowConfig: MallowConfig = {
       apiUrl: 'https://api.xstocks.fi/api/v2/public',
       // The only host a logo is accepted from, the one of each asset's `logo`: https://api.xstocks.fi/api/v2/public/assets
       logoHost: 'xstocks-metadata.backed.fi',
+    },
+    coinbase: {
+      // https://docs.base.org/sdks/tokenized-stocks/overview (public, no key)
+      apiUrl: 'https://api.coinbase.com/v1',
+      // The only host a logo is accepted from, the one of each token's `icon_url`: https://api.coinbase.com/v1/tokenized-stocks
+      logoHost: 'api.coinbase.com',
+      chainId: base.id,
     },
   },
   risks: {

@@ -7,7 +7,7 @@ import { ComponentHeader, Total } from './AllBalances'
 import FailedSources from './FailedSources'
 import LoadingSpinner from './LoadingSpinner'
 import MallowTable from './MallowTable'
-import { changeColor, formatPercent, IssuerPriceMark, sign, StockName, StockPriceNotes, useBrokenLogos } from './StockCells'
+import { changeColor, formatPercent, IssuerPriceMark, sign, StockName, stockOrigin, StockPriceNotes, useBrokenLogos } from './StockCells'
 
 const formatAmount = (amount: number) => new Intl.NumberFormat('en-US', amount < 1
   ? { maximumSignificantDigits: 4 }
@@ -21,7 +21,8 @@ const columnHelper = createColumnHelper<StockRow>()
 const columns = (currency: DisplayCurrency, brokenLogos: ReadonlySet<string>, onBrokenLogo: (url: string) => void) => [
   columnHelper.accessor('name', {
     header: () => <span>Stock</span>,
-    cell: info => <StockName stock={info.row.original} brokenLogos={brokenLogos} onBrokenLogo={onBrokenLogo} />,
+    cell: info => <StockName stock={info.row.original} origin={stockOrigin(info.row.original)}
+      brokenLogos={brokenLogos} onBrokenLogo={onBrokenLogo} />,
     enableGrouping: false,
   }),
   columnHelper.accessor(row => row.price ?? -1, {

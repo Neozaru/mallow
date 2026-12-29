@@ -2,9 +2,10 @@ import type { Metadata } from "next";
 import localFont from "next/font/local";
 import "./globals.css";
 import '@rainbow-me/rainbowkit/styles.css';
-import { PublicEnvScript } from 'next-runtime-env';
 import { connection } from 'next/server';
+import { PublicEnvScript } from 'next-runtime-env';
 import ProvidersBundleWrapper from '@/components/ProvidersBundleWrapper';
+import { getFeatures } from '@/lib/server/features';
 import { statsFile } from '@/lib/server/stats';
 
 const geistSans = localFont({
@@ -28,7 +29,8 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  await connection(); // the settings are read at run time, never at build time
+  // Rendered at each request, never once at build time: the settings and feature flags are those of the running server.
+  await connection()
   return (
     // data-counters tells the browser that the usage counters are on (ADR 0020). Off: it keeps and sends nothing.
     <html lang="en" data-counters={statsFile() ? 'on' : undefined}>
@@ -42,7 +44,7 @@ export default async function RootLayout({
       >
         {/* Here only, never in a page: the providers must not mount again when the page changes. Mounted again,
             wagmi reconnects the wallet, and "Disconnect" can then do nothing until a reload. */}
-        <ProvidersBundleWrapper>{children}</ProvidersBundleWrapper>
+        <ProvidersBundleWrapper features={getFeatures()}>{children}</ProvidersBundleWrapper>
       </body>
     </html>
   );
