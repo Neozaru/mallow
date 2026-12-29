@@ -1,12 +1,19 @@
 /**
- * Live checks of the tokenized stock sources (ADR 0017), as rows of the adapter report, so protocol-watch reports a
- * breakage. Read-only.
+ * Live checks of the tokenized stock sources (ADR 0017, 0019), as rows of the adapter report, so protocol-watch reports
+ * a breakage. Read-only.
  */
+import { erc20Abi, formatUnits, parseAbi, parseUnits } from 'viem'
 import mallowConfig from '@/mallow.config'
 import { solanaAddress } from '@/lib/solana'
+import type { CoinbaseStockVersion } from '@/lib/stocks'
+import { readEvmStockHoldings } from '@/lib/server/evmStockBalances'
 import { getSolanaWalletBalances } from '@/lib/server/solanaBalancesCache'
-import { fetchStockList, STOCK_LIST_URL } from '@/lib/server/stockList'
-import { fetchIssuerPrice, fetchJupiterPrices, JUPITER_PRICE_URL, jupiterPrice } from '@/lib/server/stockPrices'
+import { COINBASE_STOCK_LIST_URL, fetchCoinbaseStockList, fetchStockList, STOCK_LIST_URL } from '@/lib/server/stockList'
+import {
+  DEFILLAMA_COINS_URL, defiLlamaPrice, DEXSCREENER_TOKENS_URL, dexScreenerPrice, fetchDefiLlamaChanges,
+  fetchDefiLlamaPrices, fetchDexScreenerPairs, fetchIssuerPrice, fetchJupiterPrices, JUPITER_PRICE_URL, jupiterPrice,
+} from '@/lib/server/stockPrices'
+import { getServerClient } from '../context/server'
 import { fetchJson } from '../fetchJson'
 
 const AAPLX = solanaAddress('XsbEhLAtcf6HdfpFZ5xEMdqW8nfAvcsP5bdudRLJzJp')
@@ -25,7 +32,119 @@ export type StockCheck = { id: string; files: string; sources: string[]; run: ()
 
 const api = mallowConfig.stockIssuers.xstocks.apiUrl
 
+// Coinbase's stocks on Base. Addresses from its list: https://api.coinbase.com/v1/tokenized-stocks
+const AAPLC = '0xb200000000000000000000C2e324d24d7eEcd1fb'
+/** Multiplier 8 since a split: tells a price per token from a price per share. */
+const SNDKC = '0xb200000000000000000000397293Cb8cda9a10c5'
+/**
+ * A public Aerodrome AAPLc/USDC pool, no person's wallet.
+ * https://api.dexscreener.com/tokens/v1/base/0xb200000000000000000000C2e324d24d7eEcd1fb
+ */
+const AAPLC_POOL = '0xF5FCB9CDAFcE67d50AfEf298F88E709d2B946BA6'
+const stockAbi = parseAbi([
+  'function uiMultiplier() view returns (uint256)',
+  'function balanceOfUI(address) view returns (uint256)', // ERC-8056
+])
+
+async function coinbaseTokens() {
+  const list = await fetchCoinbaseStockList()
+  return list.flatMap(s => s.versions) as CoinbaseStockVersion[]
+}
+
+const coinbaseChecks: StockCheck[] = [
+  {
+    id: 'stock-list-coinbase',
+    files: 'src/lib/server/stockList.ts',
+    sources: [COINBASE_STOCK_LIST_URL],
+    async run() {
+      const versions = await coinbaseTokens()
+      const failures = [['AAPLc', AAPLC], ['SNDKc', SNDKC]]
+        .filter(([symbol, address]) => !versions.some(v => v.symbol === symbol && v.address === address))
+        .map(([symbol, address]) => `${symbol} is not listed with the address ${address}`)
+      const noLogo = versions.filter(v => !v.logo).length
+      return { count: versions.length, failures, warnings: [`${noLogo} of ${versions.length} Coinbase stocks have no logo`] }
+    },
+  },
+  {
+    // DefiLlama's price must be per token: the share's quote × the multiplier.
+    id: 'stock-price-coinbase',
+    files: 'src/lib/server/stockPrices.ts',
+    sources: [`${DEFILLAMA_COINS_URL}/prices/current`, `${DEFILLAMA_COINS_URL}/percentage`, `${DEXSCREENER_TOKENS_URL}/base`],
+    async run() {
+      const tokens = [['SNDKc', SNDKC], ['AAPLc', AAPLC]] as const
+      const ids = tokens.map(([, address]) => `base:${address}`)
+      const [prices, changes, pairs] = await Promise.all([
+        fetchDefiLlamaPrices(ids),
+        fetchDefiLlamaChanges(ids),
+        fetchDexScreenerPairs('base', tokens.map(([, address]) => address)),
+      ])
+      const failures: string[] = []
+      const warnings: string[] = []
+      let count = 0
+      for (const [symbol, address] of tokens) {
+        const id = `base:${address}`.toLowerCase()
+        const price = defiLlamaPrice(prices.get(id), 8)
+        if (price === null) {
+          failures.push(`${symbol}: no usable DefiLlama price (${JSON.stringify(prices.get(id))})`)
+          continue
+        }
+        count++
+        if (typeof changes.get(id) !== 'number') failures.push(`${symbol}: no DefiLlama 24h change`)
+        const pool = dexScreenerPrice(pairs, address)?.price
+        if (!pool) warnings.push(`${symbol}: no DexScreener pool with enough liquidity`)
+        else if (Math.abs(price / pool - 1) > MAX_PRICE_GAP) failures.push(`${symbol}: DefiLlama ${price} vs DexScreener ${pool} per token`)
+      }
+      const multiplier = await getServerClient(mallowConfig.stockIssuers.coinbase.chainId)
+        .readContract({ address: SNDKC, abi: stockAbi, functionName: 'uiMultiplier' })
+      const quote = await fetchIssuerPrice('SNDKx')
+      const price = defiLlamaPrice(prices.get(`base:${SNDKC}`.toLowerCase()), 8)
+      if (quote === null) warnings.push('SNDKx: no issuer quote to compare with (or a split is close)')
+      else if (price !== null) {
+        const perToken = quote * Number(formatUnits(multiplier, 18))
+        if (Math.abs(price / perToken - 1) > MAX_PRICE_GAP) {
+          failures.push(`SNDKc: DefiLlama ${price} per token vs share ${quote} × multiplier = ${perToken}`)
+        }
+      }
+      return { count, failures, warnings }
+    },
+  },
+  {
+    // The app's own read of a wallet (every listed token), and shares as the token's own balanceOfUI says.
+    id: 'stock-amount-base',
+    files: 'src/lib/server/evmStockBalances.ts',
+    sources: ['Base RPC balanceOf, uiMultiplier, balanceOfUI'],
+    async run() {
+      const tokens = await coinbaseTokens()
+      const { chainId } = mallowConfig.stockIssuers.coinbase
+      const { holdings, failedWallets } = await readEvmStockHoldings(chainId, [AAPLC_POOL], tokens, { force: true })
+      if (failedWallets.length) {
+        return { count: 0, failures: [`could not read all ${tokens.length} tokens`], warnings: [], inconclusive: true }
+      }
+      const held = holdings.get(AAPLC)
+      if (!held) return { count: 0, failures: ['the test pool holds no AAPLc'], warnings: [], inconclusive: true }
+      let raw: bigint, multiplier: bigint, ui: bigint
+      try {
+        const client = getServerClient(chainId);
+        // One eth_call, so one block: a swap in the pool can't come in between.
+        [raw, multiplier, ui] = await client.multicall({
+          allowFailure: false,
+          contracts: [
+            { address: AAPLC, abi: erc20Abi, functionName: 'balanceOf', args: [AAPLC_POOL] },
+            { address: AAPLC, abi: stockAbi, functionName: 'uiMultiplier' },
+            { address: AAPLC, abi: stockAbi, functionName: 'balanceOfUI', args: [AAPLC_POOL] },
+          ],
+        })
+      } catch (error) {
+        return { count: 0, failures: [(error as Error).message.slice(0, 200)], warnings: [], inconclusive: true }
+      }
+      const shares = raw * multiplier / parseUnits('1', 18)
+      return { count: 1, failures: shares === ui ? [] : [`balanceOf × uiMultiplier = ${shares}, balanceOfUI ${ui}`], warnings: [] }
+    },
+  },
+]
+
 export const stockChecks: StockCheck[] = [
+  ...coinbaseChecks,
   {
     id: 'stock-list',
     files: 'src/lib/server/stockList.ts',

@@ -580,11 +580,15 @@ test('A Solana read that fails leaves a partial total', async ({ page }) => {
   await expectPositionsOf(page, testAddresses[0])
 })
 
-/** The recorded stocks, with their amounts in USD computed here: the multiplier is in `amount`, once. */
+/**
+ * The recorded stocks, with their amounts in USD computed here: the multiplier is in `amount`, once, and `price` is per
+ * share. `change` is null without a 24h change (a closed market).
+ */
 const recordedStocks = recorded.stocks.answer.stocks.map(stock => {
   const value = stock.amount * stock.price!
-  return { ...stock, value, change: value - value / (1 + stock.change24h!) }
+  return { ...stock, value, change: stock.change24h === null ? null : value - value / (1 + stock.change24h) }
 }).sort((a, b) => b.value - a.value)
+const originOf = { xstocks: 'xStocks · Solana', coinbase: 'Coinbase · Base' }
 
 const sumOf = (values: number[]) => values.reduce((acc, value) => acc + value, 0)
 const usd = (value: number) => `$${Math.round(Math.abs(value)).toLocaleString('en-US')}`
@@ -601,11 +605,12 @@ test('Stocks tab: each stock, its own total, and the currency of both tabs', asy
   await expect(rows).toHaveCount(recordedStocks.length)
   for (const [i, stock] of recordedStocks.entries()) {
     const [name, price, total] = await rows.nth(i).evaluate(row => [...row.children].map(cell => (cell as HTMLElement).innerText.split('\n')))
-    expect(name).toEqual([stock.name, stock.symbol])
+    expect(name).toEqual([stock.name, stock.symbol, originOf[stock.issuer]])
     expect(parseNumber(price[0])).toBeCloseTo(stock.price!, 1)
     expect(price).toHaveLength(2)
     expect(parseNumber(price[1])).toBeCloseTo(stock.amount, 1)
-    expect(total).toEqual([usd(stock.value), `${signOf(stock.change)}${Math.abs(stock.change24h! * 100).toFixed(2)}%`])
+    expect(total).toEqual([usd(stock.value),
+      stock.change === null ? '—' : `${signOf(stock.change)}${Math.abs(stock.change24h! * 100).toFixed(2)}%`])
     // The issuer's logo, really drawn.
     const logo = rows.nth(i).locator('img')
     await expect(logo).toHaveAttribute('src', stock.logo!)
@@ -614,10 +619,12 @@ test('Stocks tab: each stock, its own total, and the currency of both tabs', asy
   await expect(page.getByTestId('stock-logo-placeholder')).toHaveCount(0)
   await expect(page.getByText('* issuer price')).toHaveCount(0)
   const sum = sumOf(recordedStocks.map(s => s.value))
-  const change = sumOf(recordedStocks.map(s => s.change))
+  const withChange = recordedStocks.filter(s => s.change !== null)
+  const change = sumOf(withChange.map(s => s.change!))
+  const before = sumOf(withChange.map(s => s.value)) - change
   await expect(page.getByTestId('stocks-total')).toHaveText(usd(sum))
   await expect(page.getByTestId('stocks-change'))
-    .toHaveText(`${signOf(change)}${usd(change)} (${signOf(change)}${Math.abs(change / (sum - change) * 100).toFixed(2)}%) 24h`)
+    .toHaveText(`${signOf(change)}${usd(change)} (${signOf(change)}${Math.abs(change / before * 100).toFixed(2)}%) 24h`)
   // Same wallets, same buttons.
   await expect(button(page, '+ Add')).toBeVisible()
   await expect(button(page, `Sources (${stockAddresses.length})`)).toBeVisible()
@@ -647,6 +654,26 @@ test('The Stocks tab is grayed out when no stock is held', async ({ page }) => {
     await expect(tab(page, 'Stocks')).toBeDisabled()
     await expect(tab(page, 'Stable')).toHaveAttribute('aria-selected', 'true')
   }
+})
+
+test('An EVM wallet opens the Stocks tab, and a failed issuer list is named', async ({ page }) => {
+  const [pool] = stockAddresses.filter(address => address.startsWith('0x'))
+  const coinbase = recordedStocks.filter(stock => stock.issuer === 'coinbase')
+  // As the route answers when the xStocks list is down.
+  await page.route('**/api/stocks', route => route.fulfill({
+    json: {
+      ...recorded.stocks.answer,
+      stocks: recorded.stocks.answer.stocks.filter(stock => stock.issuer === 'coinbase'),
+      failures: { lists: ['xstocks'], wallets: [pool], prices: [] },
+    },
+  }))
+  await page.goto(`/dashboard/${pool}`)
+  await tab(page, 'Stocks ⚠️').click({ timeout: TIMEOUT })
+  await expect(page.getByTestId('stock-row')).toHaveCount(coinbase.length)
+  await expect(page.getByTestId('failed-stocks')).toContainText(
+    `xStocks list, wallet ${pool.slice(0, 6)}...${pool.slice(-4)} (Base)`)
+  await expect(page.getByTestId('stocks-total')).toHaveText(usd(sumOf(coinbase.map(s => s.value))))
+  await expectNoHorizontalScroll(page)
 })
 
 test('A stock without a logo, or with a broken one, shows its first letter', async ({ page }) => {
@@ -688,7 +715,7 @@ test('A failed stock read or price is shown, never taken for no stock or $0', as
       stocks: recorded.stocks.answer.stocks.map(stock => stock.symbol === unpriced.symbol
         ? { ...stock, price: null, priceSource: null, change24h: null, value: null }
         : { ...stock, priceSource: 'issuer', change24h: null }),
-      failures: { list: false, wallets: [], prices: [unpriced.symbol] },
+      failures: { lists: [], wallets: [], prices: [unpriced.symbol] },
     },
   }))
   await page.reload()
@@ -702,8 +729,9 @@ test('A failed stock read or price is shown, never taken for no stock or $0', as
   expect(price[0]).toMatch(/^\$[\d,.]+\*$/)
   expect(total).toEqual([usd(priced.value), '—'])
   await expect(page.getByText('* issuer price')).toBeVisible()
-  await expect(page.getByTestId('stocks-total')).toHaveText(usd(priced.value))
-  await expect(page.getByTestId('stocks-header')).toContainText('24h: 2 stocks not counted')
+  // Every row but the unpriced one: the others have the issuer's price here.
+  await expect(page.getByTestId('stocks-total')).toHaveText(usd(sumOf(recordedStocks.map(s => s.value)) - unpriced.value))
+  await expect(page.getByTestId('stocks-header')).toContainText(`24h: ${recordedStocks.length} stocks not counted`)
   await expectNoBrokenText(page)
   await expectNoHorizontalScroll(page)
 })
@@ -800,7 +828,7 @@ test('Explore Stocks tab: search and "Show more", pricing only the rows shown', 
   await expect(button(page, 'Show more')).toHaveCount(0)
   expect(asked.slice(2), 'one request for each page added').toEqual([mints.slice(10, 20), mints.slice(20, 30)])
   await expect(page.getByText('* issuer price')).toBeVisible()
-  await expect(page.getByText('On-chain prices.')).toBeVisible()
+  await expect(page.getByText('Prices can differ from the stock market')).toBeVisible()
   await expect(page.getByTestId('failed-stocks')).toHaveCount(0)
   await expectNoBrokenText(page)
   await expectNoHorizontalScroll(page)

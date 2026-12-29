@@ -104,8 +104,9 @@ pick a holder with a public name tag, a contract if possible. Add it with its so
 Kamino or Jupiter position, and no holder of one with a public name was found: their pools are checked in Explore, their
 rows with made-up positions in the smoke test, and the Kamino mapping by unit tests.
 
-`e2e/stock-wallets.json`: Raydium pools that hold a tokenized stock (ADR 0017), for the Stocks tab. `yarn e2e:record`
-fails when one holds none any more: take another pool from the token's DexScreener list.
+`e2e/stock-wallets.json`: Raydium pools on Solana and Aerodrome pools on Base that hold a tokenized stock (ADR 0017,
+0019), for the Stocks tab. `yarn e2e:record` fails when one holds none any more: take another pool from the token's
+DexScreener list.
 
 ## Recorded data
 

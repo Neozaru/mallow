@@ -1,6 +1,7 @@
 import { isAddress, type Address, type Hex } from 'viem'
 import mallowConfig from '@/mallow.config'
 import { isSolanaAddress } from '@/lib/solana'
+import { isWalletAddress } from '@/lib/walletAddress'
 
 /**
  * Input validation of the read routes (src/pages/api). They are not a generic RPC proxy: each route
@@ -25,6 +26,14 @@ export function parseAddress(value: unknown, name = 'address'): Address {
 
 export function parseSolanaAddress(value: unknown, name = 'address'): SolanaAddress {
   if (!isSolanaAddress(value)) {
+    throw new BadRequestError(`Invalid ${name}`)
+  }
+  return value
+}
+
+/** An EVM or a Solana address. */
+export function parseWalletAddress(value: unknown, name = 'address'): WalletAddress {
+  if (!isWalletAddress(value)) {
     throw new BadRequestError(`Invalid ${name}`)
   }
   return value
