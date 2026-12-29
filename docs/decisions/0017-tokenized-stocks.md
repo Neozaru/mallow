@@ -18,8 +18,8 @@ moment's numbers. This run could not send a JSON-RPC call, so no sample comes st
 ## 1. Stock list
 
 **Source:** the issuer's public API, `GET https://api.xstocks.fi/api/v2/public/assets?page=N`
-([docs](https://docs.xstocks.fi/apis/openapi): public, no key, no rate limit stated). Pages 0 to 15 of 100 (about 1,500
-listings); `page.hasNextPage` ends it.
+([docs](https://docs.xstocks.fi/apis/openapi): public, no key, no rate limit stated). 16 pages (0 to 15), about 1,500
+listings; `page.hasNextPage` ends it.
 
 ```json
 { "nodes": [{ "name": "Apple xStock", "symbol": "AAPLx", "underlyingSymbol": "AAPL", "underlyingIsin": "US0378331005",
@@ -117,8 +117,9 @@ token); Pyth ([needs a key](https://docs.pyth.network/price-feeds/core/api-insta
 - **Old:** our cache holds a price 60 s and never serves an older one instead of a failed call. Jupiter's own 7 day rule
   and the $1,000 rule cover the rest; there is no age check on `blockId`.
 - **1W later:** Jupiter can't. Candidates: Kraken daily candles (listed stocks only), or
-  [GeckoTerminal pool candles](https://api.geckoterminal.com/api/v2/networks/solana/pools/ApniVWuZbZoruTAJdyJcLBA4AVw4DKGdV5fHxo6qrAZT/ohlcv/day?limit=8)
-  (no key; per raw token, so a change in % already includes splits and dividends). Decided in its own issue.
+  [GeckoTerminal pool candles](https://api.geckoterminal.com/api/v2/networks/solana/pools/7RQXW5KEBgHCcy1eSNs1Kh7BWaEL46q8jb9t18S151bL/ohlcv/day?limit=3&token=XsEH7wWfJJu2ZT3UCFeVfALnVA6CP5ur7Ee11KmzVpL)
+  (no key; per raw token, NFLXx closes near 641, so a change in % already includes splits and dividends). Decided in its
+  own issue.
 
 ### Worked example: AAPLx
 
