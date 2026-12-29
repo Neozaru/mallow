@@ -14,6 +14,8 @@ import styled from 'styled-components';
 import { useDebounce } from 'use-debounce';
 import sortApyCell from '@/lib/sortApyCell';
 import getChainName from '@/utils/getChainName';
+import AssetTabs, { type AssetTab } from './AssetTabs';
+import ExploreStocks from './ExploreStocks';
 
 const Container = styled.div`
   padding-top: 10px;
@@ -53,7 +55,7 @@ const columns = [
   })
 ]
 
-const ExploreComponent = () => {
+const StableOpportunities = () => {
   const [sorting, setSorting] = useState<SortingState>([{id: 'apy', desc: true}])
   const [grouping, setGrouping] = useState<GroupingState>([])
   const { data: opportunities, isLoading } = useOpportunities()
@@ -99,6 +101,19 @@ const ExploreComponent = () => {
     <MallowTable table={table}/>
   </Container>
 
+}
+
+/** The Stable and Stocks tabs (ADR 0018). The choice is neither saved nor in the URL: a reload opens Stable. */
+const ExploreComponent = () => {
+  const [selected, setSelected] = useState<AssetTab>('stable')
+
+  return <>
+    <AssetTabs selected={selected} onSelect={setSelected} />
+    {/* Kept mounted: its sorting and search survive a visit to the other tab. */}
+    <div hidden={selected !== 'stable'}><StableOpportunities /></div>
+    {/* Mounted only when opened: the Stable tab asks no stock and no price. */}
+    {selected === 'stocks' && <ExploreStocks />}
+  </>
 }
 
 export default ExploreComponent

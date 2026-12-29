@@ -40,7 +40,7 @@ export async function readStocks(accounts: SolanaAddress[], force: boolean): Pro
   }))
 
   const held = [...amounts.keys()].map(mint => tokens.get(mint)!)
-  const prices = await getStockPrices(held, { force })
+  const { prices } = await getStockPrices(held, { force })
   answer.stocks = held
     .map((token): StockRow => {
       const amount = amounts.get(token.address)!
