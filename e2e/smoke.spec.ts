@@ -61,10 +61,10 @@ async function mockBinance(page: Page, usdc: string) {
   }))
 }
 
-/** "Watch another address" leads to an address field, ready to type in. */
+/** "Watch another address" leads to an address field, ready to type in. The URL doesn't keep the request. */
 async function watchAnother(page: Page, label: string) {
   await button(page, 'Watch another address').click()
-  await expect(page).toHaveURL(/\/dashboard\?check$/)
+  await expect(page).toHaveURL(/\/dashboard$/)
   await expect(page.getByLabel(label)).toBeFocused({ timeout: TIMEOUT })
   await expect(page.getByLabel(label)).toBeInViewport()
 }
@@ -218,6 +218,35 @@ test('Checking an address does not change the saved portfolio', async ({ page })
   await expect(page.getByRole('link', { name: 'My portfolio' })).toBeVisible()
   await expect(button(page, 'Save to my portfolio')).toHaveCount(0)
   await expect(notSaved(page)).toHaveCount(0)
+})
+
+/** Reloads, scrolls to the top while the positions are on their way, then waits for them: the page must stay there. */
+async function expectTopAfterReload(page: Page) {
+  const release = await holdBack(page, '**/api/**')
+  await page.reload()
+  await expect(loading(page)).toHaveCount(1, { timeout: TIMEOUT })
+  await page.evaluate(() => window.scrollTo(0, 0))
+  release()
+  await waitUntilLoaded(page, TIMEOUT)
+  await page.waitForTimeout(500) // nothing to wait for: whatever would move the page does it once loaded
+  expect(await page.evaluate(() => window.scrollY), 'the page moved down by itself').toBe(0)
+  await expect(page.getByRole('tablist')).toBeInViewport()
+  await expect(page.locator('input:focus')).toHaveCount(0)
+}
+
+// Issue #146: the field of "Watch another address" took the cursor again at each refresh, and the page scrolled to it.
+test('After a refresh, the Dashboard stays at its top', async ({ page }) => {
+  await watchAddresses(page, layoutAddresses)
+  await page.goto('/dashboard')
+  await waitUntilLoaded(page, TIMEOUT)
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))
+  await expectTopAfterReload(page)
+
+  await page.goto(`/dashboard/${testAddresses[1]}`)
+  await waitUntilLoaded(page, TIMEOUT)
+  await watchAnother(page, 'Check another address without saving it')
+  await waitUntilLoaded(page, TIMEOUT)
+  await expectTopAfterReload(page)
 })
 
 test('Add and remove a wallet', async ({ page }) => {
