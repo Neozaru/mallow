@@ -26,6 +26,7 @@ type Shot = {
   wallet?: string; // a browser wallet, already connected
   down?: string; // URL of a source that answers with an error
   table?: boolean; // wait for its rows
+  hold?: string; // URL pattern that never answers: the page is photographed while it loads
   old?: string; // id of an adapter whose result is old: its source stopped answering
   open?:(page: Page) => Promise<void>; // for what only shows after a click: a dialog, a warning
 }
@@ -57,6 +58,13 @@ const shots: Shot[] = [
   { name: 'explore-old-data', path: '/explore', table: true, old: 'aave-v3' },
   { name: 'explore-stocks', path: '/explore', table: true, open: page => page.getByRole('tab', { name: 'Stocks' }).click() },
   { name: 'swap', path: '/swap' },
+  { name: 'dashboard-loading', path: '/dashboard', addresses: layoutAddresses, hold: '**/api/**' },
+  { name: 'explore-loading', path: '/explore', hold: '**/api/**' },
+  {
+    name: 'explore-stocks-loading', path: '/explore', hold: '**/api/**',
+    open: page => page.getByRole('tab', { name: 'Stocks' }).click(),
+  },
+  { name: 'swap-loading', path: '/swap', hold: '**/api/**' },
 ]
 
 /** The page once it stops moving (late data, images, chart animations): two identical screenshots in a row. */
@@ -78,20 +86,25 @@ if (SIDE === 'compare') {
   })
 }
 
-for (const { name, path, addresses, wallet, down, table, old, open } of SIDE === 'compare' ? [] : shots) {
+for (const { name, path, addresses, wallet, down, table, old, hold, open } of SIDE === 'compare' ? [] : shots) {
   test(name, async ({ page }, testInfo) => {
     await useRecordedData(page)
     if (down) await page.route(down, route => route.fulfill({ status: 502, json: { error: 'down' } }))
     if (old) await page.route(`**/api/adapters/${old}`, route => route.fulfill({
       json: { ...recorded.adapters[old], stale: { since: Date.parse(recorded.recordedAt) - 3 * 3_600_000 } },
     }))
+    if (hold) await page.route(hold, () => {}) // after the recording's routes, so it comes before them
     if (addresses) await watchAddresses(page, addresses)
     if (wallet) await installWallet(page, wallet, { connected: true })
     await page.goto(path)
     const skip = (error: Error) => console.log(`${name}: ${error.message.split('\n')[0]}`)
-    await page.waitForLoadState('networkidle', { timeout: TIMEOUT }).catch(skip)
-    if (table) await expect(page.getByTestId('table-row').first()).toBeVisible({ timeout: TIMEOUT }).catch(skip)
-    await expect(page.getByTestId('loading')).toHaveCount(0, { timeout: TIMEOUT }).catch(skip)
+    if (hold) {
+      await expect(page.getByTestId('loading').first()).toBeVisible({ timeout: TIMEOUT }).catch(skip)
+    } else {
+      await page.waitForLoadState('networkidle', { timeout: TIMEOUT }).catch(skip)
+      if (table) await expect(page.getByTestId('table-row').first()).toBeVisible({ timeout: TIMEOUT }).catch(skip)
+      await expect(page.getByTestId('loading')).toHaveCount(0, { timeout: TIMEOUT }).catch(skip)
+    }
     page.setDefaultTimeout(5_000) // the base build may not have what `open` clicks
     await open?.(page).catch(skip)
     await page.evaluate(() => document.fonts.ready)

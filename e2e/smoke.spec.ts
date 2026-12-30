@@ -770,6 +770,7 @@ test('The Stocks tab is grayed out when no stock is held', async ({ page }) => {
   for (const address of [testAddresses[0], solanaWallet.address]) {
     await page.goto(`/dashboard/${address}`)
     await waitUntilLoaded(page, TIMEOUT)
+    await expect(tab(page, 'Stocks')).not.toHaveAttribute('aria-busy') // it is grayed out while loading too
     await expect(tab(page, 'Stocks')).toBeDisabled()
     await expect(tab(page, 'Stable')).toHaveAttribute('aria-selected', 'true')
   }
@@ -867,6 +868,103 @@ test('A failed stock read or price is shown, never taken for no stock or $0', as
   await expect(page.getByTestId('stocks-header')).toContainText(`24h: ${recordedStocks.length} stocks not counted`)
   await expectNoBrokenText(page)
   await expectNoHorizontalScroll(page)
+})
+
+/** Holds back the answers of these routes until the returned function is called. Call it after useRecordedData. */
+async function holdBack(page: Page, url: string) {
+  let release = () => {}
+  const released = new Promise<void>(resolve => { release = resolve })
+  await page.route(url, async route => {
+    await released
+    await route.fallback()
+  })
+  return release
+}
+
+const loading = (page: Page) => page.getByTestId('loading')
+const placeholders = (page: Page) => page.getByTestId('placeholder')
+
+/** The loading state: placeholders, one "Loading" for a screen reader, no "…". */
+async function expectPlaceholders(page: Page) {
+  await expect(loading(page)).toHaveCount(1, { timeout: TIMEOUT })
+  await expect(loading(page)).toHaveRole('status')
+  await expect(loading(page).getByText('Loading', { exact: true })).toHaveCount(1)
+  await expect(placeholders(page).first()).toBeVisible()
+  await expect(page.locator('body')).not.toContainText('…')
+  await expectNoHorizontalScroll(page)
+}
+
+async function expectLoaded(page: Page) {
+  await expect(page.getByTestId('table-row').first()).toBeVisible({ timeout: TIMEOUT })
+  await expect(loading(page)).toHaveCount(0, { timeout: TIMEOUT })
+  await expect(placeholders(page)).toHaveCount(0, { timeout: TIMEOUT })
+}
+
+test('While the Dashboard loads, placeholders show where the content will appear', async ({ page, isMobile }) => {
+  await watchAddresses(page, layoutAddresses)
+  const release = await holdBack(page, '**/api/**')
+  await page.goto('/dashboard')
+
+  await expectPlaceholders(page)
+  await expect(header(page), 'no number before the data').not.toContainText(/\d/)
+  await expect(page.getByTestId('table-row')).toHaveCount(0)
+  await expect(tab(page, 'Stocks')).toBeDisabled()
+  await expect(tab(page, 'Stocks')).toHaveAttribute('aria-busy', 'true')
+  await expect(placeholders(page).first()).not.toHaveCSS('animation-name', 'none')
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await expect(placeholders(page).first()).toHaveCSS('animation-name', 'none')
+  const loadingHeight = (await header(page).boundingBox())!.height
+
+  release()
+  await expectLoaded(page)
+  await expect(tab(page, 'Stocks')).not.toHaveAttribute('aria-busy', { timeout: TIMEOUT })
+  // A phone can wrap the earnings under a large total, which only the data tells.
+  if (!isMobile) expect((await header(page).boundingBox())!.height, 'the header keeps its height').toBeCloseTo(loadingHeight, 0)
+})
+
+test('While Explore loads, placeholders show on both tabs', async ({ page }) => {
+  const releaseAdapters = await holdBack(page, '**/api/adapters/**')
+  const releaseList = await holdBack(page, '**/api/stocks/list')
+  const releasePrices = await holdBack(page, '**/api/stocks/prices')
+  await page.goto('/explore')
+
+  await expectPlaceholders(page)
+  releaseAdapters()
+  await expectLoaded(page)
+
+  await tab(page, 'Stocks').click()
+  await expectPlaceholders(page)
+
+  // The list is there, its prices still to come: a blank shape for each.
+  releaseList()
+  const firstStock = page.getByTestId('stock-row').first()
+  await expect(firstStock).toBeVisible({ timeout: TIMEOUT })
+  await expect(loading(page)).toHaveCount(0)
+  await expect(firstStock.getByTestId('placeholder')).toHaveCount(2)
+  await expect(page.locator('body')).not.toContainText('…')
+
+  releasePrices()
+  await expect(placeholders(page)).toHaveCount(0, { timeout: TIMEOUT })
+})
+
+test.describe('Without JavaScript, as before the page is interactive', () => {
+  test.use({ javaScriptEnabled: false })
+
+  test('the placeholder table of Explore already has its shape', async ({ page }) => {
+    await page.goto('/explore')
+    await expect(page.getByTestId('loading').getByText('Apy', { exact: true }).locator('..')).toHaveCSS('display', 'flex')
+  })
+})
+
+test('While the Zap page loads, placeholders have the shape of the form', async ({ page }) => {
+  const release = await holdBack(page, '**/api/adapters/**')
+  await page.goto('/swap')
+
+  await expectPlaceholders(page)
+  release()
+  await expect(page.getByPlaceholder('0').first()).toBeVisible({ timeout: TIMEOUT })
+  await expect(loading(page)).toHaveCount(0)
+  await expect(placeholders(page)).toHaveCount(0)
 })
 
 test('A URL that is no address goes back to the Dashboard', async ({ page }) => {
