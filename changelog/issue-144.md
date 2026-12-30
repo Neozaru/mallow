@@ -1,1 +1,1 @@
-A manual position with EUR, JPY or BTC in its name now counts for the dollar value you typed, instead of being converted from that currency. Positions you already saved are fixed too.
+A manual position with JPY or BTC in its name now counts for the dollar value you typed, instead of being converted from that currency (positions you already saved too). With EUR in the name, the value is still counted as euros.

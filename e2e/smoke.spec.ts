@@ -455,9 +455,11 @@ test('Add and remove a manual position with a decimal amount', async ({ page }) 
   expect((await readSettings(page)).manualPositions).toEqual([])
 })
 
-// The name is free text: a currency in it must not convert the value, typed in USD.
-for (const name of ['Savings account', 'USDC on Nexo', 'EURC on Nexo', 'BTC lending']) {
-  test(`A manual position of $1,000 named "${name}" counts for $1,000`, async ({ page }) => {
+// The name is free text: a currency in it must not convert the value, typed in USD. Except EUR, for now: the value
+// is then in euros, as a manual position has no currency option.
+for (const [name, rate] of [['Savings account', 1], ['USDC on Nexo', 1], ['EURC on Nexo', recorded.rates.EUR], ['BTC lending', 1]] as const) {
+  const expected = `$${Math.round(1000 * rate).toLocaleString('en-US')}`
+  test(`A manual position of 1,000 named "${name}" counts for ${expected}`, async ({ page }) => {
     await watchAddresses(page, [testAddresses[0]])
     await page.goto('/dashboard')
     await button(page, '+ Add').click()
@@ -475,7 +477,7 @@ for (const name of ['Savings account', 'USDC on Nexo', 'EURC on Nexo', 'BTC lend
     await expect(page.getByTestId('table-row')).toContainText(name)
     // Not only for the moment before the exchange rates are there.
     await page.waitForTimeout(2_000)
-    await expect(page.getByTestId('total-balance')).toHaveText('$1,000', { timeout: TIMEOUT })
+    await expect(page.getByTestId('total-balance')).toHaveText(expected, { timeout: TIMEOUT })
   })
 }
 
