@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { useAccount, useDisconnect } from 'wagmi';
+import { useFeatures } from '@/hooks/useFeatures';
 import SettingsService, { ExchangeId, EXCHANGES, Settings } from '@/lib/settingsService';
 import EthereumAddress from './EthereumAddress';
 import Modal from './Modal';
@@ -35,6 +36,7 @@ const SourcesDialog = ({ settings, onClose, onReplace, onChange }: SourcesDialog
   const [importError, setImportError] = useState<string>()
   const { address: connectedAddress } = useAccount()
   const { disconnect } = useDisconnect()
+  const { remoteSettings } = useFeatures()
 
   const importFile = async (input: HTMLInputElement) => {
     try {
@@ -50,7 +52,10 @@ const SourcesDialog = ({ settings, onClose, onReplace, onChange }: SourcesDialog
 
   return (
     <Modal title='Sources' onClose={onClose}>
-      <p className='pb-4 text-sm text-grayTxt'>Saved only in this browser. Export to keep a copy: the file holds your exchange keys.</p>
+      <p className='pb-4 text-sm text-grayTxt'>
+        {remoteSettings ? 'Wallets and manual positions are saved on mallow\'s server, API keys stay in this browser.' : 'Saved only in this browser.'}
+        {' '}Export to keep a copy: the file holds your exchange keys.
+      </p>
 
       <Section title='Wallets'>
         {settings.onChainAccounts.map(({ address }) =>

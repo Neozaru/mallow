@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs'
 import type { Page } from '@playwright/test'
+import { isEmptyPortfolio, type Portfolio } from '@/lib/portfolio'
 import { stockKey, type ListedStock, type StockPrice, type StocksResponse, type StockToken } from '@/lib/stocks'
 
 /** Real answers of the API routes, saved by `yarn e2e:record`. */
@@ -41,7 +42,24 @@ export type Recorded = {
 
 export const recorded = JSON.parse(readFileSync(new URL('../fixtures/recorded.json', import.meta.url), 'utf8')) as Recorded
 
-const PIXEL = '<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"/>'
+/**
+ * In place of /api/portfolio, a server that keeps the portfolio of the page in memory (the real route is tested by
+ * `yarn test:unit`). Call it after useRecordedData.
+ */
+export async function usePortfolioServer(page: Page) {
+  const server = { portfolio: null as (Portfolio & { version: number }) | null }
+  await page.route('**/api/portfolio', route => {
+    const request = route.request()
+    if (request.method() !== 'PUT') return route.fulfill({ json: { portfolio: server.portfolio } })
+    const { version, ...portfolio } = request.postDataJSON() as Portfolio & { version: number }
+    if (version !== (server.portfolio?.version ?? 0)) return route.fulfill({ status: 409, json: { portfolio: server.portfolio } })
+    server.portfolio = isEmptyPortfolio(portfolio) ? null : { ...portfolio, version: version + 1 }
+    return route.fulfill({ json: { version: server.portfolio?.version ?? 0 } })
+  })
+  return server
+}
+
+const PIXEL ='<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"/>'
 
 /**
  * Answers every request of the page from the recording: the test needs no network and always sees the same data.
@@ -147,6 +165,10 @@ export async function useRecordedData(page: Page): Promise<string[]> {
       return route.fulfill({
         json: { stocks: xstocks, failures: { lists: [], wallets: [], prices: [] }, fetchedAt: Date.parse(recorded.recordedAt) },
       })
+    }
+    // Only asked by a server with a database (ADR 0024): takes what is sent, keeps nothing. See usePortfolioServer.
+    if (pathname === '/api/portfolio') {
+      return route.fulfill({ json: request.method() === 'PUT' ? { version: request.postDataJSON().version + 1 } : { portfolio: null } })
     }
     if (pathname === '/api/sexydai-assets') {
       const { items } = request.postDataJSON() as { items: { address: string; shares: string }[] }

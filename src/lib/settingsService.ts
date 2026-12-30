@@ -87,8 +87,19 @@ const isSettings = (value: unknown): value is Settings => {
     && [onChainAccounts, manualPositions].every(list => list === undefined || Array.isArray(list))
 }
 
+/** Told after each save. `fromServer`: the portfolio was replaced by the server's copy (portfolioSync). */
+type Listener = (fromServer: boolean) => void
+
 // Create a settings service to abstract localStorage access
 class SettingsService {
+  private static listeners = new Set<Listener>()
+
+  /** Returns what unsubscribes. */
+  static subscribe(listener: Listener): () => void {
+    this.listeners.add(listener)
+    return () => { this.listeners.delete(listener) }
+  }
+
   // Helper method to get settings from localStorage
   private static getSettingsFromLocalStorage(): Settings | null {
     const settingsString = localStorage.getItem(SETTINGS_KEY)
@@ -99,8 +110,19 @@ class SettingsService {
   }
 
   // Helper method to save settings to localStorage
-  private static saveSettingsToLocalStorage(settings: Settings): void {
+  private static saveSettingsToLocalStorage(settings: Settings, fromServer = false): void {
     localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings, (_, v) => typeof v === 'bigint' ? v.toString() : v));
+    this.listeners.forEach(listener => listener(fromServer))
+  }
+
+  /** False: nothing was ever saved here (which is not an empty portfolio). */
+  static hasLocalCopy(): boolean {
+    return localStorage.getItem(SETTINGS_KEY) !== null
+  }
+
+  /** Takes the server's wallets and manual positions (portfolioSync). The exchange keys stay as they are. */
+  static replacePortfolio(portfolio: Pick<Settings, 'onChainAccounts' | 'manualPositions'>): void {
+    this.saveSettingsToLocalStorage({ ...this.getSettings(), ...portfolio }, true)
   }
 
   // Method to get all settings

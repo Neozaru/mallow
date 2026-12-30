@@ -4,15 +4,24 @@
  * `0`. Not a secret: the pages get the values (hooks/useFeatures). A new flag: add its name to `FEATURES`.
  */
 import type { NextApiResponse } from 'next'
+import { isDatabaseConfigured } from './db'
 
-const FEATURES = ['stocks'] as const
+const FEATURES = ['stocks', 'remoteSettings'] as const
 export type Feature = typeof FEATURES[number]
 export type Features = Record<Feature, boolean>
 
-export const isFeatureOn = (feature: Feature) =>
-  !['off', 'false', '0'].includes(process.env[`FEATURE_${feature.toUpperCase()}`]?.trim().toLowerCase() ?? '')
+/** `remoteSettings` → `FEATURE_REMOTE_SETTINGS`. */
+const envName = (feature: Feature) => `FEATURE_${feature.replace(/[A-Z]/g, letter => `_${letter}`).toUpperCase()}`
 
-export const getFeatures = () => Object.fromEntries(FEATURES.map(name => [name, isFeatureOn(name)])) as Features
+export const isFeatureOn = (feature: Feature) =>
+  !['off', 'false', '0'].includes(process.env[envName(feature)]?.trim().toLowerCase() ?? '')
+
+/** What the pages get. A site without a database has nowhere to save a portfolio (ADR 0024): the page is told so. */
+export const getFeatures = () => {
+  const features = Object.fromEntries(FEATURES.map(name => [name, isFeatureOn(name)])) as Features
+  features.remoteSettings &&= isDatabaseConfigured()
+  return features
+}
 
 /** For the routes of a feature, before anything else: when it is off, answers 404 and returns true. */
 export function featureOff(res: NextApiResponse, feature: Feature): boolean {

@@ -14,9 +14,10 @@ The repo folder is `stabledancer` (old name): don't rename anything.
   `usePublicClient`, `useWaitForTransactionReceipt`, `getPublicClient` outside `src/pages/api` and `src/adapters`.
   Routes validate their inputs; **no generic RPC proxy**. Still no NestJS, no separate
   backend service, no external cache or job. One database, PostgreSQL (ADR 0022): optional (`DATABASE_URL`, server-only; the app
-  must work without it or with it down), reached only through `src/lib/server/db` with numbered migrations, and it only
-  keeps the last good result of each adapter, refreshed by the app itself about every hour. Anything else in it needs an
-  ADR. The rest of the server state is in-memory: an adapter-result cache (10 min without a database), a
+  must work without it or with it down), reached only through `src/lib/server/db` with numbered migrations. It keeps the
+  last good result of each adapter, refreshed by the app itself about every hour, and the saved portfolios (ADR 0024,
+  `/api/portfolio`: wallets and manual positions, **never the exchange API keys**, by the hash of a secret id that is
+  never shown, put in a URL or logged). Anything else in it needs an ADR. The rest of the server state is in-memory: an adapter-result cache (10 min without a database), a
   balances cache (60 s), a tokenized stock list cache (6 h) and a stock price cache (60 s, ADR 0017) built on
   `lru-cache`, and a per-IP rate limit on the read routes built on `rate-limiter-flexible` (no hand-rolled
   Maps/counters). Their limits live in `src/lib/server/limits.ts`;
@@ -38,6 +39,7 @@ The repo folder is `stabledancer` (old name): don't rename anything.
   `process.env`; never `NEXT_PUBLIC_*`, which is sent to every visitor). See `.env.example`. Exchange API
   keys live in the user's browser only.
 - **No new dependency** without a reason written in an ADR (`docs/decisions/`).
+- **Temporary things are listed:** a PR that adds a feature flag or keeps old code adds a line to `docs/cleanup.md`.
 - **Log every decision** (ADR 0007): architecture → numbered ADR in `docs/decisions/`, written and merged
   before the code; new adapter → `docs/protocols/<id>.md`; any other real choice → a `## Decisions` section
   in the PR and `Decision: <what>. Why: <reason>. Rejected: <alternative>.` lines in the commit body.

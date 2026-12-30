@@ -18,6 +18,17 @@ export const MIGRATIONS: Migration[] = [
       stale jsonb NOT NULL
     )`,
   },
+  {
+    // Wallets and manual positions, by the SHA-256 of the browser's secret id (ADR 0024).
+    id: 2,
+    sql: `CREATE TABLE portfolios (
+      id_hash text PRIMARY KEY,
+      version integer NOT NULL,
+      data jsonb NOT NULL,
+      created_at timestamptz NOT NULL DEFAULT now(),
+      updated_at timestamptz NOT NULL DEFAULT now()
+    )`,
+  },
 ]
 
 const LOCK_KEY = 4_712_022 // any number, the same for every process of mallow

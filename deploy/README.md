@@ -131,8 +131,9 @@ Why and security: `docs/decisions/0011-pr-previews.md`.
 
 ## 4. Database (one time)
 
-mallow keeps the opportunities in PostgreSQL (ADR 0022), one server per environment, next to the app in
-`compose.yaml`. Without it the app works from memory: nothing changes until these commands are run. They are safe to run
+mallow keeps the opportunities (ADR 0022) and the saved portfolios (ADR 0024: wallets and manual positions) in
+PostgreSQL, one server per environment, next to the app in `compose.yaml`. Without it the app works from memory and
+portfolios stay in the browser: nothing changes until these commands are run. They are safe to run
 again, and the app is only stopped while its container is recreated (a few seconds).
 
 Staging, once the version with the database is on `:staging`:
@@ -166,8 +167,9 @@ sudo docker logs mallow-prod 2>&1 | grep -E 'Opportunities|Database'
 sudo docker compose --profile prod exec db-prod psql -U mallow_prod -d mallow_prod -c 'SELECT adapter_id, fetched_at FROM opportunity_results ORDER BY 1'
 ```
 
-- Data: Docker volumes `mallow-deploy_db-staging-data` and `mallow-deploy_db-prod-data`. No backup: everything in them
-  is fetched again. Never `docker compose down -v` once something that isn't is kept there.
+- Data: Docker volumes `mallow-deploy_db-staging-data` and `mallow-deploy_db-prod-data`. No backup: opportunities are
+  fetched again, and each browser sends its portfolio again on its next visit (`portfolios` holds users' wallet
+  addresses). Don't `docker compose down -v` all the same: a portfolio is only back once its owner visits.
 - The password is set when the volume is first created. Changing it later: `ALTER USER` in `psql`, then both env files.
 - Watchtower does not update PostgreSQL. A minor version: change the tag in `compose.yaml`, then `up -d --wait`.
   A major one needs a dump and restore.
@@ -185,6 +187,9 @@ sudo docker compose --profile prod up -d            # staging: sudo docker compo
 ```
 
 Back on: remove the line and run the same `up -d`. A page already open keeps the old setting until it is reloaded.
+
+Saving portfolios on the server (ADR 0024) works the same way with `FEATURE_REMOTE_SETTINGS=off`. It also needs the
+database of section 4. Off, the saved rows stay, and browsers use their own copy.
 
 ## Kill switch
 
