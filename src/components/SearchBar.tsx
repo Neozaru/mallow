@@ -2,6 +2,7 @@ import React from 'react';
 import styled from 'styled-components';
 import { FaSearch } from 'react-icons/fa';
 import { FaTimes } from 'react-icons/fa';
+import Placeholder from './Placeholder';
 
 const SearchContainer = styled.div`
   display: flex;
@@ -55,3 +56,6 @@ export default function SearchBar({ value, onChange, onClear, autoFocus }) {
     </SearchContainer>
   );
 }
+
+/** As high as the search bar. */
+export const SearchBarPlaceholder = () => <div className='flex'><Placeholder className='h-[49px] w-full' /></div>
