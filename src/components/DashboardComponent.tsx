@@ -46,6 +46,19 @@ function useSettledAccount() {
   return account
 }
 
+/**
+ * `?check` asks for the cursor in the address field, once: it leaves the URL, so that a refresh opens at the top of the
+ * page instead of scrolling down to the field again.
+ */
+function useCheckRequest() {
+  const searchParams = useSearchParams()
+  const [isRequested] = useState(() => !!searchParams?.has('check'))
+  useEffect(() => {
+    if (isRequested) window.history.replaceState(null, '', window.location.pathname)
+  }, [isRequested])
+  return isRequested
+}
+
 const Actions = ({ children }: { children: React.ReactNode }) => (
   <div className='flex gap-2 px-2 pb-4'>{children}</div>
 )
@@ -154,7 +167,7 @@ function DashboardComponent() {
   const queryClient = useQueryClient()
   const { disconnect } = useDisconnect()
   const connected = useSettledAccount()
-  const isCheckRequested = !!useSearchParams()?.has('check')
+  const isCheckRequested = useCheckRequest()
 
   const urlAddress = params?.address
   const watchedAddress = isWalletAddress(urlAddress) ? urlAddress : undefined
