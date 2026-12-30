@@ -4,6 +4,7 @@ import type { DisplayCurrency } from '@/hooks/useDisplayCurrency'
 import type { Stocks } from '@/hooks/useStocks'
 import { stockTotals, type StockRow } from '@/lib/stocks'
 import { ComponentHeader, Total } from './AllBalances'
+import EthereumAddress from './EthereumAddress'
 import FailedSources from './FailedSources'
 import LoadingSpinner from './LoadingSpinner'
 import MallowTable from './MallowTable'
@@ -40,6 +41,15 @@ const columns = (currency: DisplayCurrency, brokenLogos: ReadonlySet<string>, on
     },
     enableGrouping: false,
   }),
+  // Where the Stable tab has it. A row sums its wallets: all of them are listed.
+  columnHelper.accessor(row => row.holders.join(), {
+    id: 'accountAddress',
+    header: () => 'Account',
+    cell: info => <div className='flex flex-col items-start'>
+      {info.row.original.holders.map(address => <EthereumAddress key={address} address={address} enableLink={true} />)}
+    </div>,
+    enableGrouping: false,
+  }),
   columnHelper.accessor(row => row.value ?? -1, {
     id: 'total',
     header: () => <span>Total</span>,
@@ -59,10 +69,11 @@ type StockBalancesProps = {
   currency: DisplayCurrency;
   title?: React.ReactNode;
   actions: React.ReactNode;
+  displayAccounts?: boolean;
 }
 
 /** The Stocks tab: one row per token, with its own total. Nothing here is a yield position. */
-const StockBalances = ({ stocks: { status, rows, failedSources }, currency, title, actions }: StockBalancesProps) => {
+const StockBalances = ({ stocks: { status, rows, failedSources }, currency, title, actions, displayAccounts = false }: StockBalancesProps) => {
   const isLoading = status === 'loading'
   const isPartial = failedSources.length > 0
   const { total, change, changeRatio, withoutChange } = stockTotals(rows)
@@ -72,7 +83,7 @@ const StockBalances = ({ stocks: { status, rows, failedSources }, currency, titl
   const table = useReactTable({
     data: rows,
     columns: columns(currency, brokenLogos, onBrokenLogo),
-    state: { sorting },
+    state: { sorting, columnVisibility: { accountAddress: displayAccounts } },
     onSortingChange: setSorting,
     getCoreRowModel: getCoreRowModel(),
     getSortedRowModel: getSortedRowModel(),

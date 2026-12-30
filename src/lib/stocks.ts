@@ -67,6 +67,7 @@ export function valueHolding({ tokens, shares }: Holding, { price, per }: Quote)
 export type StockRow = StockVersion & Omit<Stock, 'versions'> & StockPrice & {
   amount: number; // shares, so dividends and splits are included
   value: number | null; // USD, null without a price
+  holders: WalletAddress[]; // the wallets that hold it, in the order asked
 }
 
 /** A wallet with something that couldn't be read on this chain. */

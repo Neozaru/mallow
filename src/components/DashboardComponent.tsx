@@ -115,7 +115,7 @@ const PortfolioView = ({ settings, onAdd, onSources, checkAnother }: PortfolioVi
   </Actions>
 
   return <>
-    <DashboardTabs accountAddresses={accountAddresses} currency={currency} actions={actions}>
+    <DashboardTabs accountAddresses={accountAddresses} currency={currency} actions={actions} displayAccounts={!isMobile}>
       <AllBalances currency={currency} accountAddresses={accountAddresses} manualPositions={settings.manualPositions} enableExchanges={true} displayAccounts={!isMobile} onLoaded={setIsLoaded} actions={actions} />
     </DashboardTabs>
     <CheckAnother {...checkAnother} isLoaded={isLoaded} />

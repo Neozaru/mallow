@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs'
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Locator, type Page } from '@playwright/test'
 import { STOCK_CHAIN_NAMES, stockKey } from '@/lib/stocks'
 import { featuresOffURL } from './playwright.config'
 import {
@@ -596,7 +596,23 @@ const sumOf = (values: number[]) => values.reduce((acc, value) => acc + value, 0
 const usd = (value: number) => `$${Math.round(Math.abs(value)).toLocaleString('en-US')}`
 const signOf = (value: number) => value < 0 ? '−' : '+'
 
-test('Stocks tab: each stock, its own total, and the currency of both tabs', async ({ page }) => {
+/** The lines of each cell of a stock's row. The Account one is only there on wider screens, in the portfolio view. */
+async function readStockRow(row: Locator) {
+  const cells = await row.evaluate(element => [...element.children].map(cell => (cell as HTMLElement).innerText.split('\n')))
+  const account = cells.length === 4 ? cells.splice(2, 1)[0] : undefined
+  const [name, price, total] = cells
+  return { name, price, account, total }
+}
+/** As `EthereumAddress` writes a wallet, with its link. */
+const accountLine = (address: string) => `${address.slice(0, 5)}...${address.slice(-4)} ↗`
+const accountLink = (address: string) => address.startsWith('0x')
+  ? `https://debank.com/profile/${address}`
+  : `https://explorer.solana.com/address/${address}`
+const linksOf = (row: Locator) => row.getByRole('link').evaluateAll(links => links.map(link => link.getAttribute('href')))
+// The Stable tab stays mounted, hidden, and has the same column.
+const accountHeader = (page: Page) => page.getByText('Account', { exact: true }).filter({ visible: true })
+
+test('Stocks tab: each stock, its own total, and the currency of both tabs', async ({ page, isMobile }) => {
   await watchAddresses(page, stockAddresses)
   await page.goto('/dashboard')
   await waitUntilLoaded(page, TIMEOUT)
@@ -608,8 +624,12 @@ test('Stocks tab: each stock, its own total, and the currency of both tabs', asy
   // A held bToken is a row like any other, with nothing about its replacement (issue #136).
   expect(recordedStocks.some(s => s.issuer === 'backed')).toBe(true)
   await expect(page.getByText('Being replaced by')).toHaveCount(0)
+  await expect(accountHeader(page)).toHaveCount(isMobile ? 0 : 1)
   for (const [i, stock] of recordedStocks.entries()) {
-    const [name, price, total] = await rows.nth(i).evaluate(row => [...row.children].map(cell => (cell as HTMLElement).innerText.split('\n')))
+    const { name, price, account, total } = await readStockRow(rows.nth(i))
+    // Its wallet, EVM or Solana, linked to where it can be looked up.
+    expect(account).toEqual(isMobile ? undefined : stock.holders.map(accountLine))
+    expect(await linksOf(rows.nth(i))).toEqual(isMobile ? [] : stock.holders.map(accountLink))
     expect(name).toEqual([stock.name, stock.symbol, originOf(stock)])
     expect(parseNumber(price[0])).toBeCloseTo(stock.price!, 1)
     expect(price).toHaveLength(2)
@@ -651,6 +671,53 @@ test('Stocks tab: each stock, its own total, and the currency of both tabs', asy
   await tab(page, 'Stocks').click()
   await page.reload()
   await expect(tab(page, 'Stable')).toHaveAttribute('aria-selected', 'true')
+})
+
+test('A stock held by two wallets is one row that lists both', async ({ page, isMobile }) => {
+  // As the route answers when a second wallet holds some of an EVM stock and of a Solana one: the row sums them.
+  const shared = (['coinbase', 'xstocks'] as const).map(issuer => {
+    const stock = recordedStocks.find(s => s.issuer === issuer)!
+    const other = stockAddresses.find(address =>
+      address.startsWith('0x') === (issuer === 'coinbase') && !(stock.holders as string[]).includes(address))!
+    return { ...stock, holders: [...stock.holders, other as WalletAddress] }
+  })
+  await page.route('**/api/stocks', route => route.fulfill({
+    json: {
+      ...recorded.stocks.answer,
+      stocks: recorded.stocks.answer.stocks.map(stock => ({
+        ...stock, holders: shared.find(s => s.address === stock.address && s.chainId === stock.chainId)?.holders ?? stock.holders,
+      })),
+    },
+  }))
+  await watchAddresses(page, stockAddresses)
+  await page.goto('/dashboard')
+  await tab(page, 'Stocks').click({ timeout: TIMEOUT })
+
+  await expect(page.getByTestId('stock-row')).toHaveCount(recordedStocks.length)
+  for (const stock of shared) {
+    const row = page.getByTestId('stock-row').filter({ hasText: stock.symbol }).filter({ hasText: originOf(stock) })
+    await expect(row).toHaveCount(1)
+    expect((await readStockRow(row)).account).toEqual(isMobile ? undefined : stock.holders.map(accountLine))
+    expect(await linksOf(row)).toEqual(isMobile ? [] : stock.holders.map(accountLink))
+  }
+  await expect(page.getByTestId('stocks-total')).toHaveText(usd(sumOf(recordedStocks.map(s => s.value))))
+  await expectNoBrokenText(page)
+  await expectNoHorizontalScroll(page)
+})
+
+test('The Stocks tab of a single wallet has no Account column', async ({ page }) => {
+  const stock = recordedStocks.find(s => s.issuer === 'coinbase')!
+  await page.route('**/api/stocks', route => route.fulfill({
+    json: { ...recorded.stocks.answer, stocks: recorded.stocks.answer.stocks.filter(s => s.address === stock.address) },
+  }))
+  await page.goto(`/dashboard/${stock.holders[0]}`)
+  await tab(page, 'Stocks').click({ timeout: TIMEOUT })
+
+  const row = page.getByTestId('stock-row')
+  await expect(row).toHaveCount(1)
+  await expect(accountHeader(page)).toHaveCount(0)
+  expect((await readStockRow(row)).account).toBeUndefined()
+  await expect(row.getByRole('link')).toHaveCount(0)
 })
 
 test('The Stocks tab is grayed out when no stock is held', async ({ page }) => {
@@ -744,8 +811,7 @@ test('A failed stock read or price is shown, never taken for no stock or $0', as
   await expect(page.getByTestId('failed-stocks')).toContainText(`price of ${unpriced.symbol}`)
   await expect(page.getByTestId('stock-row').filter({ hasText: unpriced.symbol })).toContainText('no price')
   // The issuer's price is marked on its own line, and a missing change shows as such.
-  const [, price, total] = await page.getByTestId('stock-row').filter({ hasText: priced.symbol })
-    .evaluate(row => [...row.children].map(cell => (cell as HTMLElement).innerText.split('\n')))
+  const { price, total } = await readStockRow(page.getByTestId('stock-row').filter({ hasText: priced.symbol }))
   expect(price).toHaveLength(2)
   expect(price[0]).toMatch(/^\$[\d,.]+\*$/)
   expect(total).toEqual([usd(priced.value), '—'])
