@@ -251,3 +251,33 @@ Merging accepts the recommendations; edit this file to change one.
 6. **A notice about eligibility?** Coinbase offers these only to eligible non-US persons, and asks apps to apply that
    ([docs](https://docs.base.org/specifications/b20/tokenized-stocks)). Recommend **none**: mallow only shows what a
    wallet holds and prices, with no way to buy. This is a legal call, yours.
+
+## Update (issue #116): Backed bTokens, Dashboard only
+
+Backed is [winding bTokens down](https://backed.fi/news-updates/the-future-is-xstocks-upgrading-btokens) by the end of 2026
+and says they stay redeemable during it. On 2026-12-29 the issuer's API still listed them with issuance and redemption
+allowed. So a wallet's bTokens are shown, marked "Being replaced by COINx"; Explore doesn't list them.
+
+- **List:** fixed, in `src/lib/server/backedStocks.ts` (no new one expected), copied from
+  [`/public/assets/<symbol>`](https://api.xstocks.fi/api/v2/public/assets/bCOIN) (`address`, `wrapperAddress`), which the
+  issuer's paged list leaves out. Stocks and the S&P 500 fund bCSPX; no bond or treasury token. Ethereum, Arbitrum,
+  Avalanche, Base, Gnosis, Polygon and Sonic (the issuer lists no BNB Chain or Fantom deployment).
+- **Read:** the same per chain, Base's together with Coinbase's. A bToken's `balanceOf` is already in shares: bMSFT's
+  supply on Ethereum, 317.642215162656240000, is 300 × its `multiplier()` 1.058807383875520800. A wrapped one (`wbCOIN`...)
+  is an ERC-4626 vault: shares = `convertToAssets(balance)` (wbNVDA on Base: 1 → 1.008949763429125545).
+- **Price:** the issuer's [`price-data`](https://api.xstocks.fi/api/v2/public/assets/bMSFT/price-data), **per share**:
+  bMSFT `{"quote":460.75}`, [MSFTx](https://api.xstocks.fi/api/v2/public/assets/MSFTx/price-data) 460.715 (per share,
+  ADR 0017), although bMSFT's multiplier is 1.059. So value = shares × quote. No 24h change (`—`). No quote, or a split
+  of the xStock within 2 days: "no price".
+- **Logo:** the xStock's (the bTokens' own answer 403, except bGME's); bCSPX and bNIU show a letter.
+
+Worked example, public Base contracts, quote $96.10:
+
+| Step | bCOIN in the [wbCOIN vault](https://basescan.org/address/0xdec933e2392ad908263e70a386fbf34e703ffe8f) | wbCOIN in an [Aerodrome pool](https://basescan.org/address/0x3B2f708Ca85Ab9aE1529253EaAe0ea33A75B6577) |
+|---|---|---|
+| `balanceOf` | 172765690289221808869 | 6580373480710374054 |
+| Shares (/ 10^18) | 172.7657 (no conversion) | `convertToAssets`: 6.5804 |
+| **Total** = shares × $96.10 | **$16,603** | **$632** |
+
+Rejected: DefiLlama as the price (it has one with a 24h change, but doesn't say where from, and said 98.04 for bCOIN
+when the issuer said 96.12); a DEX pool (the one pool of $500 or more had $977 of liquidity).

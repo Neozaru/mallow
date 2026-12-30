@@ -105,8 +105,8 @@ Kamino or Jupiter position, and no holder of one with a public name was found: t
 rows with made-up positions in the smoke test, and the Kamino mapping by unit tests.
 
 `e2e/stock-wallets.json`: Raydium pools on Solana and Aerodrome pools on Base that hold a tokenized stock (ADR 0017,
-0019), for the Stocks tab. `yarn e2e:record` fails when one holds none any more: take another pool from the token's
-DexScreener list.
+0019), and the wbCOIN vault and a wbCOIN pool for Backed's bTokens, for the Stocks tab. `yarn e2e:record` fails when one
+holds none any more: take another pool from the token's DexScreener list.
 
 ## Recorded data
 

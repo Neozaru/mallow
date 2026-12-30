@@ -68,7 +68,7 @@ export async function readStockPrices(asked: StockToken[]): Promise<StockPricesR
   const contracts = new Map<string, CoinbaseStockVersion>() // by lowercase address: EVM ones ignore case
   for (const version of lists.stocks.flatMap(stock => stock.versions)) {
     if (version.issuer === 'xstocks') mints.set(version.address, version)
-    else contracts.set(version.address.toLowerCase(), version)
+    else if (version.issuer === 'coinbase') contracts.set(version.address.toLowerCase(), version)
   }
 
   const xstocks: { key: string; version: XStockVersion }[] = []

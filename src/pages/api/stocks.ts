@@ -1,16 +1,15 @@
 import type { NextApiRequest, NextApiResponse } from 'next'
 import { formatUnits } from 'viem'
-import mallowConfig from '@/mallow.config'
 import { readEvmStockHoldings } from '@/lib/server/evmStockBalances'
 import { featureOff } from '@/lib/server/features'
 import { isForceRequest, rateLimited } from '@/lib/server/rateLimit'
 import { getSolanaWalletBalances } from '@/lib/server/solanaBalancesCache'
 import { getStockLists } from '@/lib/server/stockList'
-import { getCoinbaseStockPrices, getStockPrices } from '@/lib/server/stockPrices'
+import { getBackedStockPrices, getCoinbaseStockPrices, getStockPrices } from '@/lib/server/stockPrices'
 import { BadRequestError, parseArray, parseWalletAddress } from '@/lib/server/validate'
 import { isSolanaAddress } from '@/lib/solana'
 import {
-  isHeld, valueHolding, type CoinbaseStockVersion, type Holding, type Quote, type Stock, type StockIssuer,
+  isHeld, valueHolding, type EvmStockVersion, type Holding, type Quote, type Stock, type StockIssuer,
   type StockRow, type StocksResponse, type StockVersion, type XStockVersion,
 } from '@/lib/stocks'
 import { isEvmAddress } from '@/lib/walletAddress'
@@ -43,7 +42,7 @@ async function readXStocks(accounts: SolanaAddress[], list: Token<XStockVersion>
         balances.set(mint as SolanaAddress, { balance: sum.balance + balance, decimals, uiAmount: sum.uiAmount + uiAmount })
       }
     } catch (error) {
-      answer.failures.wallets.push(account)
+      answer.failures.wallets.push({ address: account, chainId: 'solana' })
       console.error('stocks: wallet read failed:', (error as Error).message)
     }
   }))
@@ -58,17 +57,26 @@ async function readXStocks(accounts: SolanaAddress[], list: Token<XStockVersion>
   })
 }
 
-/** Coinbase's stocks of these EVM wallets (ADR 0019). */
-async function readCoinbaseStocks(accounts: EvmAddressInternal[], list: Token<CoinbaseStockVersion>[], force: boolean, answer: StocksResponse) {
-  if (!accounts.length || !list.length) return []
-  const { holdings, failedWallets, fetchedAt } =
-    await readEvmStockHoldings(mallowConfig.stockIssuers.coinbase.chainId, accounts, list, { force })
-  answer.fetchedAt = Math.min(answer.fetchedAt, fetchedAt)
-  answer.failures.wallets.push(...failedWallets)
+/** Coinbase's stocks (ADR 0019) and Backed's bTokens (issue #116) of these EVM wallets: one read per chain. */
+async function readEvmStocks(accounts: EvmAddressInternal[], list: Token<EvmStockVersion>[], force: boolean, answer: StocksResponse) {
+  if (!accounts.length) return []
+  const chains = await Promise.all([...new Set(list.map(token => token.chainId))].map(async chainId => {
+    const tokens = list.filter(token => token.chainId === chainId)
+    return { chainId, tokens, ...await readEvmStockHoldings(chainId, accounts, tokens, { force }) }
+  }))
+  const held = chains.flatMap(({ chainId, tokens, holdings, failedWallets, fetchedAt }) => {
+    answer.fetchedAt = Math.min(answer.fetchedAt, fetchedAt)
+    answer.failures.wallets.push(...failedWallets.map(address => ({ address, chainId })))
+    return tokens.filter(token => holdings.has(token.address)).map(token => ({ token, holding: holdings.get(token.address)! }))
+  })
 
-  const held = list.filter(token => holdings.has(token.address))
-  const { prices } = await getCoinbaseStockPrices(held, { force })
-  return held.map(token => toRow(token, holdings.get(token.address)!, prices.get(token.address)!))
+  const tokens = held.map(({ token }) => token)
+  const [coinbase, backed] = await Promise.all([
+    getCoinbaseStockPrices(tokens.filter(token => token.issuer === 'coinbase'), { force }),
+    getBackedStockPrices(tokens.filter(token => token.issuer === 'backed'), { force }),
+  ])
+  return held.map(({ token, holding }) =>
+    toRow(token, holding, token.issuer === 'coinbase' ? coinbase.prices.get(token.address)! : backed.get(token.quoteSymbol)!))
 }
 
 /** The answer of this route. Exported for `yarn e2e:record`. */
@@ -78,7 +86,10 @@ export async function readStocks(accounts: WalletAddress[], force: boolean): Pro
   const evm = accounts.filter(isEvmAddress)
 
   // Only the lists these wallets can hold something of. Each fails on its own.
-  const issuers: StockIssuer[] = [...(solana.length ? ['xstocks' as const] : []), ...(evm.length ? ['coinbase' as const] : [])]
+  const issuers: StockIssuer[] = [
+    ...(solana.length ? ['xstocks' as const] : []),
+    ...(evm.length ? ['coinbase' as const, 'backed' as const] : []),
+  ]
   const { stocks, failed } = await getStockLists(issuers)
   answer.failures.lists.push(...failed)
   const tokens: Token<StockVersion>[] = stocks
@@ -86,7 +97,7 @@ export async function readStocks(accounts: WalletAddress[], force: boolean): Pro
 
   const rows = await Promise.all([
     readXStocks(solana, tokens.filter(token => token.issuer === 'xstocks'), force, answer),
-    readCoinbaseStocks(evm, tokens.filter(token => token.issuer === 'coinbase'), force, answer),
+    readEvmStocks(evm, tokens.filter(token => token.issuer !== 'xstocks'), force, answer),
   ])
   answer.stocks = rows.flat()
     .filter(isHeld)

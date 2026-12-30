@@ -24,9 +24,9 @@ const chain = vi.hoisted(() => ({
 type FakeMulticall = { batchSize: number; contracts: { address: string; functionName: string; args?: string[] }[] }
 
 vi.mock('@/adapters/context/server', () => ({
-  getServerClient: () => ({
+  getServerClient: (chainId: number) => ({
     multicall: async ({ batchSize, contracts }: FakeMulticall) => {
-      chain.calls.push(contracts[0].functionName)
+      if (chainId === 8453) chain.calls.push(contracts[0].functionName) // the other chains only have bTokens
       if (contracts[0].functionName === 'balanceOf' && batchSize > chain.maxBalanceBatch) {
         return contracts.map(() => ({ status: 'failure' }))
       }
@@ -115,6 +115,8 @@ async function call(accounts: string[], query: Record<string, string> = {}) {
   await handler(req as unknown as NextApiRequest, res as unknown as NextApiResponse)
   return res as { statusCode: number; body: StocksResponse }
 }
+/** Named once, whatever the chains that failed. */
+const failedWallets = (answer: { body: StocksResponse }) => [...new Set(answer.body.failures.wallets.map(w => w.address))]
 const row = (answer: { body: StocksResponse }, symbol: string) => answer.body.stocks.find(s => s.symbol === symbol)!
 
 beforeEach(() => {
@@ -233,19 +235,19 @@ describe('POST /api/stocks with EVM wallets', () => {
   it('names a wallet with a failed balance or multiplier, and never shows 0 for it', async () => {
     chain.failing = [SNDK_POOL.toLowerCase()]
     let answer = await call([AAPL_POOL, SNDK_POOL])
-    expect(answer.body.failures.wallets).toEqual([SNDK_POOL])
+    expect(failedWallets(answer)).toEqual([SNDK_POOL])
     expect(answer.body.stocks.map(s => s.symbol)).toEqual(['AAPLc'])
 
     clearBalancesCache()
     chain.failing = [`balanceOf:${SNDKC.toLowerCase()}`]
     answer = await call([AAPL_POOL])
-    expect(answer.body.failures.wallets).toEqual([AAPL_POOL])
+    expect(failedWallets(answer)).toEqual([AAPL_POOL])
     expect(answer.body.stocks.map(s => s.symbol)).toEqual(['AAPLc'])
 
     clearBalancesCache()
     chain.failing = [`uiMultiplier:${SNDKC.toLowerCase()}`]
     answer = await call([AAPL_POOL, SNDK_POOL])
-    expect(answer.body.failures.wallets).toEqual([SNDK_POOL])
+    expect(failedWallets(answer)).toEqual([SNDK_POOL])
     expect(answer.body.stocks.map(s => s.symbol)).toEqual(['AAPLc'])
   })
 

@@ -259,7 +259,7 @@ describe('POST /api/stocks', () => {
   it('names what it could not read, never as "nothing held"', async () => {
     failing = [OTHER_WALLET]
     let answer = await call([WALLET, OTHER_WALLET])
-    expect(answer.body.failures.wallets).toEqual([OTHER_WALLET])
+    expect(answer.body.failures.wallets).toEqual([{ address: OTHER_WALLET, chainId: 'solana' }])
     expect(row(answer, 'NFLXx').amount).toBe(140.64)
 
     clearStockListCache()

@@ -30,5 +30,21 @@
     "holds": [
       { "symbol": "SNDKc", "token": "0xb200000000000000000000397293Cb8cda9a10c5" }
     ]
+  },
+  {
+    "address": "0xdec933e2392ad908263e70a386fbf34e703ffe8f",
+    "label": "wbCOIN vault (holds the bCOIN it wraps)",
+    "source": "https://api.xstocks.fi/api/v2/public/assets/bCOIN",
+    "holds": [
+      { "symbol": "bCOIN", "token": "0xbbcb0356bb9e6b3faa5cbf9e5f36185d53403ac9" }
+    ]
+  },
+  {
+    "address": "0x3B2f708Ca85Ab9aE1529253EaAe0ea33A75B6577",
+    "label": "Aerodrome wbCOIN/USDC pool",
+    "source": "https://api.dexscreener.com/token-pairs/v1/base/0xdec933e2392ad908263e70a386fbf34e703ffe8f",
+    "holds": [
+      { "symbol": "wbCOIN", "token": "0xdec933e2392ad908263e70a386fbf34e703ffe8f" }
+    ]
   }
 ]

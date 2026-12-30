@@ -93,7 +93,7 @@ describe('stocksStatus', () => {
   it('never takes a failed read for no stock', () => {
     expect(stocksStatus({ ...read, isError: true })).toBe('failed')
     expect(stocksStatus({ ...read, answer: answer({ lists: ['coinbase'] }, 1) })).toBe('failed')
-    expect(stocksStatus({ ...read, answer: answer({ wallets: [wallet] }, 1) })).toBe('failed')
+    expect(stocksStatus({ ...read, answer: answer({ wallets: [{ address: wallet, chainId: 'solana' }] }, 1) })).toBe('failed')
   })
 })
 
@@ -106,6 +106,10 @@ it('searchStocks matches the name or the symbol, ignoring case', () => {
 })
 
 it('failedStockSources names what could not be read', () => {
-  expect(failedStockSources(answer({ lists: ['xstocks', 'coinbase'], wallets: [wallet, evmWallet], prices: ['WMSx'] }).failures))
-    .toEqual(['xStocks list', 'Coinbase stocks list', 'wallet B3q4P...9N1y', 'wallet 0xF5FC...6BA6 (Base)', 'price of WMSx'])
+  const wallets: StocksResponse['failures']['wallets'] = [
+    { address: wallet, chainId: 'solana' }, { address: evmWallet, chainId: 8453 }, { address: evmWallet, chainId: 1 },
+  ]
+  expect(failedStockSources(answer({ lists: ['xstocks', 'coinbase'], wallets, prices: ['WMSx', 'bCOIN', 'bCOIN'] }).failures))
+    .toEqual(['xStocks list', 'Coinbase stocks list', 'wallet B3q4P...9N1y', 'wallet 0xF5FC...6BA6 (Base, Ethereum)',
+      'price of WMSx', 'price of bCOIN'])
 })

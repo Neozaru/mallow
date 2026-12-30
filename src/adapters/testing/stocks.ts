@@ -1,11 +1,13 @@
 /**
- * Live checks of the tokenized stock sources (ADR 0017, 0019), as rows of the adapter report, so protocol-watch reports
+ * Live checks of the tokenized stock sources (ADR 0017, 0019, Backed bTokens), as rows of the adapter report, so protocol-watch reports
  * a breakage. Read-only.
  */
-import { erc20Abi, formatUnits, parseAbi, parseUnits } from 'viem'
+import { erc20Abi, erc4626Abi, formatUnits, parseAbi, parseUnits } from 'viem'
+import { base } from 'viem/chains'
 import mallowConfig from '@/mallow.config'
 import { solanaAddress } from '@/lib/solana'
-import type { CoinbaseStockVersion } from '@/lib/stocks'
+import type { BackedStockVersion, CoinbaseStockVersion } from '@/lib/stocks'
+import { BACKED_STOCKS } from '@/lib/server/backedStocks'
 import { readEvmStockHoldings } from '@/lib/server/evmStockBalances'
 import { getSolanaWalletBalances } from '@/lib/server/solanaBalancesCache'
 import { COINBASE_STOCK_LIST_URL, fetchCoinbaseStockList, fetchStockList, STOCK_LIST_URL } from '@/lib/server/stockList'
@@ -155,8 +157,91 @@ const coinbaseChecks: StockCheck[] = [
   },
 ]
 
+const backedVersions = BACKED_STOCKS.flatMap(s => s.versions) as BackedStockVersion[]
+// Base contracts, no person's wallet. The wbCOIN vault holds the bCOIN it wraps:
+// https://api.xstocks.fi/api/v2/public/assets/bCOIN. An Aerodrome wbCOIN/USDC pool:
+// https://api.dexscreener.com/token-pairs/v1/base/0xdec933e2392ad908263e70a386fbf34e703ffe8f
+const BCOIN = '0xbbcb0356bb9e6b3faa5cbf9e5f36185d53403ac9'
+const WBCOIN = '0xdec933e2392ad908263e70a386fbf34e703ffe8f'
+const WBCOIN_POOL = '0x3B2f708Ca85Ab9aE1529253EaAe0ea33A75B6577'
+/** The issuer quotes a bToken and its xStock from the same share. */
+const MAX_QUOTE_GAP = 0.02
+
+const backedChecks: StockCheck[] = [
+  {
+    // The fixed list against the issuer's own: a moved, added or withdrawn address.
+    id: 'stock-list-backed',
+    files: 'src/lib/server/backedStocks.ts',
+    sources: [`${api}/assets/{symbol}`],
+    async run() {
+      const failures: string[] = []
+      for (const symbol of [...new Set(backedVersions.map(v => v.quoteSymbol))]) {
+        const asset = await fetchJson<{ deployments?: { chainId?: number | null; address?: string; wrapperAddress?: string }[] }>(
+          `${api}/assets/${symbol}`)
+        const theirs = (asset.deployments ?? []).filter(d => d.chainId).flatMap(d => [
+          `${d.chainId}:${d.address}`, ...(d.wrapperAddress ? [`${d.chainId}:${d.wrapperAddress}`] : []),
+        ]).map(key => key.toLowerCase())
+        const ours = backedVersions.filter(v => v.quoteSymbol === symbol).map(v => `${v.chainId}:${v.address}`)
+        failures.push(
+          ...ours.filter(key => !theirs.includes(key)).map(key => `${symbol}: the issuer no longer lists ${key}`),
+          ...theirs.filter(key => !ours.includes(key)).map(key => `${symbol}: the issuer lists ${key}, mallow doesn't`))
+      }
+      return { count: backedVersions.length, failures, warnings: [] }
+    },
+  },
+  {
+    // bMSFT's multiplier is over 1: its quote must still be the share's, as MSFTx's.
+    id: 'stock-price-backed',
+    files: 'src/lib/server/stockPrices.ts',
+    sources: [`${api}/assets/{symbol}/price-data`],
+    async run() {
+      const failures: string[] = []
+      const warnings: string[] = []
+      let count = 0
+      for (const [bToken, xStock] of [['bCOIN', 'COINx'], ['bMSFT', 'MSFTx']]) {
+        const [price, share] = await Promise.all([fetchIssuerPrice(bToken, xStock), fetchIssuerPrice(xStock)])
+        if (price === null || share === null) {
+          warnings.push(`${bToken}: no quote to compare (or a split is close)`)
+          continue
+        }
+        count++
+        if (Math.abs(price / share - 1) > MAX_QUOTE_GAP) failures.push(`${bToken}: quote ${price} vs ${xStock} ${share}`)
+      }
+      // bCSPX has no xStock: its own symbol names its corporate actions (a rejected one throws), with no quote to compare.
+      if (await fetchIssuerPrice('bCSPX') === null) warnings.push('bCSPX: no quote (or a split is close)')
+      else count++
+      return { count, failures, warnings }
+    },
+  },
+  {
+    // The app's own read of a wallet, a plain and a wrapped bToken.
+    id: 'stock-amount-backed',
+    files: 'src/lib/server/evmStockBalances.ts',
+    sources: ['Base RPC balanceOf, convertToAssets, asset'],
+    async run() {
+      const tokens = backedVersions.filter(v => v.chainId === base.id)
+      const { holdings, failedWallets } = await readEvmStockHoldings(base.id, [WBCOIN, WBCOIN_POOL], tokens, { force: true })
+      if (failedWallets.length) {
+        return { count: 0, failures: [`could not read all ${tokens.length} bTokens`], warnings: [], inconclusive: true }
+      }
+      const plain = holdings.get(BCOIN)
+      const wrapped = holdings.get(WBCOIN)
+      if (!plain || !wrapped) return { count: 0, failures: ['the test contracts hold no bCOIN or wbCOIN'], warnings: [], inconclusive: true }
+      let asset: string
+      try {
+        asset = await getServerClient(base.id).readContract({ address: WBCOIN, abi: erc4626Abi, functionName: 'asset' })
+      } catch (error) {
+        return { count: 0, failures: [(error as Error).message.slice(0, 200)], warnings: [], inconclusive: true }
+      }
+      const failures = asset.toLowerCase() === BCOIN ? [] : [`wbCOIN wraps ${asset}, not bCOIN`]
+      return { count: 2, failures, warnings: [] }
+    },
+  },
+]
+
 export const stockChecks: StockCheck[] = [
   ...coinbaseChecks,
+  ...backedChecks,
   {
     id: 'stock-list',
     files: 'src/lib/server/stockList.ts',
