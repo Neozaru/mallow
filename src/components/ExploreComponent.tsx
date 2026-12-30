@@ -6,11 +6,11 @@ import PlatformDisplay from './PlatformDisplay'
 import { pick } from 'lodash'
 import ApyCell from './ApyCell'
 import { useMemo, useState } from 'react'
-import LoadingSpinner from './LoadingSpinner'
+import { LoadingStatus, TablePlaceholder } from './Placeholder'
 import { useOpportunities } from '@/hooks/useOpportunities'
 import { useFeatures } from '@/hooks/useFeatures'
 import RiskGauge from './RiskGauge';
-import SearchBar from './SearchBar';
+import SearchBar, { SearchBarPlaceholder } from './SearchBar';
 import styled from 'styled-components';
 import { useDebounce } from 'use-debounce';
 import sortApyCell from '@/lib/sortApyCell';
@@ -98,7 +98,13 @@ const StableOpportunities = () => {
   })
 
   if (isLoading) {
-    return <LoadingSpinner/>
+    return <LoadingStatus>
+      {/* Not `Container`: the server renders this, before styled-components styles reach the page. */}
+      <div className='pt-[10px]'>
+        <SearchBarPlaceholder />
+        <TablePlaceholder name='Opportunity' columns={[{ header: 'Risk', lines: 1 }, { header: 'Apy', lines: 1, alignRight: true }]} />
+      </div>
+    </LoadingStatus>
   }
   return <Container>
     <SearchBar autoFocus={true} value={textFilter} onChange={e => setTextFilter(e.target.value)} onClear={() => setTextFilter('')} />

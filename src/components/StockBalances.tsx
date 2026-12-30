@@ -6,8 +6,8 @@ import { stockTotals, type StockRow } from '@/lib/stocks'
 import { ComponentHeader, Total } from './AllBalances'
 import EthereumAddress from './EthereumAddress'
 import FailedSources from './FailedSources'
-import LoadingSpinner from './LoadingSpinner'
 import MallowTable from './MallowTable'
+import Placeholder, { LoadingStatus, TablePlaceholder } from './Placeholder'
 import { changeColor, formatPercent, IssuerPriceMark, sign, StockName, stockOrigin, StockPriceNotes, useBrokenLogos } from './StockCells'
 
 const formatAmount = (amount: number) => new Intl.NumberFormat('en-US', amount < 1
@@ -94,12 +94,12 @@ const StockBalances = ({ stocks: { status, rows, failedSources }, currency, titl
       {title && <h1 className='flex flex-wrap items-center gap-2 text-sm text-grayTxt'>{title}</h1>}
       {/* No total when nothing could be priced: never a $0 that only means "not read". */}
       <Total data-testid={isLoading ? undefined : 'stocks-total'} $isPartial={isPartial} onClick={currency.toggle}>
-        {isLoading ? '…' : total === null ? '—' : currency.format(total)}
+        {isLoading ? <Placeholder className='h-[0.7em] w-[4em]' /> : total === null ? '—' : currency.format(total)}
       </Total>
       <div className='text-2xl font-semibold text-[#b4b0c4]' data-testid={isLoading ? undefined : 'stocks-change'}>
-        {isLoading ? '…' : <><span className={changeColor(change)}>
+        {isLoading ? <Placeholder className='h-[0.7em] w-[5em]' /> : <span className={changeColor(change)}>
           {formatChange(change, currency)}{changeRatio !== null && ` (${formatPercent(changeRatio)})`}
-        </span> 24h</>}
+        </span>} 24h
       </div>
       {!isLoading && withoutChange > 0 && <div className='text-sm text-grayTxt'>
         24h: {withoutChange} {withoutChange > 1 ? 'stocks' : 'stock'} not counted
@@ -109,7 +109,13 @@ const StockBalances = ({ stocks: { status, rows, failedSources }, currency, titl
       ⚠️ Partial total. Could not load: {failedSources.join(', ')}. Stocks may be missing from the list or the total.
     </FailedSources>}
     <div className='pt-3'>{actions}</div>
-    {isLoading ? <LoadingSpinner /> : rows.length > 0 && <>
+    {isLoading ? <LoadingStatus>
+      <TablePlaceholder name='Stock' nameLines={3} columns={[
+        { header: 'Price', lines: 2 },
+        ...(displayAccounts ? [{ header: 'Account', lines: 1 }] : []),
+        { header: 'Total', lines: 2, alignRight: true },
+      ]} />
+    </LoadingStatus> : rows.length > 0 && <>
       <MallowTable table={table} rowTestId='stock-row' />
       <StockPriceNotes hasIssuerPrice={rows.some(row => row.priceSource === 'issuer')} />
     </>}

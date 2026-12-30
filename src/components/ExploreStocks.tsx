@@ -6,9 +6,9 @@ import { useStockList, useStockPrices } from '@/hooks/useStockCatalog'
 import { failedStockSources, searchStocks, STOCK_ISSUERS, STOCK_PAGE_SIZE, stockKey, type ListedStock } from '@/lib/stocks'
 import ActionButton from './ActionButton'
 import FailedSources from './FailedSources'
-import LoadingSpinner from './LoadingSpinner'
 import MallowTable from './MallowTable'
-import SearchBar from './SearchBar'
+import Placeholder, { LoadingStatus, TablePlaceholder } from './Placeholder'
+import SearchBar, { SearchBarPlaceholder } from './SearchBar'
 import { changeColor, formatPercent, IssuerPriceMark, StockName, stockOrigin, StockPriceNotes, useBrokenLogos } from './StockCells'
 
 /** USD: Explore has no currency switch. */
@@ -55,7 +55,7 @@ const ExploreStocks = () => {
         header: () => <span>Price</span>,
         cell: info => {
           const { isLoading, price, priceSource } = quoteOf(info.row.original)
-          if (isLoading) return '…'
+          if (isLoading) return <Placeholder className='h-4 w-14' />
           return <>
             {price === null ? '—' : usd.format(price)}
             {priceSource === 'issuer' && <IssuerPriceMark />}
@@ -67,14 +67,23 @@ const ExploreStocks = () => {
         header: () => <span>24h</span>,
         cell: info => {
           const { isLoading, change24h } = quoteOf(info.row.original)
-          return <div className={`text-right ${changeColor(change24h)}`}>{isLoading ? '…' : formatPercent(change24h)}</div>
+          return <div className={`text-right ${changeColor(change24h)}`}>
+            {isLoading ? <Placeholder className='h-4 w-12' /> : formatPercent(change24h)}
+          </div>
         },
       }),
     ],
     getCoreRowModel: getCoreRowModel(),
   })
 
-  if (isPending) return <LoadingSpinner />
+  if (isPending) {
+    return <LoadingStatus>
+      <div className='pt-[10px]'>
+        <SearchBarPlaceholder />
+        <TablePlaceholder name='Stock' nameLines={3} columns={[{ header: 'Price', lines: 1 }, { header: '24h', lines: 1, alignRight: true }]} />
+      </div>
+    </LoadingStatus>
+  }
   // A list read before is kept when reading it again fails.
   if (!data) {
     return <FailedSources role='alert' data-testid='failed-stocks'>
@@ -86,6 +95,8 @@ const ExploreStocks = () => {
     {failed.length > 0 && <FailedSources role='alert' data-testid='failed-stocks'>
       ⚠️ Could not load: {failed.join(', ')}.
     </FailedSources>}
+    {/* The prices still to come are blank shapes: said once. */}
+    {visible.some(stock => quoteOf(stock).isLoading) && <span role='status' className='sr-only'>Loading</span>}
     {!visible.length ? <p className='p-6 text-center text-grayTxt'>No stock matches.</p> : <>
       <MallowTable table={table} rowTestId='stock-row' />
       {visible.length < matches.length && <div className='p-2'>

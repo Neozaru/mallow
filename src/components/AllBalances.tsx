@@ -8,7 +8,7 @@ import PlatformDisplay from './PlatformDisplay';
 import getChainName from '@/utils/getChainName';
 import MallowTable from './MallowTable';
 import ApyCell from './ApyCell';
-import LoadingSpinner from './LoadingSpinner';
+import Placeholder, { LoadingStatus, TablePlaceholder } from './Placeholder';
 import EthereumAddress from './EthereumAddress';
 import Link from 'next/link';
 import { base } from 'viem/chains';
@@ -95,7 +95,7 @@ const APY = styled.div`
 
 const Earnings = styled.div`
   text-align: right;
-  span {
+  > span {
     display: block;
   }
 `;
@@ -299,17 +299,20 @@ const AllBalances: React.FC<AllBalancesProps> = ({
   const isPartial = failedSources.length > 0
 
   // While loading, the header already has its place and size, with no number in it.
-  const amount = (balanceUsd: number) => isLoading ? '…' : currency.format(balanceUsd)
+  const amount = (balanceUsd: number, width = 'w-[3.5em]') =>
+    isLoading ? <Placeholder className={`h-[0.7em] ${width}`} /> : currency.format(balanceUsd)
 
   return <>
     <ComponentHeader data-testid='header'>
       {title && <h1 className='flex flex-wrap items-center gap-2 text-sm text-grayTxt'>{title}</h1>}
       <Summary>
         <TotalWithAPY>
-          <Total data-testid={isLoading ? undefined : 'total-balance'} $isPartial={isPartial} onClick={currency.toggle}>{amount(balancesSum)}</Total>
-          <APY data-testid={isLoading ? undefined : 'total-apy'}>{isLoading ? '…' : (hasEnoughBalance ? averageAPY*100 : 0).toFixed(2)}% APY</APY>
+          <Total data-testid={isLoading ? undefined : 'total-balance'} $isPartial={isPartial} onClick={currency.toggle}>{amount(balancesSum, 'w-[4em]')}</Total>
+          <APY data-testid={isLoading ? undefined : 'total-apy'}>
+            {isLoading ? <Placeholder className='h-[0.7em] w-[2.5em]' /> : (hasEnoughBalance ? averageAPY*100 : 0).toFixed(2)}% APY
+          </APY>
         </TotalWithAPY>
-        {(isLoading || hasEnoughBalance) && <Details className={isLoading ? 'invisible' : undefined}>
+        {(isLoading || hasEnoughBalance) && <Details>
           <Earnings>
             <span>Year {amount(earnings.year)}</span>
             <span>Month {amount(earnings.month)}</span>
@@ -323,7 +326,15 @@ const AllBalances: React.FC<AllBalancesProps> = ({
     </FailedSources>}
     <StaleSources />
     {actions && <div className='pt-3'>{actions}</div>}
-    {isLoading ? <LoadingSpinner/> : <>
+    {isLoading ? <LoadingStatus>
+      {/* As high as the toggle it stands for. */}
+      <div className='flex px-2 pb-2'><Placeholder className='h-7 w-56' /></div>
+      <TablePlaceholder name='Position' columns={[
+        { header: 'Balance', lines: 2 },
+        ...(displayAccounts ? [{ header: 'Account', lines: 1 }] : []),
+        { header: 'Apy', lines: 1, alignRight: true },
+      ]} />
+    </LoadingStatus> : <>
       <div className='flex flex-row items-center justify-between px-2 pb-2'>
         <ToggleButton label='Include spot positions' enabled={countSpot} setEnabled={setCountSpot} />
       </div>

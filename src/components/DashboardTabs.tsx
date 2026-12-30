@@ -27,7 +27,7 @@ const StockTabs = ({ accountAddresses, currency, title, actions, displayAccounts
 
   return <>
     <AssetTabs selected={selected} onSelect={setSelected}
-      stocksLabel={status === 'loading' ? 'Stocks …' : status === 'failed' ? 'Stocks ⚠️' : 'Stocks'}
+      stocksLabel={status === 'failed' ? 'Stocks ⚠️' : 'Stocks'} stocksLoading={status === 'loading'}
       stocksDisabled={status === 'loading' || status === 'empty'} />
     {/* Kept mounted: its sorting and toggle survive a visit to the other tab. */}
     <div hidden={selected !== 'stable'}>{children}</div>
