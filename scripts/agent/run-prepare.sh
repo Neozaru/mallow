@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
 # agent-run, `work` job, before Claude: installs dependencies, writes .agent-context/ (issue or PR, prompt),
-# and prints the step outputs. Runs from the default branch's copy, in a checkout of the branch to work on.
+# and prints the step outputs. Runs from the default branch's copy, in a checkout of the branch to work on
+# (conflicts: of the default branch, the script checks out the PR branch itself).
 # Holds only the read-only GITHUB_TOKEN.
 #
-# Env: ROLE (fix|review), NUMBER (issue or PR), BRANCH (review), BASE, OWNER, REPO, GH_TOKEN,
+# Env: ROLE (fix|review|conflicts), NUMBER (issue or PR), BRANCH (review, conflicts), BASE, OWNER, REPO, GH_TOKEN,
 #      GITHUB_EVENT_PATH, GITHUB_OUTPUT.
-# Outputs: skip, prompt, model, timeout, claude_args.
+# Outputs: skip, prompt, model, timeout, claude_args; conflicts: quiet (nothing to publish), head, main.
 set -euo pipefail
 DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 export GH_REPO="$REPO"
@@ -33,6 +34,23 @@ case "$ROLE" in
     "$DIR/pr-context.sh" "$NUMBER" --event "$GITHUB_EVENT_PATH" --owner "$OWNER" --base "$BASE" \
       --nonce "$nonce" > .agent-context/pr.md
     prompt="$("$DIR/review-prompt.sh" --pr "$NUMBER" --branch "$BRANCH" --base "$BASE" --nonce "$nonce" --repo "$REPO")"
+    ;;
+  conflicts)
+    # We hold the branch's lock now. Since the scan, the PR may have been closed, put on hold or fixed.
+    found="$("$DIR/conflicts-find.sh" "$NUMBER" | jq -c --arg b "$BRANCH" '.[] | select(.branch == $b)')"
+    if [ -z "$found" ]; then
+      echo "### PR #$NUMBER: nothing to do anymore" >> "${GITHUB_STEP_SUMMARY:-/dev/null}"
+      printf 'skip=true\nquiet=true\n' >> "$GITHUB_OUTPUT"
+      exit 0
+    fi
+    head_sha="$(jq -r .head <<< "$found")"; main_sha="$(jq -r .main <<< "$found")"
+    printf 'head=%s\nmain=%s\n' "$head_sha" "$main_sha" >> "$GITHUB_OUTPUT"
+    git checkout -q -B "$BRANCH" "$head_sha"
+    git rev-parse HEAD > .agent-context/base-sha
+    nonce="$(openssl rand -hex 12)"
+    "$DIR/pr-context.sh" "$NUMBER" --no-trigger --base "$BASE" --nonce "$nonce" > .agent-context/pr.md
+    prompt="$("$DIR/conflicts-prompt.sh" --pr "$NUMBER" --branch "$BRANCH" --base "$BASE" --main-sha "$main_sha" \
+      --nonce "$nonce" --repo "$REPO")"
     ;;
   *) echo "run-prepare.sh: unknown role $ROLE" >&2; exit 2 ;;
 esac

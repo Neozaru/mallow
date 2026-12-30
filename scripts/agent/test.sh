@@ -30,7 +30,8 @@ case "$1 $2" in
   "issue view") case "$*" in *title,body*) echo '{"title":"T","body":"B","author":{"login":"x"},"labels":[],"comments":[],"url":"u","state":"OPEN"}' ;; *) echo "Fix the thing" ;; esac ;;
   "pr create") echo "https://example.test/pull/9" ;;
   "api repos/o/r/actions/workflows/code-audit.yml/runs?status=success&per_page=1") echo "${LAST:-}" ;;
-  "api --paginate") case "$*" in */comments\?*) echo "${COMMENT_ID:-}" ;; *) cat "$ISSUES" ;; esac ;;
+  "api --paginate") case "$*" in */comments\?*) echo "${COMMENTS:-${COMMENT_ID:-}}" ;; *) cat "$ISSUES" ;; esac ;;
+  "pr view") echo '{"title":"T","headRefName":"agent/issue-8-x","comments":[],"reviews":[],"statusCheckRollup":[],"closingIssuesReferences":[]}' ;;
   "api -X") echo "https://example.test/issues/1" ;;
   "api repos/o/r/pulls?state=open&per_page=100") echo "${OPEN_PRS:-[]}" ;;
 esac
@@ -59,6 +60,8 @@ work() { # <role> <ref> <commands>
   : > "$T/out"
   if [ "$1" = fix ]; then
     ROLE=fix NUMBER=7 BRANCH='' GITHUB_OUTPUT="$T/out" bash "$DIR/run-prepare.sh" || return 1
+  elif [ "$1" = conflicts ]; then
+    ROLE=conflicts NUMBER=5 BRANCH=agent/issue-8-x GITHUB_OUTPUT="$T/out" bash "$DIR/run-prepare.sh" || return 1
   else
     mkdir -p .agent-context agent-result; git rev-parse HEAD > .agent-context/base-sha
     printf '.agent-context/\nagent-result/\n' >> .git/info/exclude
@@ -204,9 +207,87 @@ new_remote; work review agent/issue-8-x "$WORKFLOW; echo 'Done' > .agent-context
 want="$(git -C "$T/work" rev-parse HEAD)"; publish review > /dev/null 2>&1
 check "workflowChanges on: a workflow change is pushed to the PR branch" test "$(git -C "$T/remote.git" rev-parse agent/issue-8-x)" = "$want"
 
+echo "conflicts"
+# The agent branch and main change the same line.
+conflict_remote() {
+  new_remote
+  ( cd "$T/seed" && git checkout -q -b b && echo ours > a.txt && git commit -qam ours && git push -q origin b:agent/issue-8-x &&
+    git checkout -q main && echo theirs > a.txt && git commit -qam theirs && git push -q origin main )
+}
+tip() { git -C "$T/remote.git" rev-parse "$1"; }
+pr() { # [<jq filter on the PR>] : the open PRs, as GitHub lists them
+  jq -cn '{number: 5, user: {login: "mallow-agent[bot]"}, head: {ref: "agent/issue-8-x", repo: {full_name: "o/r"}},
+    base: {ref: "main"}, labels: []}' | jq -c "[${1:-.}]"
+}
+find_prs() { # into $T/found
+  rm -rf "$T/work"; git clone -q "$T/remote.git" "$T/work"; : > "$GH_LOG"
+  ( cd "$T/work" && bash "$DIR/conflicts-find.sh" ) > "$T/found" 2> /dev/null
+}
+none() { find_prs && test "$(cat "$T/found")" = '[]'; }
+conflict_remote; OPEN_PRS="$(pr)"; export OPEN_PRS
+find_prs
+check "in conflict: selected, with the branch's lock" test "$(jq -r '.[] | "\(.number) \(.branch) \(.lock)"' "$T/found")" = '5 agent/issue-8-x agent-fix-issue-8'
+check "only reads" no grep -qE 'comment |pr (create|merge|edit)|-X' "$GH_LOG"
+OPEN_PRS="$(pr '.labels = [{name: "on-hold"}]')"; check "on-hold: skipped" none
+OPEN_PRS="$(pr '.user.login = "o"')"; check "not mallow-agent's PR: skipped" none
+OPEN_PRS="$(pr '.head.repo.full_name = "x/r"')"; check "fork PR: skipped" none
+OPEN_PRS="$(pr '.head.ref = "feat/x"')"; check "not an agent branch: skipped" none
+OPEN_PRS="$(pr '.base.ref = "other"')"; check "PR into another branch: skipped" none
+OPEN_PRS="$(pr)"
+mark="$(bash "$DIR/conflicts-find.sh" --marker "$(tip agent/issue-8-x)" "$(tip main)")"
+tried() { jq -cn --arg b "$1" --arg u "${2:-mallow-agent[bot]}" '[{user: {login: $u}, body: $b}]'; }
+COMMENTS="$(tried "$mark"$'\nno luck')"; export COMMENTS
+check "same pair of commits already tried: skipped" none
+COMMENTS="$(tried "$mark" o)"; find_prs
+check "a marker someone else wrote doesn't count" test "$(jq length "$T/found")" -eq 1
+COMMENTS="$(tried "$(bash "$DIR/conflicts-find.sh" --marker "$(tip agent/issue-8-x)" "$(tip 'main~1')")")"; find_prs
+check "tried with an earlier main: tried again" test "$(jq length "$T/found")" -eq 1
+unset COMMENTS
+new_remote; check "no conflict: nothing to run" none
+
+new_remote; work conflicts main ":" > /dev/null 2>&1
+check "after the lock, no conflict anymore: Claude is skipped, quietly" test "$(cat "$T/out")" = $'skip=true\nquiet=true'
+
+RESOLVE='git merge -q --no-ff origin/main > /dev/null 2>&1; echo both > a.txt; git commit -qam merge'
+SUMMARY="echo 'a.txt: kept both.' > .agent-context/reply.md"
+resolve() { # <commands> : the work job, then publish with its outputs
+  conflict_remote; work conflicts main "$1" > /dev/null 2>&1
+  before="$(tip agent/issue-8-x)"; main_before="$(tip main)"
+  HEAD_SHA="$(sed -n 's/^head=//p' "$T/out")" MAIN_SHA="$(sed -n 's/^main=//p' "$T/out")" publish conflicts > /dev/null 2>&1; rc=$?
+}
+marked() { said "$(bash "$DIR/conflicts-find.sh" --marker "$before" "$main_before")"; }
+unpushed() { test "$(tip agent/issue-8-x)" = "$before"; }
+resolve "$RESOLVE; $SUMMARY"
+check "prepare: on the PR branch, with a prompt" test "$(git -C "$T/work" rev-parse --abbrev-ref HEAD)" = agent/issue-8-x
+check "prepare: no unfilled placeholder" no grep -q '{{' "$T/out"
+check "prepare: merges the main it checked" grep -qF "git merge --no-ff $main_before" "$T/out"
+check "resolved: pushed to the PR branch" test "$rc" -eq 0 -a "$(tip agent/issue-8-x)" = "$(git -C "$T/work" rev-parse HEAD)"
+check "resolved: comments the summary" said 'a.txt: kept both.'
+check "resolved: names the files in conflict" said 'Files in conflict: `a.txt`'
+check "resolved: records the pair of commits" marked
+check "resolved: nothing else to report" no said 'outside the conflicts'
+resolve "$RESOLVE; echo c > c.txt; git add c.txt; git commit -qm more; $SUMMARY"
+check "a change outside the conflicts is listed" said 'check these: `c.txt`'
+resolve "$RESOLVE; echo 'Which of the two?' > .agent-context/stop.md"
+check "unsafe: no push, even with a commit" unpushed
+check "unsafe: exits 0" test "$rc" -eq 0
+check "unsafe: comments the question" said 'Which of the two?'
+check "unsafe: records the pair of commits" marked
+resolve "$SUMMARY"
+check "no merge: nothing pushed" unpushed
+check "no merge: records the pair" marked
+resolve "git merge -q origin/main > /dev/null 2>&1; git commit -qam markers; $SUMMARY"
+check "markers left: says so" said 'conflict markers are left'
+check "markers left: nothing pushed" unpushed
+resolve ":"
+check "no summary: comments the failure, records the pair" marked
+check "no summary: no label touched" no said '--remove-label'
+unset OPEN_PRS
+rc=0 # the e2e checks fed by a pipe (subshell) read the last rc set here
+
 echo "config and comment"
 cd "$DIR/../.." || exit 1
-for r in fix review prReview discovery audit auditFull explore; do check "config: $r" bash "$DIR/claude-config.sh" "$r"; done
+for r in fix review conflicts prReview discovery audit auditFull explore; do check "config: $r" bash "$DIR/claude-config.sh" "$r"; done
 check "config: unknown role refused" no bash "$DIR/claude-config.sh" nope
 echo '{"verdict":"looks_good","blocking":[],"nits":[],"ci":[]}' > "$T/review.json"; echo CLAUDE.md > "$T/sensitive"
 comment() { bash "$DIR/pr-review-comment.sh" --sha abcdefg1 --model m --run-url u --review "$T/review.json" --sensitive "$1"; }

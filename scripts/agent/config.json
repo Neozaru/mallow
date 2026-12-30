@@ -28,6 +28,20 @@
       "Bash(git push:*)", "Bash(curl:*)", "Bash(wget:*)", "Bash(env:*)", "Bash(printenv:*)"
     ]
   },
+  "conflicts": {
+    "model": "claude-sonnet-5-6",
+    "maxTurns": 100,
+    "timeoutMinutes": 45,
+    "permissionMode": "acceptEdits",
+    "allowedTools": [
+      "Read", "Glob", "Grep", "Edit", "Write", "TodoWrite",
+      "Bash(yarn:*)", "Bash(git:*)", "Bash(ls:*)", "Bash(wc:*)", "Bash(mkdir:*)", "Bash(rm:*)", "Bash(mv:*)"
+    ],
+    "disallowedTools": [
+      "Read(//proc/**)", "WebSearch", "WebFetch",
+      "Bash(git push:*)", "Bash(curl:*)", "Bash(wget:*)", "Bash(env:*)", "Bash(printenv:*)"
+    ]
+  },
   "prReview": {
     "model": "claude-opus-5-6",
     "maxTurns": 60,

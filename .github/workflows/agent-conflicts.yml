@@ -1,0 +1,82 @@
+# Conflicts on mallow-agent's open PRs: after a PR is merged into main, a script looks for the ones that now conflict
+# with it, and one agent-run for each merges main into its branch. Never merges a PR, never pushes to main.
+# See docs/agent/workflow.md and docs/decisions/0023.
+#
+# Kill switch: the same repo variable as agent-fix, AGENT_FIX_DISABLED=true, or disable this workflow.
+# A PR with the label `on-hold` is left alone.
+name: agent-conflicts
+
+on:
+  # Not `push`: claude-code-action refuses that event.
+  pull_request:
+    types: [closed]
+    branches: [main]
+  workflow_dispatch:
+
+# GITHUB_TOKEN stays minimal: every write goes through the App token, in agent-run's publish job.
+permissions:
+  contents: read
+
+# One scan and its fixes at a time. Of the runs that wait, only the newest is kept: each one scans every PR again.
+# A PR closed without a merge (or from a fork) gets a group of its own: it must not take a waiting run's place.
+concurrency:
+  group: agent-conflicts-${{ (github.event_name == 'workflow_dispatch' || (github.event.pull_request.merged && github.event.pull_request.head.repo.full_name == github.repository)) && 'main' || github.run_id }}
+  cancel-in-progress: false
+
+jobs:
+  # A script, no Claude. A merged fork PR gets no secrets: run the workflow by hand after one.
+  find:
+    if: >-
+      vars.AGENT_FIX_DISABLED != 'true' &&
+      (github.event_name == 'workflow_dispatch' ||
+       (github.event.pull_request.merged == true &&
+        github.event.pull_request.head.repo.full_name == github.repository))
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      prs: ${{ steps.find.outputs.prs }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          fetch-depth: 0 # every branch
+          persist-credentials: false
+
+      - name: PRs in conflict
+        id: find
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          BASE: ${{ github.event.repository.default_branch }}
+        run: |
+          prs="$(bash scripts/agent/conflicts-find.sh)"
+          echo "prs=$prs" >> "$GITHUB_OUTPUT"
+
+  resolve:
+    needs: find
+    if: needs.find.outputs.prs != '[]'
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        pr: ${{ fromJSON(needs.find.outputs.prs) }}
+    # The lock of agent-fix and agent-review for this branch: two runs never push to it at the same time.
+    concurrency:
+      group: ${{ matrix.pr.lock }}
+      cancel-in-progress: false
+      queue: max
+    permissions:
+      contents: read
+      issues: read
+      pull-requests: read
+      checks: read
+      statuses: read
+    uses: ./.github/workflows/agent-run.yml
+    with:
+      role: conflicts
+      number: ${{ matrix.pr.number }}
+      branch: ${{ matrix.pr.branch }}
+    secrets: inherit

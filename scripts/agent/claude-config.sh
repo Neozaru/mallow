@@ -3,7 +3,7 @@
 # and `claude_args` (the flags for claude-code-action). Model, turns, time and tools are changed there,
 # never in .github/workflows/.
 #
-# Usage: scripts/agent/claude-config.sh <fix|review|prReview|discovery|audit|auditFull|explore> >> "$GITHUB_OUTPUT"
+# Usage: scripts/agent/claude-config.sh <fix|review|conflicts|prReview|discovery|audit|auditFull|explore> >> "$GITHUB_OUTPUT"
 set -euo pipefail
 DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 role="${1:?role required}"
