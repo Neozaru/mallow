@@ -1,7 +1,6 @@
 /** How a tokenized stock is drawn, on the Dashboard and in Explore. */
 import { useState } from 'react'
-import { base } from 'viem/chains'
-import type { StockIssuer, StockVersion } from '@/lib/stocks'
+import { STOCK_CHAIN_NAMES, type StockIssuer, type StockVersion } from '@/lib/stocks'
 
 export const sign = (value: number) => value > 0 ? '+' : value < 0 ? '−' : ''
 
@@ -35,19 +34,20 @@ type StockNameProps = {
   stock: { name: string; symbol: string; ticker: string; logo: string | null };
   /** A third line: who issued the token, and on which chain. */
   origin?: string;
+  /** A last, marked line: what the holder should know about this token. */
+  notice?: string;
   brokenLogos: ReadonlySet<string>;
   onBrokenLogo: (url: string) => void;
 }
 
-const ISSUER_NAMES: Record<StockIssuer, string> = { xstocks: 'xStocks', coinbase: 'Coinbase' }
-const CHAIN_NAMES: Record<string, string> = { solana: 'Solana', [base.id]: 'Base' }
+const ISSUER_NAMES: Record<StockIssuer, string> = { xstocks: 'xStocks', coinbase: 'Coinbase', backed: 'Backed' }
 
 /** "Coinbase · Base": tells apart the same stock from two issuers (ADR 0019). */
 export const stockOrigin = ({ issuer, chainId }: Pick<StockVersion, 'issuer' | 'chainId'>) =>
-  `${ISSUER_NAMES[issuer]} · ${CHAIN_NAMES[chainId]}`
+  `${ISSUER_NAMES[issuer]} · ${STOCK_CHAIN_NAMES[chainId]}`
 
 /** The first cell of a stock's row: logo, name, symbol and, if given, its origin. */
-export function StockName({ stock: { name, symbol, ticker, logo }, origin, brokenLogos, onBrokenLogo }: StockNameProps) {
+export function StockName({ stock: { name, symbol, ticker, logo }, origin, notice, brokenLogos, onBrokenLogo }: StockNameProps) {
   return <div className='flex items-center gap-3'>
     <StockLogo src={logo && !brokenLogos.has(logo) ? logo : null} ticker={ticker} onError={() => logo && onBrokenLogo(logo)} />
     {/* `w-0`: a long name is cut, instead of widening its column or wrapping. */}
@@ -55,6 +55,7 @@ export function StockName({ stock: { name, symbol, ticker, logo }, origin, broke
       <div className='truncate' title={name}>{name}</div>
       <div className='truncate text-[13px] text-grayTxt'>{symbol}</div>
       {origin && <div className='truncate text-[11px] text-grayTxt' title={origin}>{origin}</div>}
+      {notice && <div className='text-[11px] text-[#fbbf24]'>{notice}</div>}
     </div>
   </div>
 }

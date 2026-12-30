@@ -68,7 +68,7 @@ export const RATE_LIMITS = {
   balances: 100_000, // e.g. 10 full requests of 20 accounts x 500 tokens per minute
   positions: 300, // accounts, not cached: e.g. 15 full requests of 20 accounts per minute
   'solana-balances': 120, // accounts: 2 RPC calls each
-  stocks: 120, // accounts: 2 RPC calls each (Solana) or 3 (Base), and prices
+  stocks: 120, // accounts: 2 RPC calls each (Solana) or about 10 (EVM, 7 chains), and prices
   'stock-list': 60, // the whole list, from the 6 h cache
   'stock-prices': 150, // tokens: 15 pages of Explore (ADR 0018)
   'sexydai-assets': 60,

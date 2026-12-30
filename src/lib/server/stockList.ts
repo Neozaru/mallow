@@ -1,7 +1,8 @@
 /**
  * The stocks mallow knows, from each issuer's own public list (ADR 0017, 0019): a token is a stock only if its address
  * is in it. https://docs.xstocks.fi/apis/openapi and https://docs.base.org/sdks/tokenized-stocks/overview (public, no
- * key). Server only, read-only. The lists are read and cached apart: one failing doesn't hide the other.
+ * key). Server only, read-only. The lists are read and cached apart: one failing doesn't hide the other. Backed's
+ * bTokens are a fixed list (`./backedStocks`).
  */
 import { LRUCache } from 'lru-cache'
 import { isAddress } from 'viem'
@@ -10,6 +11,7 @@ import { fetchJson } from '@/adapters/fetchJson'
 import mallowConfig from '@/mallow.config'
 import { isSolanaAddress } from '@/lib/solana'
 import type { Stock, StockIssuer } from '@/lib/stocks'
+import { BACKED_STOCKS } from './backedStocks'
 import { STOCK_LIST_CACHE_TTL_MS, STOCK_SOURCE_TIMEOUT_MS } from './limits'
 
 export const STOCK_LIST_URL = `${mallowConfig.stockIssuers.xstocks.apiUrl}/assets`
@@ -33,7 +35,7 @@ type AssetPage = { nodes?: Asset[]; page?: { hasNextPage?: unknown } }
 const text = (...values: unknown[]) => values.find((v): v is string => typeof v === 'string' && v !== '')
 
 /** The issuer's logo, only as https on its own host. Never a reason to fail the list. */
-function issuerLogo(value: unknown, issuer: StockIssuer): string | null {
+function issuerLogo(value: unknown, issuer: 'xstocks' | 'coinbase'): string | null {
   if (typeof value !== 'string' || !URL.canParse(value)) return null
   const { protocol, host, href } = new URL(value)
   return protocol === 'https:' && host === mallowConfig.stockIssuers[issuer].logoHost ? href : null
@@ -120,7 +122,11 @@ export async function fetchCoinbaseStockList(): Promise<Stock[]> {
   assertShape(false, `more than ${MAX_PAGES} pages`, COINBASE_STOCK_LIST_URL)
 }
 
-const fetchers: Record<StockIssuer, () => Promise<Stock[]>> = { xstocks: fetchStockList, coinbase: fetchCoinbaseStockList }
+const fetchers: Record<StockIssuer, () => Promise<Stock[]>> = {
+  xstocks: fetchStockList,
+  coinbase: fetchCoinbaseStockList,
+  backed: async () => BACKED_STOCKS, // a fixed list: nothing to read, nothing that can fail
+}
 
 const cache = new LRUCache<StockIssuer, Stock[]>({
   max: Object.keys(fetchers).length,

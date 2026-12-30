@@ -1,0 +1,1 @@
+- The Dashboard's Stocks tab now shows Backed's stock tokens (bCOIN, bTSLA, bNVDA... and their wrapped versions) held by your EVM wallets, marked as being replaced by xStocks.

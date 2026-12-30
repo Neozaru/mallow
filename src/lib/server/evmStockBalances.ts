@@ -1,15 +1,20 @@
 /**
- * What EVM wallets hold of tokenized stocks (ADR 0019). Server only, read-only: `balanceOf` of every listed token, then
- * `uiMultiplier()` of the held ones (https://docs.base.org/specifications/b20/tokenized-stocks).
+ * What EVM wallets hold of tokenized stocks on one chain (ADR 0019). Server only, read-only: `balanceOf` of every listed
+ * token, then what turns a held one into shares: `uiMultiplier()` for Coinbase
+ * (https://docs.base.org/specifications/b20/tokenized-stocks), `convertToAssets` for a wrapped bToken (ERC-4626,
+ * https://eips.ethereum.org/EIPS/eip-4626). A bToken's own balance is already in shares.
  */
 import { formatUnits, parseAbi, parseUnits } from 'viem'
 import { getServerClient } from '@/adapters/context/server'
-import type { CoinbaseStockVersion, Holding } from '@/lib/stocks'
+import type { EvmStockVersion, Holding } from '@/lib/stocks'
 import { balanceKey, getChainBalances } from './balancesCache'
 import { STOCK_BALANCES_BATCH_BYTES } from './limits'
 
-/** ERC-8056: https://eips.ethereum.org/EIPS/eip-8056. 18 decimals. */
-const multiplierAbi = parseAbi(['function uiMultiplier() view returns (uint256)'])
+/** ERC-8056: https://eips.ethereum.org/EIPS/eip-8056 (18 decimals), and ERC-4626. */
+const sharesAbi = parseAbi([
+  'function uiMultiplier() view returns (uint256)',
+  'function convertToAssets(uint256 shares) view returns (uint256)',
+])
 const ONE = parseUnits('1', 18)
 
 export type EvmStockHoldings = {
@@ -21,17 +26,17 @@ export type EvmStockHoldings = {
   fetchedAt: number;
 }
 
-/** Never throws. A failed read is never an amount of 0. `force` refetches the balances. */
+/** `tokens`: those of this chain. Never throws. A failed read is never an amount of 0. `force` refetches the balances. */
 export async function readEvmStockHoldings(
   chainId: number,
   accounts: EvmAddressInternal[],
-  tokens: CoinbaseStockVersion[],
+  tokens: EvmStockVersion[],
   { force = false }: { force?: boolean } = {}
 ): Promise<EvmStockHoldings> {
   // EVM addresses ignore case, but viem refuses a wrong checksum: call with lowercase ones.
   const addresses = tokens.map(token => token.address.toLowerCase() as EvmAddressInternal)
   const failed = new Set<EvmAddressInternal>()
-  const raw = new Map<CoinbaseStockVersion, { balance: bigint; holders: EvmAddressInternal[] }>()
+  const raw = new Map<EvmStockVersion, { balance: bigint; holders: EvmAddressInternal[] }>()
   let fetchedAt = Date.now()
 
   // One account at a time (cached 60 s), so a failure names the wallet.
@@ -58,36 +63,46 @@ export async function readEvmStockHoldings(
   }))
 
   const held = [...raw.keys()]
-  let multipliers: (bigint | null)[] = held.map(() => null)
-  if (held.length) {
+  // The tokens whose shares need one more read: the multiplier, or what a wrapped balance is worth.
+  const asked = held.filter(token => token.shares !== 'rebasing')
+  const answers = new Map<EvmStockVersion, bigint>()
+  if (asked.length) {
     try {
       // From the chain, not the list, which can be 6 h old.
       const results = await getServerClient(chainId).multicall({
         allowFailure: true,
         batchSize: STOCK_BALANCES_BATCH_BYTES,
-        contracts: held.map(token => ({
+        contracts: asked.map(token => ({
           address: token.address.toLowerCase() as EvmAddressInternal,
-          abi: multiplierAbi,
-          functionName: 'uiMultiplier' as const,
+          abi: sharesAbi,
+          ...(token.shares === 'erc4626'
+            ? { functionName: 'convertToAssets' as const, args: [raw.get(token)!.balance] as const }
+            : { functionName: 'uiMultiplier' as const }),
         })),
       })
-      multipliers = results.map(result => result.status === 'success' && result.result > BigInt(0) ? result.result : null)
+      results.forEach((result, i) => {
+        const value = result.result as bigint | undefined
+        if (result.status === 'success' && value! > BigInt(0)) answers.set(asked[i], value!)
+      })
     } catch (error) {
-      console.error(`stocks: chain ${chainId} multipliers failed:`, (error as Error).name)
+      console.error(`stocks: chain ${chainId} share reads failed:`, (error as Error).name)
     }
   }
 
   const holdings = new Map<EvmAddressInternal, Holding>()
-  held.forEach((token, i) => {
+  held.forEach(token => {
     const { balance, holders } = raw.get(token)!
-    const multiplier = multipliers[i]
-    if (multiplier === null) {
+    const answer = answers.get(token)
+    const shares = token.shares === 'rebasing' ? balance
+      : answer === undefined ? null
+        : token.shares === 'erc4626' ? answer : balance * answer / ONE // as balanceOfUI
+    if (shares === null) {
       holders.forEach(account => failed.add(account))
       return
     }
     holdings.set(token.address, {
       tokens: Number(formatUnits(balance, token.decimals)),
-      shares: Number(formatUnits(balance * multiplier / ONE, token.decimals)), // as balanceOfUI
+      shares: Number(formatUnits(shares, token.decimals)), // a bToken has the decimals of its wrapper (18)
     })
   })
   return { holdings, failedWallets: accounts.filter(account => failed.has(account)), fetchedAt }

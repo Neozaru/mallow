@@ -5,6 +5,9 @@
  * (https://docs.xstocks.fi/apis/openapi). A DEX pool price is per raw token: never use one for them, their amount
  * (`uiAmount`) already includes the multiplier.
  *
+ * Backed bTokens (issue #116): **per share**, the issuer's quote only, the same as for the xStock of the same share. A
+ * bToken's balance is already in shares, and a wrapped one is converted to them.
+ *
  * Coinbase (ADR 0019): **per token**, so it is multiplied by tokens, never by shares. DefiLlama coins
  * (https://api-docs.defillama.com/llms.txt), else DexScreener (https://docs.dexscreener.com/api/reference).
  */
@@ -13,7 +16,7 @@ import { base } from 'viem/chains'
 import { assertShape } from '@/adapters/errors'
 import { fetchJson } from '@/adapters/fetchJson'
 import mallowConfig from '@/mallow.config'
-import type { Quote, StockPrice } from '@/lib/stocks'
+import type { BackedStockVersion, Quote, StockPrice } from '@/lib/stocks'
 import {
   SHORT_CACHE_TTL_MS, STOCK_PRICE_CACHE_MAX_ENTRIES, STOCK_PRICE_CACHE_TTL_MS, STOCK_SOURCE_TIMEOUT_MS,
 } from './limits'
@@ -82,18 +85,22 @@ export function hasSplitAround(body: CorporateActions, symbol: string, now = Dat
   })
 }
 
-/** The issuer's indicative USD price per share. null: it has none, or a split is too close. Throws when a read fails. */
-export async function fetchIssuerPrice(symbol: string): Promise<number | null> {
+/**
+ * The issuer's indicative USD price per share. null: it has none, or a split is too close. Throws when a read fails.
+ * `splitSymbol`: the token the issuer's corporate actions name, when it isn't the priced one.
+ */
+export async function fetchIssuerPrice(symbol: string, splitSymbol = symbol): Promise<number | null> {
   const api = mallowConfig.stockIssuers.xstocks.apiUrl
   const encoded = encodeURIComponent(symbol)
   const signal = AbortSignal.timeout(STOCK_SOURCE_TIMEOUT_MS)
   const [actions, data] = await Promise.all([
     fetchJson<CorporateActions>(
-      `${api}/corporate-actions/upcoming?symbol=${encoded}&pageSize=100&sortBy=createdTimeUtc&sortOrder=desc`, { signal }),
+      `${api}/corporate-actions/upcoming?symbol=${encodeURIComponent(splitSymbol)}&pageSize=100&sortBy=createdTimeUtc&sortOrder=desc`,
+      { signal }),
     fetchJson<{ quote?: unknown }>(`${api}/assets/${encoded}/price-data`, { signal }),
   ])
   assertShape(data && (data.quote === null || typeof data.quote === 'number'), `${symbol}: price-data quote`)
-  return !hasSplitAround(actions, symbol) && isPrice(data.quote) ? data.quote : null
+  return !hasSplitAround(actions, splitSymbol) && isPrice(data.quote) ? data.quote : null
 }
 
 export const DEFILLAMA_COINS_URL = 'https://coins.llama.fi'
@@ -300,4 +307,31 @@ export async function getCoinbaseStockPrices(tokens: EvmToken[], { force = false
   }
 
   return new Map([...prices].map(([address, price]): [EvmAddressInternal, Quote] => [address, { ...price, per: 'token' }]))
+}
+
+/**
+ * bToken symbol → USD price **per share** (issue #116): the issuer's indicative quote, with no 24h change. Never throws:
+ * a token without a price has `price: null`. `force` refetches.
+ */
+export async function getBackedStockPrices(
+  tokens: Pick<BackedStockVersion, 'quoteSymbol' | 'replacedBy'>[],
+  { force = false }: { force?: boolean } = {}
+) {
+  // One price per product, whatever the chain, wrapped or not: here its symbol stands for an address.
+  const products = [...new Map(tokens.map(({ quoteSymbol, replacedBy }) =>
+    [quoteSymbol, { address: quoteSymbol, splitSymbol: replacedBy ?? quoteSymbol }])).values()]
+  const { prices, missing, store } =
+    priceBatch<string, typeof products[number]>(products, token => `backed:${token.address}`, force)
+
+  await Promise.all(missing.map(async token => {
+    try {
+      const quote = await fetchIssuerPrice(token.address, token.splitSymbol)
+      store(token, quote === null ? NO_PRICE : { price: quote, priceSource: 'issuer', change24h: null }, false)
+    } catch (error) {
+      console.error(`stock prices: issuer failed for ${token.address}:`, (error as Error).message.slice(0, 200))
+      store(token, NO_PRICE, true)
+    }
+  }))
+
+  return new Map([...prices].map(([symbol, price]): [string, Quote] => [symbol, { ...price, per: 'share' }]))
 }

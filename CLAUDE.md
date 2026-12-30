@@ -32,8 +32,10 @@ The repo folder is `stabledancer` (old name): don't rename anything.
   a stock only if its address is in the issuer's own list, never by name or symbol. Amounts are shown in shares.
   xStocks: the RPC's `uiAmount` (multiplier included), so the price is **per share**, never a DEX pool's (per raw
   token). Coinbase: shares = `balanceOf × uiMultiplier() / 1e18`, and its sources price **per token**, so
-  value = **tokens** × price (`valueHolding`, `src/lib/stocks.ts`): never count the multiplier twice. A missing price
-  or failed read is reported, never `0`. Their sources are checked by `yarn test:adapters`.
+  value = **tokens** × price (`valueHolding`, `src/lib/stocks.ts`): never count the multiplier twice. Backed bTokens
+  (being withdrawn: Dashboard only): a fixed list copied from the issuer (`src/lib/server/backedStocks.ts`);
+  `balanceOf` is already in shares, a wrapped one goes through `convertToAssets`, price **per share** (the issuer's
+  quote). A missing price or failed read is reported, never `0`. Their sources are checked by `yarn test:adapters`.
 - **No secrets in the repo.** The only RPC env var is `ALCHEMY_API_KEY` (server-only, read with
   `process.env`; never `NEXT_PUBLIC_*`, which is sent to every visitor). See `.env.example`. Exchange API
   keys live in the user's browser only.

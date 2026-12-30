@@ -1,6 +1,13 @@
 /** Tokenized stocks (ADR 0017, 0018, 0019): the shapes and rules of the stock routes. No server import: the browser can use it. */
+import { arbitrum, avalanche, base, gnosis, mainnet, polygon, sonic } from 'viem/chains'
 
-export type StockIssuer = 'xstocks' | 'coinbase'
+export type StockIssuer = 'xstocks' | 'coinbase' | 'backed'
+
+/** The chains stocks are on. */
+export const STOCK_CHAIN_NAMES: Record<string, string> = {
+  solana: 'Solana', [base.id]: 'Base', [mainnet.id]: 'Ethereum', [arbitrum.id]: 'Arbitrum', [gnosis.id]: 'Gnosis',
+  [polygon.id]: 'Polygon', [avalanche.id]: 'Avalanche', [sonic.id]: 'Sonic',
+}
 
 type VersionBase = {
   symbol: string;
@@ -14,7 +21,23 @@ export type XStockVersion = VersionBase & { issuer: 'xstocks'; chainId: 'solana'
  */
 export type CoinbaseStockVersion = VersionBase &
   { issuer: 'coinbase'; chainId: number; address: EvmAddressInternal; decimals: number; shares: 'erc8056' }
-export type StockVersion = XStockVersion | CoinbaseStockVersion
+/**
+ * A Backed bToken (issue #116), from the fixed list of `lib/server/backedStocks`. `shares`: `rebasing`, the balance is
+ * already in shares; `erc4626`, a wrapped one, converted by its own `convertToAssets`.
+ */
+export type BackedStockVersion = VersionBase & {
+  issuer: 'backed';
+  chainId: number;
+  address: EvmAddressInternal;
+  decimals: number;
+  shares: 'rebasing' | 'erc4626';
+  /** The bToken whose price per share values it (itself when not wrapped). */
+  quoteSymbol: string;
+  /** The xStock that replaces it, null when the issuer lists none of the same ISIN. */
+  replacedBy: string | null;
+}
+export type EvmStockVersion = CoinbaseStockVersion | BackedStockVersion
+export type StockVersion = XStockVersion | EvmStockVersion
 /** `isin`: of the underlying share, the same across issuers. */
 export type Stock = { isin: string; ticker: string; name: string; versions: StockVersion[] }
 
@@ -24,7 +47,7 @@ export type StockPrice = {
   change24h: number | null; // of the price, decimal fraction (-0.01 = -1 %)
 }
 
-/** A source's price, and what it is per (ADR 0019): xStocks' are per share, Coinbase's per token. */
+/** A source's price, and what it is per (ADR 0019): xStocks' and bTokens' are per share, Coinbase's per token. */
 export type Quote = StockPrice & { per: 'token' | 'share' }
 /** `tokens`: balance / 10^decimals. `shares`: with dividends and splits. */
 export type Holding = { tokens: number; shares: number }
@@ -46,13 +69,16 @@ export type StockRow = StockVersion & Omit<Stock, 'versions'> & StockPrice & {
   value: number | null; // USD, null without a price
 }
 
+/** A wallet with something that couldn't be read on this chain. */
+export type FailedStockWallet = { address: WalletAddress; chainId: number | 'solana' }
+
 export type StocksResponse = {
   stocks: StockRow[];
   /**
    * What the answer may be missing. `lists`: the issuers whose stock list couldn't be read, so nothing is known of
    * their stocks.
    */
-  failures: { lists: StockIssuer[]; wallets: WalletAddress[]; prices: string[] /* symbols */ };
+  failures: { lists: StockIssuer[]; wallets: FailedStockWallet[]; prices: string[] /* symbols */ };
   fetchedAt: number;
 }
 
@@ -128,18 +154,24 @@ export function stocksStatus({ hasWallet, isPending, isError, answer }: {
   return answer.stocks.length ? 'held' : 'empty'
 }
 
-const LIST_NAMES: Record<StockIssuer, string> = { xstocks: 'xStocks list', coinbase: 'Coinbase stocks list' }
+const LIST_NAMES: Record<StockIssuer, string> =
+  { xstocks: 'xStocks list', coinbase: 'Coinbase stocks list', backed: 'Backed bTokens list' }
 
-/** An EVM wallet's stocks are read on Base only (ADR 0019): its warning says so. */
-const walletName = (address: WalletAddress) => address.startsWith('0x')
-  ? `wallet ${address.slice(0, 6)}...${address.slice(-4)} (Base)`
-  : `wallet ${address.slice(0, 5)}...${address.slice(-4)}`
+/** One name per wallet. An EVM wallet is read chain by chain: its name says which failed. */
+function walletNames(wallets: FailedStockWallet[]): string[] {
+  const byAddress = new Map<WalletAddress, (number | 'solana')[]>()
+  for (const { address, chainId } of wallets) byAddress.set(address, [...(byAddress.get(address) ?? []), chainId])
+  return [...byAddress].map(([address, chainIds]) => address.startsWith('0x')
+    ? `wallet ${address.slice(0, 6)}...${address.slice(-4)} (${chainIds.map(id => STOCK_CHAIN_NAMES[id]).join(', ')})`
+    : `wallet ${address.slice(0, 5)}...${address.slice(-4)}`)
+}
 
 /** What the warning names. */
 export function failedStockSources({ lists, wallets, prices }: StocksResponse['failures']): string[] {
   return [
     ...lists.map(issuer => LIST_NAMES[issuer]),
-    ...wallets.map(walletName),
-    ...prices.map(symbol => `price of ${symbol}`),
+    ...walletNames(wallets),
+    // The same token can lack a price on several chains: named once.
+    ...[...new Set(prices)].map(symbol => `price of ${symbol}`),
   ]
 }
