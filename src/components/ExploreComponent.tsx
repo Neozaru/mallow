@@ -18,6 +18,7 @@ import getChainName from '@/utils/getChainName';
 import AssetTabs, { type AssetTab } from './AssetTabs';
 import ExploreStocks from './ExploreStocks';
 import StaleSources from './StaleSources';
+import { isListedInExplore } from '@/lib/isListedInExplore';
 
 const Container = styled.div`
   padding-top: 10px;
@@ -66,11 +67,12 @@ const StableOpportunities = () => {
   const [debouncedTextFilter] = useDebounce(textFilter, 500)
 
   const filteredOpportunities = useMemo(() => {
+    const listed = opportunities.filter(op => isListedInExplore(op))
     const trimmedTextFilter = debouncedTextFilter.trim().toLocaleLowerCase()
     if (trimmedTextFilter === '') {
-      return opportunities
+      return listed
     }
-    return opportunities.filter(
+    return listed.filter(
       op => [op.poolName, op.platform, getChainName(op.chainId)].some(text => text.toLocaleLowerCase().includes(trimmedTextFilter))
     )
   }, [opportunities, debouncedTextFilter])
