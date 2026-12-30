@@ -455,6 +455,30 @@ test('Add and remove a manual position with a decimal amount', async ({ page }) 
   expect((await readSettings(page)).manualPositions).toEqual([])
 })
 
+// The name is free text: a currency in it must not convert the value, typed in USD.
+for (const name of ['Savings account', 'USDC on Nexo', 'EURC on Nexo', 'BTC lending']) {
+  test(`A manual position of $1,000 named "${name}" counts for $1,000`, async ({ page }) => {
+    await watchAddresses(page, [testAddresses[0]])
+    await page.goto('/dashboard')
+    await button(page, '+ Add').click()
+    await button(page, 'Manual position').click()
+    await page.getByLabel('Name').fill(name)
+    await page.getByLabel('Value (USD)').fill('1000')
+    await page.getByLabel('APY').fill('0.05')
+    await button(page, 'Save').click()
+    // The position alone, so that the total is its value.
+    await button(page, 'Sources (2)').click()
+    await button(page, `Remove wallet ${testAddresses[0]}`).click()
+    await button(page, 'Close').click()
+    await waitUntilLoaded(page, TIMEOUT)
+    await expect(page.getByTestId('table-row')).toHaveCount(1)
+    await expect(page.getByTestId('table-row')).toContainText(name)
+    // Not only for the moment before the exchange rates are there.
+    await page.waitForTimeout(2_000)
+    await expect(page.getByTestId('total-balance')).toHaveText('$1,000', { timeout: TIMEOUT })
+  })
+}
+
 // What the Settings page wrote and exported before the portfolio moved to the Dashboard.
 const oldExport = {
   apiKeys: {

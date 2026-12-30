@@ -13,8 +13,11 @@ const supportedCurrencies = ['USD', 'EUR', 'JPY', 'BTC']
 
 type OnChainPosition = YieldPositionOnChain | YieldPositionSolana
 
-const getPositionCurrency = (position: OnChainPosition) => {
-  const { symbol } = position
+const getPositionCurrency = ({ type, symbol }: Pick<YieldPositionAnyWithCurrencyInfo, 'type' | 'symbol'>) => {
+  // A manual position is typed in USD, and its symbol is the name the user gave it.
+  if (type === 'manual') {
+    return 'USD'
+  }
   const currencyFromSymbol = supportedCurrencies.find(currency => symbol.includes(currency))
   if (currencyFromSymbol) {
     return currencyFromSymbol
