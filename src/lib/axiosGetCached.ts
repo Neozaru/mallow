@@ -8,7 +8,7 @@ const axiosGetCache = {};
 // Function with caching and retry logic
 export const axiosGetCached = async <T>(
   url: string,
-  cacheExpiry?: number,
+  cacheExpiry: number, // ms. Required: an answer kept for ever hides what the source changes
   maxRetries = 0
 ): Promise<AxiosResponse<T>> => {
   const currentTime = Date.now();
@@ -16,7 +16,7 @@ export const axiosGetCached = async <T>(
   // Check cache validity
   if (
     axiosGetCache[url] &&
-    (!cacheExpiry || currentTime - axiosGetCache[url].timestamp < cacheExpiry)
+    currentTime - axiosGetCache[url].timestamp < cacheExpiry
   ) {
     return axiosGetCache[url].data; // Return cached response if valid
   }

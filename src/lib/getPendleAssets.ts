@@ -2,6 +2,7 @@ import { isAxiosError } from 'axios';
 import { flatten, map } from 'lodash';
 import { toAdapterError, type AdapterErrorKind } from '@/adapters/errors'
 import { axiosGetCached } from './axiosGetCached'
+import { PENDLE_CACHE_TTL_MS } from './server/limits'
 
 type PendleAssetInfo = {
   name: string;
@@ -27,8 +28,8 @@ type PendleAssetRates = {
 }
 
 const getPendleAssetsForChain = async ({ marketNames, chainId }) => {
-    const { data: activeMarkets } = await axiosGetCached<PendleMarketsResponse>(`https://api-v2.pendle.finance/core/v1/${chainId}/markets/active`)
-    const { data: inactiveMarkets } = await axiosGetCached<PendleMarketsResponse>(`https://api-v2.pendle.finance/core/v1/${chainId}/markets/inactive`)
+    const { data: activeMarkets } = await axiosGetCached<PendleMarketsResponse>(`https://api-v2.pendle.finance/core/v1/${chainId}/markets/active`, PENDLE_CACHE_TTL_MS)
+    const { data: inactiveMarkets } = await axiosGetCached<PendleMarketsResponse>(`https://api-v2.pendle.finance/core/v1/${chainId}/markets/inactive`, PENDLE_CACHE_TTL_MS)
 
     const activeStablecoinMarkets = activeMarkets.markets.filter(market => marketNames.includes(market.name))
     const inactiveStablecoinMarkets = inactiveMarkets.markets.filter(market => marketNames.includes(market.name))
@@ -37,7 +38,7 @@ const getPendleAssetsForChain = async ({ marketNames, chainId }) => {
     }
     
     const marketRatesPromises = map(activeStablecoinMarkets, 'address').map(marketAddress => {
-      return axiosGetCached<PendleAssetRates>(`https://api-v2.pendle.finance/core/v1/sdk/${chainId}/markets/${marketAddress}/swapping-prices`)
+      return axiosGetCached<PendleAssetRates>(`https://api-v2.pendle.finance/core/v1/sdk/${chainId}/markets/${marketAddress}/swapping-prices`, PENDLE_CACHE_TTL_MS)
     })
     const marketRatesResult = await Promise.all(marketRatesPromises)
     const marketRates = map(marketRatesResult, 'data')
