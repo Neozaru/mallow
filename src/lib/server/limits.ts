@@ -36,6 +36,12 @@ export const ADAPTER_CACHE_MAX_ENTRIES = 100
 /** TTL of a result with `partialFailures`, or computed while a dependency failed (fallback used). */
 export const SHORT_CACHE_TTL_MS = 10_000
 
+/**
+ * Pendle's market lists and rates, kept by URL. No longer than the `staleTimeMs` of `pendle-pt`, so that each refresh
+ * of the adapter reads Pendle again. It only spares Pendle repeated calls to /api/defi/pendle/assets.
+ */
+export const PENDLE_CACHE_TTL_MS = 30_000
+
 /** Balances cache TTL, keyed by (chainId, sorted accounts, sorted tokens), on Solana by (account, mints). 0 = no cache. */
 export const BALANCES_CACHE_TTL_MS = 60_000
 /** Max cached balance entries (one per chain per distinct accounts/tokens set). */
