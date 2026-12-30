@@ -16,17 +16,13 @@ const formatAmount = (amount: number) => new Intl.NumberFormat('en-US', amount <
 const formatChange = (usd: number | null, currency: DisplayCurrency) =>
   usd === null ? '—' : `${sign(usd)}${currency.format(Math.abs(usd))}`
 
-/** Backed is winding its bTokens down: https://backed.fi/news-updates/the-future-is-xstocks-upgrading-btokens */
-const replacedNotice = (row: StockRow) =>
-  row.issuer === 'backed' ? `Being replaced by ${row.replacedBy ?? 'an xStock'}` : undefined
-
 const columnHelper = createColumnHelper<StockRow>()
 
 const columns = (currency: DisplayCurrency, brokenLogos: ReadonlySet<string>, onBrokenLogo: (url: string) => void) => [
   columnHelper.accessor('name', {
     header: () => <span>Stock</span>,
     cell: info => <StockName stock={info.row.original} origin={stockOrigin(info.row.original)}
-      notice={replacedNotice(info.row.original)} brokenLogos={brokenLogos} onBrokenLogo={onBrokenLogo} />,
+      brokenLogos={brokenLogos} onBrokenLogo={onBrokenLogo} />,
     enableGrouping: false,
   }),
   columnHelper.accessor(row => row.price ?? -1, {

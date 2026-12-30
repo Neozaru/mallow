@@ -34,8 +34,6 @@ type StockNameProps = {
   stock: { name: string; symbol: string; ticker: string; logo: string | null };
   /** A third line: who issued the token, and on which chain. */
   origin?: string;
-  /** A last, marked line: what the holder should know about this token. */
-  notice?: string;
   brokenLogos: ReadonlySet<string>;
   onBrokenLogo: (url: string) => void;
 }
@@ -47,7 +45,7 @@ export const stockOrigin = ({ issuer, chainId }: Pick<StockVersion, 'issuer' | '
   `${ISSUER_NAMES[issuer]} · ${STOCK_CHAIN_NAMES[chainId]}`
 
 /** The first cell of a stock's row: logo, name, symbol and, if given, its origin. */
-export function StockName({ stock: { name, symbol, ticker, logo }, origin, notice, brokenLogos, onBrokenLogo }: StockNameProps) {
+export function StockName({ stock: { name, symbol, ticker, logo }, origin, brokenLogos, onBrokenLogo }: StockNameProps) {
   return <div className='flex items-center gap-3'>
     <StockLogo src={logo && !brokenLogos.has(logo) ? logo : null} ticker={ticker} onError={() => logo && onBrokenLogo(logo)} />
     {/* `w-0`: a long name is cut, instead of widening its column or wrapping. */}
@@ -55,7 +53,6 @@ export function StockName({ stock: { name, symbol, ticker, logo }, origin, notic
       <div className='truncate' title={name}>{name}</div>
       <div className='truncate text-[13px] text-grayTxt'>{symbol}</div>
       {origin && <div className='truncate text-[11px] text-grayTxt' title={origin}>{origin}</div>}
-      {notice && <div className='text-[11px] text-[#fbbf24]'>{notice}</div>}
     </div>
   </div>
 }
