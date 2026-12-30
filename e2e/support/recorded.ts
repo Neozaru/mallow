@@ -59,7 +59,7 @@ export async function usePortfolioServer(page: Page) {
   return server
 }
 
-const PIXEL ='<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"/>'
+const PIXEL = '<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"/>'
 
 /**
  * Answers every request of the page from the recording: the test needs no network and always sees the same data.

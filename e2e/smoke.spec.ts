@@ -1047,6 +1047,8 @@ test.describe('With a database, the portfolio is saved on the server', () => {
     await watchAddresses(page, [testAddresses[0]])
     await page.goto('/explore') // any page
     await expect.poll(() => addresses(server.portfolio)).toEqual([testAddresses[0]])
+    // The server has it before the page has the answer: leaving now, the page would send it again, over version 2.
+    await expect.poll(() => syncState(page)).toMatchObject({ version: 1 })
 
     // A newer copy on the server is taken on the next load.
     server.portfolio = {
