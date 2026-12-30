@@ -175,6 +175,13 @@ function DashboardComponent() {
     setSettings(SettingsService.getSettings())
   }, [queryClient])
 
+  // The browser's copy was lost or old, and the server's one took its place (ADR 0024).
+  useEffect(() => {
+    const unsubscribe = SettingsService.subscribe(fromServer => { if (fromServer) reload() })
+    reload() // it may have done so between the first render and now, with no one told
+    return unsubscribe
+  }, [reload])
+
   const onSaved = useCallback((exchange?: ExchangeId) => {
     reload(exchange ? [exchange] : [])
     closeDialog()

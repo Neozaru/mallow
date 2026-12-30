@@ -342,11 +342,11 @@ describe('FEATURE_STOCKS', () => {
   it('is on unless set to off, false or 0', () => {
     for (const value of [undefined, '', 'on', '1', 'true']) {
       vi.stubEnv('FEATURE_STOCKS', value)
-      expect(getFeatures(), String(value)).toEqual({ stocks: true })
+      expect(getFeatures(), String(value)).toMatchObject({ stocks: true })
     }
     for (const value of ['off', 'OFF', ' false ', '0']) {
       vi.stubEnv('FEATURE_STOCKS', value)
-      expect(getFeatures(), value).toEqual({ stocks: false })
+      expect(getFeatures(), value).toMatchObject({ stocks: false })
     }
   })
 

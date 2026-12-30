@@ -1,13 +1,13 @@
 import { readFileSync } from 'node:fs'
 import { expect, test, type Locator, type Page } from '@playwright/test'
 import { STOCK_CHAIN_NAMES, stockKey } from '@/lib/stocks'
-import { featuresOffURL } from './playwright.config'
+import { databaseURL, featuresOffURL } from './playwright.config'
 import {
   collectErrors, expectNoBrokenText, expectNoHorizontalScroll, installWallet, parseNumber, readRows, readSettings, waitUntilLoaded,
   watchAddresses,
 } from './support/app'
 import { expectPosition, expectTotals, isShown } from './support/expected'
-import { recorded, useRecordedData } from './support/recorded'
+import { recorded, usePortfolioServer, useRecordedData } from './support/recorded'
 import { layoutAddresses, solanaWallets, stockAddresses, testAddresses } from './support/wallets'
 
 // Runs on every PR, on recorded data: a failure here is a change of the code, never of the market or an RPC.
@@ -1143,8 +1143,105 @@ test.describe('With FEATURE_STOCKS=off', () => {
   })
 })
 
+const SERVER_SENTENCE = 'Wallets and manual positions are saved on mallow\'s server, API keys stay in this browser.'
+
+test.describe('With a database, the portfolio is saved on the server', () => {
+  test.skip(!databaseURL, 'needs the third server of playwright.config.ts')
+  test.use({ baseURL: databaseURL })
+
+  const addresses = (portfolio: { onChainAccounts: { address: string }[] } | null) =>
+    portfolio?.onChainAccounts.map(account => account.address)
+  const syncState = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem('portfolioSync') ?? 'null'))
+
+  test('an existing one on the first visit, then read back, and deleted with its last source', async ({ page }) => {
+    const server = await usePortfolioServer(page)
+    await watchAddresses(page, [testAddresses[0]])
+    await page.goto('/explore') // any page
+    await expect.poll(() => addresses(server.portfolio)).toEqual([testAddresses[0]])
+    // The server has it before the page has the answer: leaving now, the page would send it again, over version 2.
+    await expect.poll(() => syncState(page)).toMatchObject({ version: 1 })
+
+    // A newer copy on the server is taken on the next load.
+    server.portfolio = {
+      version: 2, manualPositions: [],
+      onChainAccounts: [{ address: testAddresses[0], chainType: 'evm' }, { address: testAddresses[1], chainType: 'evm' }],
+    }
+    await page.goto('/dashboard')
+    await button(page, 'Sources (2)').click()
+    await expect(dialog(page)).toContainText(SERVER_SENTENCE)
+    await expectNoHorizontalScroll(page)
+
+    await button(page, `Remove wallet ${testAddresses[1]}`).click()
+    await expect.poll(() => addresses(server.portfolio)).toEqual([testAddresses[0]])
+    await button(page, `Remove wallet ${testAddresses[0]}`).click()
+    await expect(page.getByText('Welcome to Mallow')).toBeVisible()
+    await expect.poll(() => server.portfolio).toBeNull()
+    await expect.poll(() => syncState(page)).toBeNull()
+    await page.reload()
+    await expect(page.getByText('Welcome to Mallow')).toBeVisible()
+  })
+
+  test('nothing is created for an address that is only checked', async ({ page }) => {
+    const server = await usePortfolioServer(page)
+    await page.goto(`/dashboard/${testAddresses[0]}`)
+    await waitUntilLoaded(page, TIMEOUT)
+    expect(await syncState(page)).toBeNull()
+    await button(page, 'Save to my portfolio').click()
+    await expect.poll(() => addresses(server.portfolio)).toEqual([testAddresses[0]])
+  })
+
+  test('with the database down, the Dashboard works from the browser and loses nothing', async ({ page }) => {
+    await page.route('**/api/portfolio', route => route.continue()) // the real route, which finds no database
+    await watchAddresses(page, [testAddresses[0]])
+    const refused = page.waitForResponse('**/api/portfolio')
+    await page.goto('/dashboard')
+    expect((await refused).status()).toBe(503)
+    await waitUntilLoaded(page, TIMEOUT)
+    await expectPositionsOf(page, testAddresses[0])
+    await button(page, '+ Add').click()
+    await button(page, 'Wallet').click()
+    await dialog(page).getByLabel('Wallet address').fill(testAddresses[1])
+    await button(page, 'Add').click()
+    await page.reload()
+    await expect(button(page, 'Sources (2)')).toBeVisible()
+
+    expect(errors.filter(error => !error.endsWith('/api/portfolio: HTTP 503'))).toEqual([])
+    errors.length = 0
+  })
+})
+
+test('Without a database, the browser asks for no saved portfolio', async ({ page }) => {
+  const asked: string[] = []
+  page.on('request', request => { if (request.url().includes('/api/portfolio')) asked.push(request.method()) })
+  await watchAddresses(page, [testAddresses[0]])
+  await page.goto('/dashboard')
+  await button(page, 'Sources (1)').click()
+  await expect(dialog(page)).toContainText('Saved only in this browser.')
+  expect(asked).toEqual([])
+})
+
+test.describe('With FEATURE_REMOTE_SETTINGS=off', () => {
+  test.skip(!featuresOffURL, 'needs the second server of playwright.config.ts')
+  test.use({ baseURL: featuresOffURL })
+
+  test('the portfolio stays in the browser, and the route answers 404', async ({ page, request }) => {
+    const asked: string[] = []
+    page.on('request', sent => { if (sent.url().includes('/api/portfolio')) asked.push(sent.method()) })
+    await watchAddresses(page, [testAddresses[0]])
+    await page.goto('/dashboard')
+    await button(page, 'Sources (1)').click()
+    await expect(dialog(page)).toContainText('Saved only in this browser.')
+    expect(asked).toEqual([])
+    expect((await request.get('/api/portfolio')).status()).toBe(404)
+    expect((await request.put('/api/portfolio', { data: {} })).status()).toBe(404)
+  })
+})
+
 // The pages above never reach the server's own API routes: check that they start and refuse bad input.
 test('API routes answer', async ({ request }) => {
+  const id = { 'x-mallow-portfolio-id': '0'.repeat(64) }
+  expect((await request.get('/api/portfolio', { headers: id })).status()).toBe(503) // no database on this server
+  expect((await request.put('/api/portfolio', { headers: id, data: { version: 0, apiKeys: {} } })).status()).toBe(400)
   expect((await request.get('/api/adapters/unknown')).status()).toBe(404)
   expect((await request.post('/api/balances', { data: { accounts: ['nope'], tokens: [] } })).status()).toBe(400)
   // Each kind of wallet is refused where the other one is read.

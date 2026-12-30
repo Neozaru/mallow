@@ -15,6 +15,11 @@ const baseURL = process.env.E2E_BASE_URL ?? `http://localhost:${port}`
 // A second server of the same build with the feature flags off. None with E2E_BASE_URL: its tests are skipped.
 const featuresOffPort = 3102
 export const featuresOffURL = process.env.E2E_BASE_URL ? undefined : `http://localhost:${featuresOffPort}`
+// And a third one that has a database, so that the page saves the portfolio on the server (ADR 0024). Nothing listens
+// there: the tests answer /api/portfolio themselves, or let the real route find the database down.
+const databasePort = 3103
+export const databaseURL = process.env.E2E_BASE_URL ? undefined : `http://localhost:${databasePort}`
+export const DOWN_DATABASE = { DATABASE_URL: 'postgres://nobody@127.0.0.1:1/none', OPPORTUNITIES_REFRESH: 'off' }
 const server = (serverPort: number, env: Record<string, string> = {}) => ({
   command: `yarn next start -p ${serverPort}`,
   cwd: '..',
@@ -56,6 +61,7 @@ export default defineConfig({
   ],
   webServer: process.env.E2E_BASE_URL ? undefined : [
     server(port, { FEATURE_STOCKS: 'on' }), // whatever .env.local says
-    server(featuresOffPort, { FEATURE_STOCKS: 'off' }),
+    server(featuresOffPort, { ...DOWN_DATABASE, FEATURE_STOCKS: 'off', FEATURE_REMOTE_SETTINGS: 'off' }),
+    server(databasePort, { ...DOWN_DATABASE, FEATURE_STOCKS: 'on', FEATURE_REMOTE_SETTINGS: 'on' }),
   ],
 })

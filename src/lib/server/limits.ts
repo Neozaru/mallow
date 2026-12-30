@@ -1,7 +1,7 @@
 /**
  * Server-side cache and rate-limit tuning, in one place. In memory (one Next process): no Redis. Caches use
- * `lru-cache`, rate limits `rate-limiter-flexible` (ADR 0003). The only thing kept in the database is the opportunities
- * (ADR 0022). Set a limit to 0 to disable the matching feature.
+ * `lru-cache`, rate limits `rate-limiter-flexible` (ADR 0003). The database keeps the opportunities (ADR 0022) and the
+ * saved portfolios (ADR 0024). Set a limit to 0 to disable the matching feature.
  */
 
 /**
@@ -55,6 +55,15 @@ export const STOCK_BALANCES_BATCH_BYTES = 8_192
 /** A stock list page or a price source: give up after this time. */
 export const STOCK_SOURCE_TIMEOUT_MS = 10_000
 
+/**
+ * Saved portfolios (ADR 0024): what one can hold. A bigger one stays in the browser only. The body limit of the route
+ * (128 kB) is written there: Next reads it from the file.
+ */
+export const PORTFOLIO_MAX_WALLETS = 100
+export const PORTFOLIO_MAX_MANUAL_POSITIONS = 200
+/** Any text of a manual position. */
+export const PORTFOLIO_MAX_STRING_LENGTH = 500
+
 /** Rate limit: window length. */
 export const RATE_LIMIT_WINDOW_SECONDS = 60
 
@@ -76,6 +85,8 @@ export const RATE_LIMITS = {
   'swap-quote': 60,
   'tx-receipt': 90, // polled every 2 s after a swap (30/min)
   exchanges: 60, // exchange proxies: a few calls per exchange per dashboard load
+  portfolio: 60, // one call per page load and per change (ADR 0024)
+  'portfolio-new': 10, // writes that may create a saved portfolio
 } as const
 
 /**
