@@ -448,6 +448,7 @@ test('The bottom bar names each tab, also on a screen 320px wide', async ({ page
     await expect(async () => {
       await expectNames()
       expect(await iconBoxes(), 'the tabs must not move when the current one changes').toEqual(icons)
+      await expect(bar.locator('[aria-current="page"]')).toHaveAccessibleName(name, { timeout: 1000 })
     }).toPass({ timeout: TIMEOUT })
   }
 })

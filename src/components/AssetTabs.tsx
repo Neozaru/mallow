@@ -1,12 +1,14 @@
 import { tv } from 'tailwind-variants'
 import { pulse } from './Placeholder'
 
+// Both look like buttons; the selected one also differs by its weight, not only by its colors. Hover and press only
+// show on a tab that can be clicked.
 const tabStyle = tv({
-  base: 'flex-1 rounded p-2 text-base font-medium border border-transparent cursor-pointer disabled:cursor-not-allowed disabled:opacity-40',
+  base: 'flex-1 rounded p-2 text-base border cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white disabled:cursor-not-allowed disabled:opacity-40',
   variants: {
     selected: {
-      true: 'bg-valueBg border-primary text-white',
-      false: 'bg-widgetBg text-grayTxt',
+      true: 'bg-[#8d54b2] border-primary font-bold text-white enabled:hover:bg-[#8049a3] enabled:active:bg-[#6d3f8b]',
+      false: 'bg-widgetBg border-[#8d54b2] font-medium text-white/80 enabled:hover:bg-[#8d54b2]/40 enabled:hover:text-white enabled:active:bg-[#8d54b2]/70 disabled:border-transparent',
     },
   },
 })
