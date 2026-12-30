@@ -207,6 +207,9 @@ const backedChecks: StockCheck[] = [
         count++
         if (Math.abs(price / share - 1) > MAX_QUOTE_GAP) failures.push(`${bToken}: quote ${price} vs ${xStock} ${share}`)
       }
+      // bCSPX has no xStock: its own symbol names its corporate actions (a rejected one throws), with no quote to compare.
+      if (await fetchIssuerPrice('bCSPX') === null) warnings.push('bCSPX: no quote (or a split is close)')
+      else count++
       return { count, failures, warnings }
     },
   },
