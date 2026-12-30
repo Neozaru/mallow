@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { expect, test, type Page } from '@playwright/test'
+import { STOCK_CHAIN_NAMES } from '@/lib/stocks'
 import { featuresOffURL } from './playwright.config'
 import {
   collectErrors, expectNoBrokenText, expectNoHorizontalScroll, installWallet, parseNumber, readRows, readSettings, waitUntilLoaded,
@@ -582,13 +583,18 @@ test('A Solana read that fails leaves a partial total', async ({ page }) => {
 
 /**
  * The recorded stocks, with their amounts in USD computed here: the multiplier is in `amount`, once, and `price` is per
- * share. `change` is null without a 24h change (a closed market).
+ * share. `change` is null without a 24h change (a closed market, or a bToken).
  */
 const recordedStocks = recorded.stocks.answer.stocks.map(stock => {
   const value = stock.amount * stock.price!
   return { ...stock, value, change: stock.change24h === null ? null : value - value / (1 + stock.change24h) }
 }).sort((a, b) => b.value - a.value)
-const originOf = { xstocks: 'xStocks · Solana', coinbase: 'Coinbase · Base' }
+const issuerNames = { xstocks: 'xStocks', coinbase: 'Coinbase', backed: 'Backed' }
+const originOf = ({ issuer, chainId }: { issuer: keyof typeof issuerNames; chainId: number | string }) =>
+  `${issuerNames[issuer]} · ${STOCK_CHAIN_NAMES[chainId]}`
+// A bToken row says it is being replaced (issue #116).
+const noticeOf = (stock: (typeof recorded.stocks.answer.stocks)[number]) =>
+  stock.issuer === 'backed' ? [`Being replaced by ${stock.replacedBy ?? 'an xStock'}`] : []
 
 const sumOf = (values: number[]) => values.reduce((acc, value) => acc + value, 0)
 const usd = (value: number) => `$${Math.round(Math.abs(value)).toLocaleString('en-US')}`
@@ -605,7 +611,7 @@ test('Stocks tab: each stock, its own total, and the currency of both tabs', asy
   await expect(rows).toHaveCount(recordedStocks.length)
   for (const [i, stock] of recordedStocks.entries()) {
     const [name, price, total] = await rows.nth(i).evaluate(row => [...row.children].map(cell => (cell as HTMLElement).innerText.split('\n')))
-    expect(name).toEqual([stock.name, stock.symbol, originOf[stock.issuer]])
+    expect(name).toEqual([stock.name, stock.symbol, originOf(stock), ...noticeOf(stock)])
     expect(parseNumber(price[0])).toBeCloseTo(stock.price!, 1)
     expect(price).toHaveLength(2)
     expect(parseNumber(price[1])).toBeCloseTo(stock.amount, 1)
@@ -617,7 +623,8 @@ test('Stocks tab: each stock, its own total, and the currency of both tabs', asy
     await expect.poll(() => logo.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(1)
   }
   await expect(page.getByTestId('stock-logo-placeholder')).toHaveCount(0)
-  await expect(page.getByText('* issuer price')).toHaveCount(0)
+  // bTokens only have the issuer's price.
+  await expect(page.getByText('* issuer price')).toBeVisible()
   const sum = sumOf(recordedStocks.map(s => s.value))
   const withChange = recordedStocks.filter(s => s.change !== null)
   const change = sumOf(withChange.map(s => s.change!))
@@ -658,21 +665,21 @@ test('The Stocks tab is grayed out when no stock is held', async ({ page }) => {
 
 test('An EVM wallet opens the Stocks tab, and a failed issuer list is named', async ({ page }) => {
   const [pool] = stockAddresses.filter(address => address.startsWith('0x'))
-  const coinbase = recordedStocks.filter(stock => stock.issuer === 'coinbase')
+  const evm = recordedStocks.filter(stock => stock.issuer !== 'xstocks')
   // As the route answers when the xStocks list is down.
   await page.route('**/api/stocks', route => route.fulfill({
     json: {
       ...recorded.stocks.answer,
-      stocks: recorded.stocks.answer.stocks.filter(stock => stock.issuer === 'coinbase'),
-      failures: { lists: ['xstocks'], wallets: [pool], prices: [] },
+      stocks: recorded.stocks.answer.stocks.filter(stock => stock.issuer !== 'xstocks'),
+      failures: { lists: ['xstocks'], wallets: [{ address: pool, chainId: 8453 }], prices: [] },
     },
   }))
   await page.goto(`/dashboard/${pool}`)
   await tab(page, 'Stocks ⚠️').click({ timeout: TIMEOUT })
-  await expect(page.getByTestId('stock-row')).toHaveCount(coinbase.length)
+  await expect(page.getByTestId('stock-row')).toHaveCount(evm.length)
   await expect(page.getByTestId('failed-stocks')).toContainText(
     `xStocks list, wallet ${pool.slice(0, 6)}...${pool.slice(-4)} (Base)`)
-  await expect(page.getByTestId('stocks-total')).toHaveText(usd(sumOf(coinbase.map(s => s.value))))
+  await expect(page.getByTestId('stocks-total')).toHaveText(usd(sumOf(evm.map(s => s.value))))
   await expectNoHorizontalScroll(page)
 })
 
