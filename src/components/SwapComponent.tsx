@@ -294,7 +294,7 @@ const SwapComponent = ({ opportunities, fromOpportunityId, toOpportunityId }: Pr
 
   return (
     <div className='flex items-center justify-center h-screen'>
-      <div className='w-[360px] rounded border border-primary/50 p-5 bg-[#3a184d]'>
+      <div className='w-full max-w-[360px] rounded border border-primary/50 p-5 bg-[#3a184d]'>
         <SwapInput
           opportunity={fromOpportunity}
           amount={baseAssetAmount}

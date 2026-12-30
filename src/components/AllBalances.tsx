@@ -54,6 +54,7 @@ const Summary = styled.div`
   width: 100%;
   display: flex;
   flex-direction: row;
+  flex-wrap: wrap; /* On a narrow screen, the earnings go under a large total */
   justify-content: space-between;
 
   color: #fff;
@@ -76,6 +77,7 @@ const TotalWithAPY = styled.div`
 `;
 
 const Details = styled.div`
+  margin-left: auto;
   padding: 10px 0px;
   display: flex;
   flex-direction: row;
