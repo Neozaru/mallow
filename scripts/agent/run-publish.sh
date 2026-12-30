@@ -1,14 +1,17 @@
 #!/usr/bin/env bash
 # agent-run, `publish` job: the only place that holds the mallow-agent App token. Fresh runner, default
 # branch's scripts, and it never runs code from the agent: it checks agent-result/ (untrusted) and pushes,
-# opens the PR or comments. Every run ends with an answer on the issue or PR.
+# opens the PR or comments. Every run ends with an answer on the issue or PR (a conflicts run that found
+# nothing left to do never gets here).
 #
 # Refused: changes under .github/workflows/ while `workflowChanges` is off in config.json (ADR 0014), commits
-# not authored by mallow-agent, anything that looks like a secret, a review push that isn't a fast-forward.
+# not authored by mallow-agent, anything that looks like a secret, a push to a PR that isn't a fast-forward, a
+# conflicts result without the merge or with conflict markers left.
 # Refused or unfinished work stays in the run's artifact.
 #
-# Env: ROLE (fix|review), NUMBER, BRANCH (review), BASE, REPO, BOT_NAME, BOT_EMAIL, RUN_URL,
-#      CLAUDE_OUTCOME, GH_TOKEN, AGENT_CONFIG (tests only; default: config.json). Arg: the agent-result directory.
+# Env: ROLE (fix|review|conflicts), NUMBER, BRANCH (review, conflicts), BASE, REPO, BOT_NAME, BOT_EMAIL, RUN_URL,
+#      CLAUDE_OUTCOME, HEAD_SHA and MAIN_SHA (conflicts: the two commits to merge), GH_TOKEN,
+#      AGENT_CONFIG (tests only; default: config.json). Arg: the agent-result directory.
 set -euo pipefail
 DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 export GH_REPO="$REPO"
@@ -18,8 +21,20 @@ tmp="$(mktemp -d)"
 RESULT_REF=refs/agent/result
 . "$DIR/has-secret.sh"
 
+if [ "$ROLE" = conflicts ]; then
+  # Empty when the work job died before its check: then what is there now.
+  HEAD_SHA="${HEAD_SHA:-$(git rev-parse -q --verify "origin/$BRANCH" || echo gone)}"
+  MAIN_SHA="${MAIN_SHA:-$(git rev-parse "origin/$BASE")}"
+fi
+
 comment() { # <file>
-  if [ "$ROLE" = fix ]; then gh issue comment "$NUMBER" --body-file "$1"; else gh pr comment "$NUMBER" --body-file "$1"; fi
+  case "$ROLE" in
+    fix) gh issue comment "$NUMBER" --body-file "$1" ;;
+    review) gh pr comment "$NUMBER" --body-file "$1" ;;
+    conflicts) # The first line records the two commits: that pair is never tried again.
+      { "$DIR/conflicts-find.sh" --marker "$HEAD_SHA" "$MAIN_SHA"; cat "$1"; } > "$tmp/marked.md"
+      gh pr comment "$NUMBER" --body-file "$tmp/marked.md" ;;
+  esac
 }
 
 drop_label() { if [ "$ROLE" = fix ]; then gh issue edit "$NUMBER" --remove-label agent:fix; fi; }
@@ -27,7 +42,11 @@ drop_label() { if [ "$ROLE" = fix ]; then gh issue edit "$NUMBER" --remove-label
 # No result to publish: say why, give Claude's last words, go back to triage, fail the run.
 fail() { # <reason>
   {
-    if [ "$ROLE" = fix ]; then retry="Removing \`agent:fix\`; add it again to retry."; else retry="Comment \`@mallow-agent ...\` again to retry."; fi
+    case "$ROLE" in
+      fix) retry="Removing \`agent:fix\`; add it again to retry." ;;
+      review) retry="Comment \`@mallow-agent ...\` again to retry." ;;
+      conflicts) retry="It won't try again until this PR or \`$BASE\` changes; to ask for it now, comment \`@mallow-agent merge $BASE and fix the conflicts\`." ;;
+    esac
     echo "mallow-agent published nothing: $1. $retry"
     echo
     echo "Run log, with any unfinished commits in its \`agent-result\` artifact: $RUN_URL"
@@ -57,7 +76,18 @@ if [ "$ROLE" = fix ] && [ -s "$result/stop.md" ]; then
   echo "### No PR: explained on the issue, \`agent:fix\` removed." >> "$summary"
   exit 0
 fi
-if [ "$ROLE" = review ] && [ ! -s "$result/reply.md" ]; then fail "no reply was written (Claude step: \`$CLAUDE_OUTCOME\`)"; fi
+# Not safe to resolve: say what there is to decide, push nothing, whatever was committed.
+if [ "$ROLE" = conflicts ] && [ -s "$result/stop.md" ]; then
+  {
+    printf 'mallow-agent pushed nothing: the conflict with `%s` needs you.\n\n' "$BASE"
+    head -c 50000 "$result/stop.md"
+    printf '\n\nIt won'\''t try again until this PR or `%s` changes. Run log: %s\n' "$BASE" "$RUN_URL"
+  } > "$tmp/stop.md"
+  comment "$tmp/stop.md"
+  echo "### Nothing pushed: explained on the PR" >> "$summary"
+  exit 0
+fi
+if [ "$ROLE" != fix ] && [ ! -s "$result/reply.md" ]; then fail "no reply was written (Claude step: \`$CLAUDE_OUTCOME\`)"; fi
 
 # Load and check the commits.
 commits=0
@@ -86,6 +116,33 @@ if [ "$ROLE" = review ]; then
   head -c 60000 "$result/reply.md" > "$tmp/reply.md"
   comment "$tmp/reply.md"
   echo "### Replied, $commits commit(s) pushed" >> "$summary"
+  exit 0
+fi
+
+if [ "$ROLE" = conflicts ]; then
+  { [ "$commits" -gt 0 ] && git merge-base --is-ancestor "$MAIN_SHA" "$RESULT_REF"; } || fail "it has no merge of \`$BASE\`"
+  git merge-base --is-ancestor "origin/$BRANCH" "$RESULT_REF" || fail "\`$BRANCH\` moved during the run"
+  # What git alone makes of this merge (exit 1: conflicts): a tree, then the files in conflict.
+  rc=0
+  git -c core.quotePath=false merge-tree --write-tree --name-only --no-messages "$HEAD_SHA" "$MAIN_SHA" > "$tmp/merge" || rc=$?
+  [ "$rc" -le 1 ] || fail "the merge could not be checked"
+  sed 1d "$tmp/merge" | LC_ALL=C sort -u > "$tmp/conflicted"
+  mapfile -t conflicted < "$tmp/conflicted"
+  if [ "${#conflicted[@]}" -gt 0 ] && git --literal-pathspecs grep -qE '^(<{7}|>{7})( |$)' "$RESULT_REF" -- "${conflicted[@]}"; then
+    fail "conflict markers are left in its result"
+  fi
+  # Changed by the run although git merged them alone: listed for the review.
+  git -c core.quotePath=false diff --name-only --no-renames "$(head -n 1 "$tmp/merge")" "$RESULT_REF" \
+    | LC_ALL=C sort -u | LC_ALL=C comm -23 - "$tmp/conflicted" > "$tmp/others"
+  git push origin "$RESULT_REF:refs/heads/$BRANCH" || fail "the push to \`$BRANCH\` was refused"
+  names() { sed 's/.*/`&`/' "$1" | paste -sd ' ' -; }
+  {
+    head -c 50000 "$result/reply.md"
+    printf '\n\nFiles in conflict: %s\n' "$(names "$tmp/conflicted")"
+    [ ! -s "$tmp/others" ] || printf '\nAlso changed outside the conflicts, check these: %s\n' "$(names "$tmp/others")"
+  } > "$tmp/reply.md"
+  comment "$tmp/reply.md"
+  echo "### Conflicts resolved, $commits commit(s) pushed" >> "$summary"
   exit 0
 fi
 

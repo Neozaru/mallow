@@ -1,5 +1,5 @@
-# One mallow-agent run, called by agent-fix (issue → PR) and agent-review (comment → commits on the PR).
-# See docs/decisions/0008.
+# One mallow-agent run, called by agent-fix (issue → PR), agent-review (comment → commits on the PR) and
+# agent-conflicts (main merged into a PR in conflict). See docs/decisions/0008 and 0023.
 #
 #   work     Claude writes and runs code here. No write token: read-only GITHUB_TOKEN, no App key, no OIDC.
 #            It leaves commits and texts in the `agent-result` artifact.
@@ -15,15 +15,15 @@ on:
   workflow_call:
     inputs:
       role:
-        description: fix or review
+        description: fix, review or conflicts
         type: string
         required: true
       number:
-        description: Issue (fix) or PR (review) number
+        description: Issue (fix) or PR (review, conflicts) number
         type: string
         required: true
       branch:
-        description: PR branch (review only)
+        description: PR branch (review, conflicts)
         type: string
         default: ''
 
@@ -51,10 +51,14 @@ jobs:
       statuses: read
     outputs:
       claude: ${{ steps.claude.outcome }}
+      quiet: ${{ steps.prepare.outputs.quiet }}
+      head: ${{ steps.prepare.outputs.head }}
+      main: ${{ steps.prepare.outputs.main }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ inputs.branch || github.event.repository.default_branch }}
+          # conflicts: run-prepare.sh checks the branch out itself, after checking the PR still needs it.
+          ref: ${{ inputs.role == 'review' && inputs.branch || github.event.repository.default_branch }}
           fetch-depth: 0
           persist-credentials: false
 
@@ -97,7 +101,8 @@ jobs:
         # keep a spend limit on it.
         with:
           # Set ONE of the two secrets. API key recommended: a dedicated Console workspace with a spend limit.
-          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          # conflicts starts by itself: subscription token only, on purpose (an API key is billed per use).
+          anthropic_api_key: ${{ inputs.role != 'conflicts' && secrets.ANTHROPIC_API_KEY || '' }}
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           github_token: ${{ github.token }}
           bot_id: ${{ steps.bot.outputs.id }}
@@ -117,7 +122,8 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
-          name: agent-result
+          # conflicts: several calls share one workflow run, so each PR has its own.
+          name: agent-result${{ inputs.role == 'conflicts' && format('-{0}', inputs.number) || '' }}
           path: agent-result/
           if-no-files-found: ignore
           overwrite: true # "Re-run jobs"
@@ -125,7 +131,7 @@ jobs:
 
   publish:
     needs: work
-    if: always() && needs.work.result != 'skipped'
+    if: always() && needs.work.result != 'skipped' && needs.work.outputs.quiet != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -146,7 +152,7 @@ jobs:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         continue-on-error: true # none when the work job crashed early: the script says so
         with:
-          name: agent-result
+          name: agent-result${{ inputs.role == 'conflicts' && format('-{0}', inputs.number) || '' }}
           path: ${{ runner.temp }}/agent-result
 
       - name: Check and publish
@@ -154,6 +160,8 @@ jobs:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
           BOT_NAME: ${{ steps.app-token.outputs.app-slug }}[bot]
           CLAUDE_OUTCOME: ${{ needs.work.outputs.claude }}
+          HEAD_SHA: ${{ needs.work.outputs.head }}
+          MAIN_SHA: ${{ needs.work.outputs.main }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           id="$(gh api "/users/${BOT_NAME/\[bot\]/%5Bbot%5D}" --jq .id)"
