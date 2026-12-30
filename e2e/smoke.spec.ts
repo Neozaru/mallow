@@ -757,11 +757,53 @@ test('A URL that is no address goes back to the Dashboard', async ({ page }) => 
   await expect(page.getByText('Welcome to Mallow')).toBeVisible()
 })
 
+const DAY = 24 * 60 * 60 * 1000
+
+/** Days between the expiry of a recorded opportunity and the recording, which is the page's "now". */
+const daysSinceExpiry = (opportunity: Record<string, unknown>) =>
+  (Date.parse(recorded.recordedAt) - Date.parse((opportunity.expiry as { $date: string }).$date)) / DAY
+
+test('Explore leaves out what expired more than 30 days ago, also in a search', async ({ page }) => {
+  const pendle = recorded.adapters['pendle-pt']
+  // Made-up markets: a recording has whatever dates Pendle had that day.
+  const market = (poolName: string, days?: number) => ({
+    ...pendle.opportunities[0],
+    id: `test-${poolName}`,
+    poolName,
+    expiry: days === undefined ? undefined : { $date: new Date(Date.parse(recorded.recordedAt) + days * DAY).toISOString() },
+  })
+  const shown = [market('Made-up active', 90), market('Made-up expired 29 days ago', -29), market('Made-up without expiry')]
+  await page.route('**/api/adapters/pendle-pt', route => route.fulfill({
+    json: { ...pendle, opportunities: [...shown, market('Made-up expired 31 days ago', -31)] },
+  }))
+  await page.goto('/explore')
+  await waitUntilLoaded(page, TIMEOUT)
+
+  await page.getByRole('textbox').fill('made-up')
+  await expect(page.getByTestId('table-row')).toHaveCount(shown.length)
+  expect((await readRows(page)).map(row => row.pool).sort()).toEqual(shown.map(o => o.poolName).sort())
+  await page.getByRole('textbox').fill('31 days')
+  await expect(page.getByTestId('table-row')).toHaveCount(0)
+})
+
+test('The Dashboard still shows a held PT that expired long ago, with its value', async ({ page }) => {
+  const held = recorded.expected.find(position => position.adapter === 'pendle-pt')!
+  const market = recorded.adapters['pendle-pt'].opportunities
+    .find(o => (o.poolTokenAddress as string).toLowerCase() === held.token.toLowerCase())!
+  expect(daysSinceExpiry(market), 'the recorded PT expired long ago').toBeGreaterThan(30)
+
+  await page.goto(`/dashboard/${held.account}`)
+  await waitUntilLoaded(page, TIMEOUT)
+  await expectPositionsOf(page, held.account)
+  await expectNoBrokenText(page)
+})
+
 test('Explore lists every protocol, sorts and filters', async ({ page }) => {
   await page.goto('/explore')
   await waitUntilLoaded(page, TIMEOUT)
-  // sky-ssr only feeds other adapters: it isn't listed.
+  // sky-ssr only feeds other adapters: it isn't listed. Nor is what expired more than 30 days ago.
   const listed = Object.entries(recorded.adapters).filter(([id]) => id !== 'sky-ssr').flatMap(([, a]) => a.opportunities)
+    .filter(o => !o.expiry || daysSinceExpiry(o) <= 30)
   await expect(page.getByTestId('table-row')).toHaveCount(listed.length)
   const rows = await readRows(page)
   expect(rows.map(row => row.apy)).toEqual([...rows.map(row => row.apy)].sort((a, b) => b - a))
