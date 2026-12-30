@@ -256,7 +256,8 @@ Merging accepts the recommendations; edit this file to change one.
 
 Backed is [winding bTokens down](https://backed.fi/news-updates/the-future-is-xstocks-upgrading-btokens) by the end of 2026
 and says they stay redeemable during it. On 2026-12-29 the issuer's API still listed them with issuance and redemption
-allowed. So a wallet's bTokens are shown, marked "Being replaced by COINx"; Explore doesn't list them.
+allowed. So a wallet's bTokens are shown like any other stock, with no notice about their replacement
+([issue #136](https://github.com/Neozaru/mallow/issues/136)); Explore doesn't list them.
 
 - **List:** fixed, in `src/lib/server/backedStocks.ts` (no new one expected), copied from
   [`/public/assets/<symbol>`](https://api.xstocks.fi/api/v2/public/assets/bCOIN) (`address`, `wrapperAddress`), which the
