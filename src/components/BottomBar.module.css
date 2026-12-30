@@ -9,6 +9,16 @@
   align-items: center;
 }
 
+/* Equal widths: the bold name of the current tab must not move the others. */
+.bottomBarLink {
+  flex: 1;
+}
+
+.bottomBarName {
+  font-size: 11px;
+  white-space: nowrap;
+}
+
 .bottomBarItem {
   display: flex;
   flex-direction: column;
