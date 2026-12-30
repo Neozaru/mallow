@@ -1,0 +1,1 @@
+- Dashboard, Stocks tab: on wider screens, your portfolio now shows which wallets hold each stock, as the Stable tab does.

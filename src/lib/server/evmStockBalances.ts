@@ -18,8 +18,11 @@ const sharesAbi = parseAbi([
 const ONE = parseUnits('1', 18)
 
 export type EvmStockHoldings = {
-  /** Token address (as in `tokens`) → what the wallets hold of it, summed. A token none holds is absent. */
-  holdings: Map<EvmAddressInternal, Holding>;
+  /**
+   * Token address (as in `tokens`) → what the wallets hold of it, summed, and which ones (in `accounts` order). A token
+   * none holds is absent.
+   */
+  holdings: Map<EvmAddressInternal, Holding & { holders: EvmAddressInternal[] }>;
   /** Wallets with something that couldn't be read: they may hold more than `holdings` says. */
   failedWallets: EvmAddressInternal[];
   /** Oldest balance read. */
@@ -115,7 +118,7 @@ export async function readEvmStockHoldings(
     }
   }
 
-  const holdings = new Map<EvmAddressInternal, Holding>()
+  const holdings: EvmStockHoldings['holdings'] = new Map()
   held.forEach(token => {
     const { balance, holders } = raw.get(token)!
     const answer = answers.get(token)
@@ -129,6 +132,8 @@ export async function readEvmStockHoldings(
     holdings.set(token.address, {
       tokens: Number(formatUnits(balance, token.decimals)),
       shares: Number(formatUnits(shares, token.decimals)), // a bToken has the decimals of its wrapper (18)
+      // Filtered from `accounts`: the wallets' reads end in any order.
+      holders: accounts.filter(account => holders.includes(account)),
     })
   })
   return { holdings, failedWallets: accounts.filter(account => failed.has(account)), fetchedAt }

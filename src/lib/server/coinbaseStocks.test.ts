@@ -213,6 +213,10 @@ describe('POST /api/stocks with EVM wallets', () => {
     const answer = await call([AAPL_POOL, SNDK_POOL, AAPL_POOL.toLowerCase(), SOLANA_WALLET])
     expect(answer.body.stocks.map(s => s.symbol)).toEqual(['SNDKc', 'AAPLc', 'AAPLx'])
     expect(row(answer, 'AAPLc').amount).toBeCloseTo(351.19215597 * 1.000500389301980219, 6)
+    // Who holds each: a wallet sent twice is there once, as last written.
+    expect(row(answer, 'AAPLc').holders).toEqual([AAPL_POOL.toLowerCase(), SNDK_POOL])
+    expect(row(answer, 'SNDKc').holders).toEqual([SNDK_POOL])
+    expect(row(answer, 'AAPLx').holders).toEqual([SOLANA_WALLET])
     // Merged by ISIN: the xStocks list names both.
     expect(row(answer, 'AAPLc').name).toBe('Apple')
     expect(row(answer, 'AAPLx')).toMatchObject({ name: 'Apple', issuer: 'xstocks', amount: 100.38 })

@@ -11,12 +11,14 @@ type DashboardTabsProps = {
   /** Header label (if any) and buttons of the Stocks tab: those of the Stable one. */
   title?: React.ReactNode;
   actions: React.ReactNode;
+  /** The Stocks tab says which wallets hold each stock. */
+  displayAccounts?: boolean;
   /** The Stable tab. */
   children: React.ReactNode;
 }
 
 /** The Stable and Stocks tabs (ADR 0017). The choice is neither saved nor in the URL: a reload opens Stable. */
-const StockTabs = ({ accountAddresses, currency, title, actions, children }: DashboardTabsProps) => {
+const StockTabs = ({ accountAddresses, currency, title, actions, displayAccounts, children }: DashboardTabsProps) => {
   const stocks = useStocks(accountAddresses)
   const { status } = stocks
   const [selected, setSelected] = useState<AssetTab>('stable')
@@ -29,7 +31,7 @@ const StockTabs = ({ accountAddresses, currency, title, actions, children }: Das
       stocksDisabled={status === 'loading' || status === 'empty'} />
     {/* Kept mounted: its sorting and toggle survive a visit to the other tab. */}
     <div hidden={selected !== 'stable'}>{children}</div>
-    {selected === 'stocks' && <StockBalances stocks={stocks} currency={currency} title={title} actions={actions} />}
+    {selected === 'stocks' && <StockBalances stocks={stocks} currency={currency} title={title} actions={actions} displayAccounts={displayAccounts} />}
   </>
 }
 

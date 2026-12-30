@@ -19,9 +19,10 @@ const MAX_ACCOUNTS = 20
 
 type Token<V extends StockVersion> = Omit<Stock, 'versions'> & V
 
-function toRow(token: Token<StockVersion>, holding: Holding, quote: Quote): StockRow {
+function toRow(token: Token<StockVersion>, holding: Holding & { holders: WalletAddress[] }, quote: Quote): StockRow {
   const { price, value } = valueHolding(holding, quote)
-  return { ...token, priceSource: quote.priceSource, change24h: quote.change24h, price, amount: holding.shares, value }
+  const { shares: amount, holders } = holding
+  return { ...token, priceSource: quote.priceSource, change24h: quote.change24h, price, amount, value, holders }
 }
 
 /** The xStocks of these Solana wallets. A wallet that can't be read is added to `failures`. */
@@ -30,7 +31,8 @@ async function readXStocks(accounts: SolanaAddress[], list: Token<XStockVersion>
   const tokens = new Map(list.map(token => [token.address, token]))
   const mints = [...tokens.keys()]
 
-  const balances = new Map<SolanaAddress, { balance: bigint; decimals: number; uiAmount: number }>()
+  type Sum = { balance: bigint; decimals: number; uiAmount: number; holders: Set<SolanaAddress> }
+  const balances = new Map<SolanaAddress, Sum>()
   await Promise.all(accounts.map(async account => {
     try {
       // The read and cache of /api/solana/balances (ADR 0016).
@@ -38,8 +40,10 @@ async function readXStocks(accounts: SolanaAddress[], list: Token<XStockVersion>
       answer.fetchedAt = Math.min(answer.fetchedAt, wallet.fetchedAt)
       for (const [mint, { balance, decimals, uiAmount }] of wallet.balances) {
         if (!(uiAmount > 0)) continue
-        const sum = balances.get(mint as SolanaAddress) ?? { balance: BigInt(0), decimals, uiAmount: 0 }
-        balances.set(mint as SolanaAddress, { balance: sum.balance + balance, decimals, uiAmount: sum.uiAmount + uiAmount })
+        const { balance: before, uiAmount: uiBefore, holders } = balances.get(mint as SolanaAddress)
+          ?? { balance: BigInt(0), uiAmount: 0, holders: new Set<SolanaAddress>() }
+        balances.set(mint as SolanaAddress,
+          { balance: before + balance, decimals, uiAmount: uiBefore + uiAmount, holders: holders.add(account) })
       }
     } catch (error) {
       answer.failures.wallets.push({ address: account, chainId: 'solana' })
@@ -50,9 +54,12 @@ async function readXStocks(accounts: SolanaAddress[], list: Token<XStockVersion>
   const held = [...balances.keys()].map(mint => tokens.get(mint)!)
   const { prices } = await getStockPrices(held, { force })
   return held.map(token => {
-    const { balance, decimals, uiAmount } = balances.get(token.address)!
+    const { balance, decimals, uiAmount, holders } = balances.get(token.address)!
     // `shares` is the RPC's `uiAmount`: the multiplier is in it (ADR 0017).
-    const holding = { tokens: Number(formatUnits(balance, decimals)), shares: uiAmount }
+    const holding = {
+      tokens: Number(formatUnits(balance, decimals)), shares: uiAmount,
+      holders: accounts.filter(account => holders.has(account)), // the order asked, not the order the reads ended
+    }
     return toRow(token, holding, { ...prices.get(token.address)!, per: 'share' })
   })
 }

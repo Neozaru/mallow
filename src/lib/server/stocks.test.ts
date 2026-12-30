@@ -220,6 +220,14 @@ describe('POST /api/stocks', () => {
     expect(row(answer, 'WMSx')).toMatchObject({ price: 114.5, priceSource: 'issuer', change24h: null, value: 229 })
   })
 
+  it('says which wallets hold each stock, in the order they were sent', async () => {
+    const answer = await call([OTHER_WALLET, WALLET])
+    expect(row(answer, 'AAPLx').holders).toEqual([WALLET])
+    // One row for both, with the sum.
+    expect(answer.body.stocks.filter(s => s.symbol === 'NFLXx')).toHaveLength(1)
+    expect(row(answer, 'NFLXx')).toMatchObject({ amount: 150.64, holders: [OTHER_WALLET, WALLET] })
+  })
+
   it('gives no price rather than an issuer quote close to a split, or when splits cannot be checked', async () => {
     upcoming = [{ caType: 'ReverseSplit', status: 'Scheduled', effectiveTimeUtc: '2026-12-30T00:00:00Z' }]
     let answer = await call([WALLET])
