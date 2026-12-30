@@ -592,10 +592,6 @@ const recordedStocks = recorded.stocks.answer.stocks.map(stock => {
 const issuerNames = { xstocks: 'xStocks', coinbase: 'Coinbase', backed: 'Backed' }
 const originOf = ({ issuer, chainId }: { issuer: keyof typeof issuerNames; chainId: number | string }) =>
   `${issuerNames[issuer]} · ${STOCK_CHAIN_NAMES[chainId]}`
-// A bToken row says it is being replaced (issue #116).
-const noticeOf = (stock: (typeof recorded.stocks.answer.stocks)[number]) =>
-  stock.issuer === 'backed' ? [`Being replaced by ${stock.replacedBy ?? 'an xStock'}`] : []
-
 const sumOf = (values: number[]) => values.reduce((acc, value) => acc + value, 0)
 const usd = (value: number) => `$${Math.round(Math.abs(value)).toLocaleString('en-US')}`
 const signOf = (value: number) => value < 0 ? '−' : '+'
@@ -609,9 +605,12 @@ test('Stocks tab: each stock, its own total, and the currency of both tabs', asy
 
   const rows = page.getByTestId('stock-row')
   await expect(rows).toHaveCount(recordedStocks.length)
+  // A held bToken is a row like any other, with nothing about its replacement (issue #136).
+  expect(recordedStocks.some(s => s.issuer === 'backed')).toBe(true)
+  await expect(page.getByText('Being replaced by')).toHaveCount(0)
   for (const [i, stock] of recordedStocks.entries()) {
     const [name, price, total] = await rows.nth(i).evaluate(row => [...row.children].map(cell => (cell as HTMLElement).innerText.split('\n')))
-    expect(name).toEqual([stock.name, stock.symbol, originOf(stock), ...noticeOf(stock)])
+    expect(name).toEqual([stock.name, stock.symbol, originOf(stock)])
     expect(parseNumber(price[0])).toBeCloseTo(stock.price!, 1)
     expect(price).toHaveLength(2)
     expect(parseNumber(price[1])).toBeCloseTo(stock.amount, 1)
