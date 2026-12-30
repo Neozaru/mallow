@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import type { Page } from '@playwright/test'
-import type { ListedStock, StockPrice, StocksResponse } from '@/lib/stocks'
+import { stockKey, type ListedStock, type StockPrice, type StocksResponse, type StockToken } from '@/lib/stocks'
 
 /** Real answers of the API routes, saved by `yarn e2e:record`. */
 export type Recorded = {
@@ -24,7 +24,10 @@ export type Recorded = {
     /** The logo of each recorded stock: its URL → the PNG in base64. */
     logos: Record<string, string>;
   };
-  /** Explore's Stocks tab: GET /api/stocks/list cut to its first rows, and what POST /api/stocks/prices says of them. */
+  /**
+   * Explore's Stocks tab: GET /api/stocks/list cut to its first rows, and what POST /api/stocks/prices says of them,
+   * by `chainId:address`.
+   */
   stockCatalog: { stocks: ListedStock[]; prices: Record<string, StockPrice> };
   /** POST /api/positions/<id>, for the adapters that have it. */
   positions: Record<string, Record<string, unknown>[]>;
@@ -123,12 +126,15 @@ export async function useRecordedData(page: Page): Promise<string[]> {
       })
     }
     if (pathname === '/api/stocks/list') {
-      return route.fulfill({ json: { stocks: recorded.stockCatalog.stocks } })
+      return route.fulfill({ json: { stocks: recorded.stockCatalog.stocks, failed: [] } })
     }
     if (pathname === '/api/stocks/prices') {
-      const { mints } = request.postDataJSON() as { mints: string[] }
+      const { tokens, mints } = request.postDataJSON() as { tokens?: StockToken[]; mints?: string[] }
       const { prices } = recorded.stockCatalog
-      return route.fulfill({ json: { prices: Object.fromEntries(mints.map(mint => [mint, prices[mint]])), failed: [] } })
+      // `mints`: what a build from before Coinbase stocks were in Explore asks for (the "before" screenshot).
+      const asked = tokens ? tokens.map(token => [stockKey(token), stockKey(token)])
+        : mints!.map(mint => [mint, `solana:${mint}`])
+      return route.fulfill({ json: { prices: Object.fromEntries(asked.map(([as, key]) => [as, prices[key]])), failed: [] } })
     }
     if (pathname === '/api/stocks') {
       const { accounts } = request.postDataJSON() as { accounts: string[] }

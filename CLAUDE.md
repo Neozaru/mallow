@@ -28,7 +28,7 @@ The repo folder is `stabledancer` (old name): don't rename anything.
   side (`getSolanaRpcUrls`). Protocol adapter for Solana: its id in `SolanaAdapterId`, an explicit list of mints, and
   the contract test checks every mint's decimals. Stablecoins known only there: `solanaOnlyStablecoins`.
 - **Tokenized stocks** (ADR 0017, `POST /api/stocks`; ADR 0018 for Explore: `GET /api/stocks/list`,
-  `POST /api/stocks/prices`, at most 10 listed mints; ADR 0019 for Coinbase on Base, Dashboard only so far): a token is
+  `POST /api/stocks/prices`, at most 10 listed tokens; ADR 0019 for Coinbase on Base, in both): a token is
   a stock only if its address is in the issuer's own list, never by name or symbol. Amounts are shown in shares.
   xStocks: the RPC's `uiAmount` (multiplier included), so the price is **per share**, never a DEX pool's (per raw
   token). Coinbase: shares = `balanceOf × uiMultiplier() / 1e18`, and its sources price **per token**, so

@@ -10,7 +10,7 @@ import { assertShape } from '@/adapters/errors'
 import { fetchJson } from '@/adapters/fetchJson'
 import mallowConfig from '@/mallow.config'
 import { isSolanaAddress } from '@/lib/solana'
-import type { Stock, StockIssuer } from '@/lib/stocks'
+import { mergeStockLists, type Stock, type StockIssuer } from '@/lib/stocks'
 import { BACKED_STOCKS } from './backedStocks'
 import { STOCK_LIST_CACHE_TTL_MS, STOCK_SOURCE_TIMEOUT_MS } from './limits'
 
@@ -83,6 +83,7 @@ type CoinbaseToken = {
   decimals?: unknown;
   isin?: unknown;
   icon_url?: unknown;
+  first_mint_date?: unknown;
 }
 type CoinbasePage = { tokens?: CoinbaseToken[]; next_page_token?: unknown }
 
@@ -108,6 +109,7 @@ export async function fetchCoinbaseStockList(): Promise<Stock[]> {
       const stock = stocks.get(isin) ?? { isin, ticker: symbol.replace(/c$/, ''), name, versions: [] }
       stock.versions.push({
         issuer: 'coinbase', chainId, address, decimals, shares: 'erc8056', symbol, logo: issuerLogo(token.icon_url, 'coinbase'),
+        minted: !!text(token.first_mint_date),
       })
       stocks.set(isin, stock)
     }
@@ -148,4 +150,16 @@ export async function getStockList(issuer: StockIssuer): Promise<Stock[]> {
   const stocks = await cache.fetch(issuer)
   if (!stocks) throw new Error('stock list: no result')
   return stocks
+}
+
+/** These issuers' lists, merged by ISIN. Each fails on its own: `failed` are the ones never read. */
+export async function getStockLists(issuers: StockIssuer[]): Promise<{ stocks: Stock[]; failed: StockIssuer[] }> {
+  const lists = await Promise.allSettled(issuers.map(getStockList))
+  const failed: StockIssuer[] = []
+  lists.forEach((list, i) => {
+    if (list.status === 'fulfilled') return
+    console.error(`stock list failed (${issuers[i]}):`, (list.reason as Error).message.slice(0, 200))
+    failed.push(issuers[i])
+  })
+  return { stocks: mergeStockLists(lists.flatMap(list => list.status === 'fulfilled' ? [list.value] : [])), failed }
 }

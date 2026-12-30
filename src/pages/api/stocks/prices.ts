@@ -1,27 +1,112 @@
 import type { NextApiRequest, NextApiResponse } from 'next'
+import mallowConfig from '@/mallow.config'
+import { readUiMultipliers, sharesPerToken } from '@/lib/server/evmStockBalances'
 import { featureOff } from '@/lib/server/features'
 import { rateLimited } from '@/lib/server/rateLimit'
-import { getStockList } from '@/lib/server/stockList'
-import { getStockPrices } from '@/lib/server/stockPrices'
-import { BadRequestError, parseArray, parseSolanaAddress } from '@/lib/server/validate'
-import { STOCK_PAGE_SIZE, type Stock, type StockPricesResponse, type XStockVersion } from '@/lib/stocks'
+import { getStockLists } from '@/lib/server/stockList'
+import { getCoinbaseStockPrices, getStockPrices, NO_PRICE } from '@/lib/server/stockPrices'
+import { BadRequestError, parseAddress, parseArray, parseSolanaAddress } from '@/lib/server/validate'
+import {
+  STOCK_PAGE_SIZE, stockKey, valueHolding, type CoinbaseStockVersion, type StockIssuer, type StockPrice,
+  type StockPricesResponse, type StockToken, type XStockVersion,
+} from '@/lib/stocks'
 
-/**
- * The answer of this route. Exported for `yarn e2e:record`. Only mints of the issuer's list are priced: this is not a
- * price proxy.
- */
-export async function readStockPrices(mints: SolanaAddress[], list: Stock[]): Promise<StockPricesResponse> {
-  const symbols = new Map(list.flatMap(({ versions }) => (versions as XStockVersion[]).map(v => [v.address, v.symbol] as const)))
-  const tokens = mints.map(address => {
-    const symbol = symbols.get(address)
-    if (!symbol) throw new BadRequestError('Not a listed stock')
-    return { address, symbol }
-  })
-  const { prices, failed } = await getStockPrices(tokens)
-  return { prices: Object.fromEntries(prices), failed: tokens.filter(t => failed.has(t.address)).map(t => t.symbol) }
+/** None of the lists these tokens are in has ever been read: nothing says they are stocks. */
+class NoStockListError extends Error {}
+
+const issuerOf = ({ chainId }: StockToken): StockIssuer => chainId === 'solana' ? 'xstocks' : 'coinbase'
+
+function parseToken(value: unknown): StockToken {
+  const { chainId, address } = (value ?? {}) as { chainId?: unknown; address?: unknown }
+  if (chainId === 'solana') return { chainId, address: parseSolanaAddress(address, 'token address') }
+  if (chainId === mallowConfig.stockIssuers.coinbase.chainId) {
+    return { chainId: mallowConfig.stockIssuers.coinbase.chainId, address: parseAddress(address, 'token address') }
+  }
+  throw new BadRequestError('Invalid token chain')
 }
 
-/** POST { mints: SolanaAddress[] } (at most 10) → the USD price per share and 24h change of these stocks (ADR 0018). */
+type Priced = Record<string, { price: StockPrice; failed: boolean }>
+
+/** xStocks: their sources price per share (ADR 0017). */
+async function priceXStocks(tokens: { key: string; version: XStockVersion }[]): Promise<Priced> {
+  const { prices, failed } = await getStockPrices(tokens.map(({ version }) => version))
+  return Object.fromEntries(tokens.map(({ key, version: { address } }) =>
+    [key, { price: prices.get(address)!, failed: failed.has(address) }]))
+}
+
+/**
+ * Coinbase: its sources price per token, so a price per share needs the token's multiplier (ADR 0019). Without it there
+ * is no price, never the price of a token.
+ */
+async function priceCoinbase(tokens: { key: string; version: CoinbaseStockVersion }[]): Promise<Priced> {
+  const { prices, failed } = await getCoinbaseStockPrices(tokens.map(({ version }) => version))
+  const priced = tokens.filter(({ version }) => prices.get(version.address)!.price !== null)
+  const multipliers = await readUiMultipliers(
+    mallowConfig.stockIssuers.coinbase.chainId, priced.map(({ version }) => version.address))
+  const multiplierOf = new Map(priced.map(({ version }, i) => [version.address, multipliers[i]]))
+  return Object.fromEntries(tokens.map(({ key, version: { address } }) => {
+    const { per, ...quote } = prices.get(address)!
+    if (quote.price === null) return [key, { price: quote, failed: failed.has(address) }]
+    const multiplier = multiplierOf.get(address)
+    if (!multiplier) return [key, { price: NO_PRICE, failed: true }]
+    // One token holds `multiplier` shares.
+    const { price } = valueHolding({ tokens: 1, shares: sharesPerToken(multiplier) }, { ...quote, per })
+    return [key, { price: { ...quote, price }, failed: false }]
+  }))
+}
+
+/**
+ * The answer of this route. Exported for `yarn e2e:record`. Only tokens of the issuers' lists are priced: this is not a
+ * price proxy.
+ */
+export async function readStockPrices(asked: StockToken[]): Promise<StockPricesResponse> {
+  const issuers = [...new Set(asked.map(issuerOf))]
+  const lists = await getStockLists(issuers)
+  if (issuers.length && lists.failed.length === issuers.length) throw new NoStockListError()
+
+  const mints = new Map<SolanaAddress, XStockVersion>()
+  const contracts = new Map<string, CoinbaseStockVersion>() // by lowercase address: EVM ones ignore case
+  for (const version of lists.stocks.flatMap(stock => stock.versions)) {
+    if (version.issuer === 'xstocks') mints.set(version.address, version)
+    else if (version.issuer === 'coinbase') contracts.set(version.address.toLowerCase(), version)
+  }
+
+  const xstocks: { key: string; version: XStockVersion }[] = []
+  const coinbase: { key: string; version: CoinbaseStockVersion }[] = []
+  const unread: string[] = [] // their list couldn't be read
+  for (const token of asked) {
+    const key = stockKey(token)
+    if (lists.failed.includes(issuerOf(token))) {
+      unread.push(key)
+      continue
+    }
+    if (token.chainId === 'solana') {
+      const version = mints.get(token.address as SolanaAddress)
+      if (!version) throw new BadRequestError('Not a listed stock')
+      xstocks.push({ key, version })
+    } else {
+      const version = contracts.get(token.address.toLowerCase())
+      if (!version) throw new BadRequestError('Not a listed stock')
+      coinbase.push({ key, version })
+    }
+  }
+
+  const [solanaPrices, basePrices] = await Promise.all([priceXStocks(xstocks), priceCoinbase(coinbase)])
+  const priced: Priced = {
+    ...solanaPrices,
+    ...basePrices,
+    ...Object.fromEntries(unread.map(key => [key, { price: NO_PRICE, failed: true }])),
+  }
+  return {
+    prices: Object.fromEntries(Object.entries(priced).map(([key, { price }]) => [key, price])),
+    failed: asked.map(stockKey).filter(key => priced[key].failed),
+  }
+}
+
+/**
+ * POST { tokens: { chainId, address }[] } (at most 10) → the USD price per share and 24h change of these stocks, by
+ * `chainId:address` (ADR 0018, 0019).
+ */
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
   if (featureOff(res, 'stocks')) return
   if (req.method !== 'POST') {
@@ -29,20 +114,18 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     return res.status(405).json({ error: 'Method not allowed' })
   }
   try {
-    const mints = parseArray(req.body?.mints, 'mints', STOCK_PAGE_SIZE).map(m => parseSolanaAddress(m, 'mint'))
+    const tokens = parseArray(req.body?.tokens, 'tokens', STOCK_PAGE_SIZE).map(parseToken)
     // Weighted by the number of tokens (validated first: invalid requests cost nothing).
-    if (await rateLimited(req, res, 'stock-prices', Math.max(1, mints.length))) return
-    let list: Stock[]
-    try {
-      list = await getStockList('xstocks')
-    } catch (error) {
-      console.error('stock list failed:', (error as Error).message.slice(0, 200))
-      return res.status(502).json({ error: 'Could not load the stock list' })
-    }
-    return res.status(200).json(await readStockPrices([...new Set(mints)], list))
+    if (await rateLimited(req, res, 'stock-prices', Math.max(1, tokens.length))) return
+    // A token sent twice is priced once.
+    const unique = [...new Map(tokens.map(token => [stockKey(token), token])).values()]
+    return res.status(200).json(await readStockPrices(unique))
   } catch (error) {
     if (error instanceof BadRequestError) {
       return res.status(400).json({ error: error.message })
+    }
+    if (error instanceof NoStockListError) {
+      return res.status(502).json({ error: 'Could not load the stock list' })
     }
     console.error('stock prices error', (error as Error).name)
     return res.status(500).json({ error: 'Internal error' })

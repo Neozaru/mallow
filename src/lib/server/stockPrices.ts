@@ -34,7 +34,7 @@ const SPLIT_TYPES = ['ForwardSplit', 'ReverseSplit', 'UnitSplit']
 /** Issuer quotes are one call per token: at most this many tokens at a time. */
 const ISSUER_CONCURRENCY = 10
 
-const NO_PRICE: StockPrice = { price: null, priceSource: null, change24h: null }
+export const NO_PRICE: StockPrice = { price: null, priceSource: null, change24h: null }
 
 const isPrice = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value) && value > 0
 
@@ -251,11 +251,11 @@ type EvmToken = { chainId: number; address: EvmAddressInternal; decimals: number
 
 /**
  * address → USD price **per token** of Coinbase stocks (ADR 0019). Never throws: a token without a price has
- * `price: null`. `force` refetches.
+ * `price: null`, and is in `failed` when that is because a read failed. `force` refetches.
  */
 export async function getCoinbaseStockPrices(tokens: EvmToken[], { force = false }: { force?: boolean } = {}) {
   const idOf = ({ chainId, address }: EvmToken) => `${PRICE_CHAINS[chainId]}:${address}`
-  const { prices, missing, store } = priceBatch<EvmAddressInternal, EvmToken>(
+  const { prices, failed, missing, store } = priceBatch<EvmAddressInternal, EvmToken>(
     tokens, token => `${token.chainId}:${token.address.toLowerCase()}`, force)
 
   const fallbacks: { token: EvmToken; llamaFailed: boolean }[] = []
@@ -306,7 +306,8 @@ export async function getCoinbaseStockPrices(tokens: EvmToken[], { force = false
     }
   }
 
-  return new Map([...prices].map(([address, price]): [EvmAddressInternal, Quote] => [address, { ...price, per: 'token' }]))
+  const quotes = new Map([...prices].map(([address, price]): [EvmAddressInternal, Quote] => [address, { ...price, per: 'token' }]))
+  return { prices: quotes, failed }
 }
 
 /**

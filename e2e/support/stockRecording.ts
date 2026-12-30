@@ -1,7 +1,7 @@
 /** Parts of `yarn e2e:record` for tokenized stocks: live reads through the routes' own code. */
+import { chunk } from 'lodash'
 import { expect } from 'vitest'
-import { getStockList } from '@/lib/server/stockList'
-import { STOCK_PAGE_SIZE } from '@/lib/stocks'
+import { STOCK_PAGE_SIZE, type StockToken } from '@/lib/stocks'
 import { readStockListing } from '@/pages/api/stocks/list'
 import { readStockPrices } from '@/pages/api/stocks/prices'
 import type { Recorded } from './recorded'
@@ -25,9 +25,16 @@ export async function recordStockLogos(stocks: { symbol: string; logo: string | 
 
 /** The first rows of Explore's Stocks tab and their prices. Adds the logos of its first page to `logos`. */
 export async function recordStockCatalog(logos: Record<string, string>): Promise<Recorded['stockCatalog']> {
-  const stocks = (await readStockListing()).stocks.slice(0, RECORDED_STOCKS)
-  const prices = await readStockPrices(stocks.map(s => s.address), await getStockList('xstocks'))
-  expect(prices.failed, 'a stock price source is down').toEqual([])
+  const listing = await readStockListing()
+  expect(listing.failed, 'a stock list is down').toEqual([])
+  const stocks = listing.stocks.slice(0, RECORDED_STOCKS)
+  const prices: Recorded['stockCatalog']['prices'] = {}
+  // A page at a time, as the route takes them.
+  for (const page of chunk(stocks, STOCK_PAGE_SIZE)) {
+    const answer = await readStockPrices(page.map(({ chainId, address }) => ({ chainId, address }) as StockToken))
+    expect(answer.failed, 'a stock price source is down').toEqual([])
+    Object.assign(prices, answer.prices)
+  }
   await recordStockLogos(stocks.slice(0, STOCK_PAGE_SIZE), logos)
-  return { stocks, prices: prices.prices }
+  return { stocks, prices }
 }

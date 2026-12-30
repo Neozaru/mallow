@@ -26,6 +26,32 @@ export type EvmStockHoldings = {
   fetchedAt: number;
 }
 
+/**
+ * `uiMultiplier()` of these tokens (18 decimals), in one multicall, from the chain: the list's can be 6 h old. Never
+ * throws: null for a token that couldn't be read.
+ */
+export async function readUiMultipliers(chainId: number, tokens: EvmAddressInternal[]): Promise<(bigint | null)[]> {
+  if (!tokens.length) return []
+  try {
+    const results = await getServerClient(chainId).multicall({
+      allowFailure: true,
+      batchSize: STOCK_BALANCES_BATCH_BYTES,
+      contracts: tokens.map(address => ({
+        address: address.toLowerCase() as EvmAddressInternal,
+        abi: sharesAbi,
+        functionName: 'uiMultiplier' as const,
+      })),
+    })
+    return results.map(result => result.status === 'success' && result.result > BigInt(0) ? result.result : null)
+  } catch (error) {
+    console.error(`stocks: chain ${chainId} multipliers failed:`, (error as Error).name)
+    return tokens.map(() => null)
+  }
+}
+
+/** A multiplier as a number: shares per token. */
+export const sharesPerToken = (multiplier: bigint) => Number(formatUnits(multiplier, 18))
+
 /** `tokens`: those of this chain. Never throws. A failed read is never an amount of 0. `force` refetches the balances. */
 export async function readEvmStockHoldings(
   chainId: number,

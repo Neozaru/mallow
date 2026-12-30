@@ -77,6 +77,34 @@ Notes:
 - Stop a running review: cancel the run. Commits already pushed stay on the branch.
 - The agent can change `.github/workflows/` when your comment needs it (see [Workflow changes](#workflow-changes)).
 
+## Conflicts with `main` (`agent-conflicts`)
+
+Merging a PR often puts another mallow-agent PR in conflict. That is now resolved by itself; you still do every merge
+into `main`. `.github/workflows/agent-conflicts.yml` runs when a PR is merged into `main`:
+
+1. **A script, no Claude** (`conflicts-find.sh`): for every open PR that mallow-agent authored on an `agent/*` branch
+   of this repo, it tests the merge with `main` (`git merge-tree`). No conflict: nothing happens (no commit, no
+   comment).
+2. **One run per PR in conflict**, one at a time, with the same per-branch lock as agent-fix and agent-review. With
+   the lock it checks again that the PR is open, not on hold and still in conflict, else it stops quietly. Claude then
+   merges `main` into the branch, keeps the intent of both sides and runs `yarn check:all` (+ `test:adapters` if
+   `src/adapters/` changed).
+3. **`publish`** pushes to that branch only (no force push) and comments which files were in conflict, how each was
+   resolved, and any other file it changed.
+4. **Not safe** (the two sides contradict each other, or checks fail after the merge): nothing is pushed, and the
+   comment says what you have to decide. Answer with `@mallow-agent <instructions>` as above.
+
+- **`on-hold`:** add this label to a PR to have it left alone (create the label when you first need it).
+- **Tried once:** the comment records the PR's commit and `main`'s. That pair is never tried again, also after a
+  failed or cancelled run; a new commit on either side is a new pair. To retry the same one, delete the comment and run
+  the workflow, or ask with `@mallow-agent merge main and fix the conflicts`.
+- **Manual run:** Actions → agent-conflicts → Run workflow. Needed after merging a PR from a fork (it gets no
+  secrets).
+- **Kill switch:** `AGENT_FIX_DISABLED`, or disable the workflow. To stop a run, cancel it.
+- **Cost:** subscription only (`CLAUDE_CODE_OAUTH_TOKEN`), nothing without a conflict. Limits: `conflicts` in
+  `scripts/agent/config.json`. The push starts CI and the automatic review again.
+- Design: `docs/decisions/0023-agent-pr-conflicts.md`.
+
 ## Automatic review (`agent-pr-review`)
 
 When mallow-agent or Neozaru opens a PR, marks it ready for review, or pushes to it,
@@ -100,6 +128,7 @@ Each new push updates the same comment. It never approves, requests changes, pus
 |---|---|---|
 | `agent:triage` | New report, waiting for Neozaru | Reporter (form or script) |
 | `agent:fix` | Approved: the agent should fix it | Neozaru only (others are ignored) |
+| `on-hold` | On a mallow-agent PR: don't resolve its conflicts | Neozaru |
 
 ## Where decisions are recorded
 
@@ -293,5 +322,5 @@ on a PR branch can run before it**: read the accepted risk in `docs/decisions/00
 | Secret values, repo settings, App permissions | GitHub settings | Neozaru |
 
 All of it still goes through a PR that Neozaru reviews. agent-fix and agent-review always take the scripts from
-`main`, so a PR can't change the scripts of its own run; its workflow files can run before the merge. Reasons:
+`main` (agent-conflicts too), so a PR can't change the scripts of its own run; its workflow files can run before the merge. Reasons:
 `docs/decisions/0008-agent-work-publish-split.md` and `0014-agent-workflow-changes.md`.

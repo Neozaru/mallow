@@ -1,9 +1,11 @@
-/** Coinbase's stocks on Base in POST /api/stocks (ADR 0019). No network: the RPC client and fetch are fakes. */
+/** Coinbase's stocks on Base in the stock routes (ADR 0019). No network: the RPC client and fetch are fakes. */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { NextApiRequest, NextApiResponse } from 'next'
 import handler from '@/pages/api/stocks'
+import listHandler from '@/pages/api/stocks/list'
+import pricesHandler from '@/pages/api/stocks/prices'
 import { solanaAddress } from '@/lib/solana'
-import type { StocksResponse } from '@/lib/stocks'
+import type { StockListResponse, StockPricesResponse, StocksResponse } from '@/lib/stocks'
 import { clearBalancesCache } from './balancesCache'
 import { SHORT_CACHE_TTL_MS } from './limits'
 import { resetRateLimits } from './rateLimit'
@@ -52,10 +54,17 @@ const NOW = Date.parse('2026-12-29T08:00:00Z')
 
 const LOGO = 'https://api.coinbase.com/v1/tokenized-stocks/images/AAPLc.png'
 const token = (symbol: string, name: string, isin: string, address: string, icon_url?: unknown) =>
-  ({ contract_address: address, symbol, name, isin, decimals: 8, icon_url })
-const PAGES = [
+  ({ contract_address: address, symbol, name, isin, decimals: 8, icon_url, first_mint_date: '2026-08-12T12:54:19Z' })
+/** Listed, never minted: no `first_mint_date`. */
+const NEVER_MINTED = '0xb200000000000000000000000000000000000001'
+const PAGES: { tokens: object[]; next_page_token?: string }[] = [
   { tokens: [token('AAPLc', 'Apple Inc.', 'US0378331005', AAPLC, LOGO)], next_page_token: 'next+page' },
-  { tokens: [token('SNDKc', 'Sandisk Corporation', 'US80004C2008', SNDKC, 'https://example.com/SNDKc.png')] },
+  {
+    tokens: [
+      token('SNDKc', 'Sandisk Corporation', 'US80004C2008', SNDKC, 'https://example.com/SNDKc.png'),
+      { contract_address: NEVER_MINTED, symbol: 'NEWc', name: 'New Inc.', isin: 'US0000000001', decimals: 8 },
+    ],
+  },
 ]
 
 const id = (address: string) => `base:${address}`
@@ -146,9 +155,12 @@ describe('Coinbase stock list', () => {
     const list = await fetchCoinbaseStockList()
     expect(list[0]).toEqual({
       isin: 'US0378331005', ticker: 'AAPL', name: 'Apple Inc.',
-      versions: [{ issuer: 'coinbase', chainId: 8453, address: AAPLC, decimals: 8, shares: 'erc8056', symbol: 'AAPLc', logo: LOGO }],
+      versions: [{
+        issuer: 'coinbase', chainId: 8453, address: AAPLC, decimals: 8, shares: 'erc8056', symbol: 'AAPLc', logo: LOGO, minted: true,
+      }],
     })
     expect(list[1].versions[0].logo).toBeNull()
+    expect(list[2].versions[0]).toMatchObject({ symbol: 'NEWc', minted: false })
     expect(fetchMock.mock.calls[1][0]).toBe('https://api.coinbase.com/v1/tokenized-stocks?page_token=next%2Bpage')
   })
 
@@ -286,5 +298,91 @@ describe('POST /api/stocks with EVM wallets', () => {
     expect(row(answer, 'AAPLc')).toMatchObject({ price: null, value: null, priceSource: null })
     expect(row(answer, 'AAPLc').amount).toBeCloseTo(350.36738837, 6)
     expect(answer.body.failures.prices).toEqual(['AAPLc'])
+  })
+})
+
+async function callRoute<T>(route: typeof listHandler, method: string, body?: unknown) {
+  const res = { statusCode: 0, body: undefined as unknown, setHeader: vi.fn() } as Record<string, unknown>
+  res.status = (code: number) => { res.statusCode = code; return res }
+  res.json = (answer: unknown) => { res.body = answer; return res }
+  const req = { method, body, query: {}, headers: {}, socket: { remoteAddress: '1.2.3.4' } }
+  await route(req as unknown as NextApiRequest, res as unknown as NextApiResponse)
+  return res as { statusCode: number; body: T }
+}
+const getList = () => callRoute<StockListResponse>(listHandler, 'GET')
+const onBase = (address: string) => ({ chainId: 8453, address })
+const onSolana = { chainId: 'solana', address: AAPLX }
+const getPrices = (tokens: object[]) => callRoute<StockPricesResponse>(pricesHandler, 'POST', { tokens })
+
+describe('Explore with Coinbase stocks', () => {
+  it('lists the minted tokens, each right after the xStock of the same share, then the others', async () => {
+    const answer = await getList()
+    expect(answer.body.failed).toEqual([])
+    expect(answer.body.stocks.map(s => [s.symbol, s.name, s.issuer])).toEqual([
+      ['AAPLx', 'Apple', 'xstocks'], ['AAPLc', 'Apple', 'coinbase'], ['SNDKc', 'Sandisk Corporation', 'coinbase'],
+    ])
+    expect(answer.body.stocks[1]).toEqual(
+      { issuer: 'coinbase', chainId: 8453, address: AAPLC, symbol: 'AAPLc', name: 'Apple', ticker: 'AAPL', logo: LOGO })
+  })
+
+  it('shows one issuer when the other\'s list cannot be read, and names it', async () => {
+    failing = ['api.coinbase.com']
+    let answer = await getList()
+    expect(answer.body).toMatchObject({ failed: ['coinbase'], stocks: [{ symbol: 'AAPLx' }] })
+
+    clearStockListCache()
+    failing = ['api.xstocks.fi']
+    answer = await getList()
+    expect(answer.body.failed).toEqual(['xstocks'])
+    expect(answer.body.stocks.map(s => s.symbol)).toEqual(['AAPLc', 'SNDKc'])
+  })
+
+  it('names Coinbase when its list has no minted token: a changed answer, not "no stock"', async () => {
+    const coinbasePages = PAGES.splice(0)
+    PAGES.push({ tokens: [{ contract_address: NEVER_MINTED, symbol: 'NEWc', name: 'New', isin: 'US0000000001', decimals: 8 }] })
+    const answer = await getList()
+    PAGES.splice(0, 1, ...coinbasePages)
+    expect(answer.body).toMatchObject({ failed: ['coinbase'], stocks: [{ symbol: 'AAPLx' }] })
+  })
+
+  it('prices a Base token per share: the price of a token / its multiplier', async () => {
+    const answer = await getPrices([onBase(SNDKC), onSolana, onBase(AAPLC)])
+    expect(answer.statusCode).toBe(200)
+    expect(answer.body.failed).toEqual([])
+    expect(answer.body.prices[`8453:${SNDKC}`]).toEqual({ price: 705.2109 / 8, priceSource: 'defillama', change24h: 0.06 })
+    expect(answer.body.prices[`8453:${AAPLC}`].price).toBeCloseTo(343.87, 2)
+    expect(answer.body.prices[`solana:${AAPLX}`]).toMatchObject({ price: 343.71, priceSource: 'jupiter' })
+    expect(chain.calls).toEqual(['uiMultiplier']) // one multicall, no balance
+  })
+
+  it('gives no price for a Base token whose multiplier cannot be read, and leaves the xStock as it is', async () => {
+    chain.failing = [`uiMultiplier:${SNDKC.toLowerCase()}`]
+    const answer = await getPrices([onBase(SNDKC), onBase(AAPLC), onSolana])
+    expect(answer.body.failed).toEqual([`8453:${SNDKC}`])
+    expect(answer.body.prices[`8453:${SNDKC}`]).toEqual({ price: null, priceSource: null, change24h: null })
+    expect(answer.body.prices[`8453:${AAPLC}`].priceSource).toBe('defillama')
+    expect(answer.body.prices[`solana:${AAPLX}`].priceSource).toBe('jupiter')
+  })
+
+  it('tells a price that a failed read hid from a stock that has none', async () => {
+    llama = {}
+    pairs = []
+    let answer = await getPrices([onBase(AAPLC)])
+    expect(answer.body).toMatchObject({ failed: [], prices: { [`8453:${AAPLC}`]: { price: null } } })
+    expect(chain.calls).toEqual([]) // no price: no multiplier to read
+
+    clearStockPriceCache()
+    failing = ['coins.llama.fi', 'api.dexscreener.com']
+    answer = await getPrices([onBase(AAPLC)])
+    expect(answer.body.failed).toEqual([`8453:${AAPLC}`])
+  })
+
+  it('prices the other issuer when one list was never read', async () => {
+    failing = ['api.coinbase.com']
+    const answer = await getPrices([onSolana, onBase(AAPLC)])
+    expect(answer.statusCode).toBe(200)
+    expect(answer.body.failed).toEqual([`8453:${AAPLC}`])
+    expect(answer.body.prices[`solana:${AAPLX}`].price).toBe(343.71)
+    expect((await getPrices([onBase(AAPLC)])).statusCode).toBe(502)
   })
 })

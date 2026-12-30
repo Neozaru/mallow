@@ -17,10 +17,10 @@ type VersionBase = {
 export type XStockVersion = VersionBase & { issuer: 'xstocks'; chainId: 'solana'; address: SolanaAddress }
 /**
  * `decimals`: of the token, from the issuer's list. `shares`: how shares come from a balance (ADR 0019).
- * `erc8056`: balanceOf × uiMultiplier().
+ * `erc8056`: balanceOf × uiMultiplier(). `minted`: the list gives a first mint date, so someone can hold it.
  */
 export type CoinbaseStockVersion = VersionBase &
-  { issuer: 'coinbase'; chainId: number; address: EvmAddressInternal; decimals: number; shares: 'erc8056' }
+  { issuer: 'coinbase'; chainId: number; address: EvmAddressInternal; decimals: number; shares: 'erc8056'; minted: boolean }
 /**
  * A Backed bToken (issue #116), from the fixed list of `lib/server/backedStocks`. `shares`: `rebasing`, the balance is
  * already in shares; `erc4626`, a wrapped one, converted by its own `convertToAssets`.
@@ -82,15 +82,28 @@ export type StocksResponse = {
   fetchedAt: number;
 }
 
-/** One xStock of the Explore list (ADR 0018), without its price. */
-export type ListedStock = Pick<XStockVersion, 'address' | 'symbol' | 'logo'> & Pick<Stock, 'name' | 'ticker'>
-/** `GET /api/stocks/list`. */
-export type StockListResponse = { stocks: ListedStock[] }
-/** `POST /api/stocks/prices`. `failed`: symbols without a price because a read failed, not because there is none. */
+type ListedKeys = 'issuer' | 'chainId' | 'address' | 'symbol' | 'logo'
+/** One token of the Explore list (ADR 0018, 0019), without its price. */
+export type ListedStock = Pick<Stock, 'name' | 'ticker'> &
+  (Pick<XStockVersion, ListedKeys> | Pick<CoinbaseStockVersion, ListedKeys>)
+/** `GET /api/stocks/list`. `failed`: the issuers whose list couldn't be read. */
+export type StockListResponse = { stocks: ListedStock[]; failed: StockIssuer[] }
+
+/** A token as `POST /api/stocks/prices` takes it. */
+export type StockToken = { chainId: 'solana'; address: SolanaAddress } | { chainId: number; address: EvmAddressInternal }
+/** `chainId:address`: how that route answers. */
+export const stockKey = ({ chainId, address }: StockToken) => `${chainId}:${address}`
+/**
+ * `POST /api/stocks/prices`: USD per share, by `stockKey`. `failed`: keys without a price because a read failed, not
+ * because there is none.
+ */
 export type StockPricesResponse = { prices: Record<string, StockPrice>; failed: string[] }
 
-/** Rows Explore shows at a time, and the most mints a price request takes: it bounds the issuer's calls (ADR 0018). */
+/** Rows Explore shows at a time, and the most tokens a price request takes: it bounds the issuer's calls (ADR 0018). */
 export const STOCK_PAGE_SIZE = 10
+
+/** The first one that has a stock names it. */
+export const STOCK_ISSUERS: StockIssuer[] = ['xstocks', 'coinbase']
 
 /** One stock per ISIN, with the versions of every list. The first list that has it names it. */
 export function mergeStockLists(lists: Stock[][]): Stock[] {
@@ -100,6 +113,19 @@ export function mergeStockLists(lists: Stock[][]): Stock[] {
     byIsin.set(stock.isin, known ? { ...known, versions: [...known.versions, ...stock.versions] } : stock)
   }
   return [...byIsin.values()]
+}
+
+/**
+ * Explore's order, from the merged lists: the xStocks list reversed (ADR 0018), each Coinbase token right after the
+ * xStock of the same ISIN, then the Coinbase-only ones (ADR 0019). Only minted Coinbase tokens: nobody holds the others.
+ */
+export function exploreListing(stocks: Stock[]): ListedStock[] {
+  const isXStock = (stock: Stock) => stock.versions.some(version => version.issuer === 'xstocks')
+  return [...stocks.filter(isXStock).reverse(), ...stocks.filter(stock => !isXStock(stock))]
+    .flatMap(({ name, ticker, versions }) => versions
+      .filter(version => version.issuer !== 'coinbase' || version.minted)
+      .map(({ issuer, chainId, address, symbol, logo }) =>
+        ({ issuer, chainId, address, symbol, name, ticker, logo }) as ListedStock))
 }
 
 /** By name or symbol, ignoring case. An empty search matches everything. */

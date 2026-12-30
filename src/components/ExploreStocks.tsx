@@ -3,13 +3,13 @@ import { createColumnHelper, getCoreRowModel, useReactTable } from '@tanstack/re
 import { chunk } from 'lodash'
 import { useDebounce } from 'use-debounce'
 import { useStockList, useStockPrices } from '@/hooks/useStockCatalog'
-import { searchStocks, STOCK_PAGE_SIZE, type ListedStock } from '@/lib/stocks'
+import { failedStockSources, searchStocks, STOCK_ISSUERS, STOCK_PAGE_SIZE, stockKey, type ListedStock } from '@/lib/stocks'
 import ActionButton from './ActionButton'
 import FailedSources from './FailedSources'
 import LoadingSpinner from './LoadingSpinner'
 import MallowTable from './MallowTable'
 import SearchBar from './SearchBar'
-import { changeColor, formatPercent, IssuerPriceMark, StockName, StockPriceNotes, useBrokenLogos } from './StockCells'
+import { changeColor, formatPercent, IssuerPriceMark, StockName, stockOrigin, StockPriceNotes, useBrokenLogos } from './StockCells'
 
 /** USD: Explore has no currency switch. */
 const usd = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' })
@@ -32,8 +32,12 @@ const ExploreStocks = () => {
   // The same array until the list changes: a table given new data on every render renders without end.
   const visible = useMemo(() => matches.slice(0, shown.pages * STOCK_PAGE_SIZE), [matches, shown.pages])
   const quotes = useStockPrices(chunk(visible, STOCK_PAGE_SIZE))
-  const quoteOf = (stock: ListedStock) => quotes.get(stock.address)!
-  const failed = visible.filter(stock => quoteOf(stock).failed).map(stock => `price of ${stock.symbol}`)
+  const quoteOf = (stock: ListedStock) => quotes.get(stockKey(stock))!
+  const failed = failedStockSources({
+    lists: data?.failed ?? [],
+    wallets: [],
+    prices: visible.filter(stock => quoteOf(stock).failed).map(stock => stock.symbol),
+  })
 
   const { brokenLogos, onBrokenLogo } = useBrokenLogos()
   const table = useReactTable({
@@ -43,7 +47,8 @@ const ExploreStocks = () => {
       columnHelper.display({
         id: 'name',
         header: () => <span>Stock</span>,
-        cell: info => <StockName stock={info.row.original} brokenLogos={brokenLogos} onBrokenLogo={onBrokenLogo} />,
+        cell: info => <StockName stock={info.row.original} origin={stockOrigin(info.row.original)}
+          brokenLogos={brokenLogos} onBrokenLogo={onBrokenLogo} />,
       }),
       columnHelper.display({
         id: 'price',
@@ -72,7 +77,9 @@ const ExploreStocks = () => {
   if (isPending) return <LoadingSpinner />
   // A list read before is kept when reading it again fails.
   if (!data) {
-    return <FailedSources role='alert' data-testid='failed-stocks'>⚠️ Could not load: xStocks list.</FailedSources>
+    return <FailedSources role='alert' data-testid='failed-stocks'>
+      ⚠️ Could not load: {failedStockSources({ lists: STOCK_ISSUERS, wallets: [], prices: [] }).join(', ')}.
+    </FailedSources>
   }
   return <div className='pt-[10px]'>
     <SearchBar autoFocus={true} value={textFilter} onChange={e => setTextFilter(e.target.value)} onClear={() => setTextFilter('')} />
