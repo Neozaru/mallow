@@ -377,6 +377,52 @@ test('A page change does not reconnect the wallet', async ({ page }) => {
   expect(await accountCalls()).toBe(before)
 })
 
+test('The bottom bar names each tab, also on a screen 320px wide', async ({ page, isMobile }) => {
+  test.skip(!isMobile, 'a desktop has the sidebar instead')
+  const width = 320
+  await page.setViewportSize({ width, height: 640 })
+  await watchAddresses(page, [testAddresses[0]])
+
+  const names = ['Dashboard', 'Explore', 'Zap (beta)']
+  const bar = page.getByTestId('bottom-bar')
+  const box = async (locator: Locator) => (await locator.boundingBox())!
+  const iconBoxes = () => Promise.all(names.map(name => box(bar.getByRole('link', { name, exact: true }).locator('svg'))))
+  async function expectNames() {
+    // A page wider than the screen takes the bottom of the bar, so the names, off the screen.
+    expect(await page.evaluate(() => window.innerWidth), 'the page is wider than the screen').toBe(width)
+    const barBox = await box(bar)
+    let previousEnd = 0
+    for (const name of names) {
+      const link = bar.getByRole('link', { name, exact: true })
+      const label = link.getByText(name, { exact: true })
+      await expect(label).toBeVisible()
+      const [icon, text] = [await box(link.locator('svg')), await box(label)]
+      expect(text.y, `${name} is under its icon`).toBeGreaterThanOrEqual(icon.y + icon.height)
+      expect(Math.abs(text.x + text.width / 2 - (icon.x + icon.width / 2)), `${name} is centered`).toBeLessThanOrEqual(1)
+      expect(text.height, `${name} is on one line`).toBeLessThan(2 * 11 * 1.5)
+      expect(text.x, `${name} overlaps the name before it`).toBeGreaterThanOrEqual(previousEnd)
+      expect(text.x + text.width, `${name} is cut on the right`).toBeLessThanOrEqual(width)
+      expect(icon.y, `${name}: the icon is cut`).toBeGreaterThanOrEqual(barBox.y)
+      expect(text.y + text.height, `${name} is cut at the bottom`).toBeLessThanOrEqual(barBox.y + barBox.height)
+      previousEnd = text.x + text.width
+    }
+  }
+
+  await page.goto('/dashboard')
+  await waitUntilLoaded(page, TIMEOUT)
+  await expectNames()
+  const icons = await iconBoxes()
+
+  for (const [name, url] of [['Explore', /\/explore$/], ['Zap (beta)', /\/swap/]] as const) {
+    await bar.getByRole('link', { name, exact: true }).click()
+    await expect(page).toHaveURL(url)
+    await expect(async () => {
+      await expectNames()
+      expect(await iconBoxes(), 'the tabs must not move when the current one changes').toEqual(icons)
+    }).toPass({ timeout: TIMEOUT })
+  }
+})
+
 test('Add and remove a manual position with a decimal amount', async ({ page }) => {
   await watchAddresses(page, [testAddresses[0]])
   await page.goto('/dashboard')
