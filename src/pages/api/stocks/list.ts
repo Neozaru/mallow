@@ -1,19 +1,20 @@
 import type { NextApiRequest, NextApiResponse } from 'next'
 import { featureOff } from '@/lib/server/features'
 import { rateLimited } from '@/lib/server/rateLimit'
-import { getStockList } from '@/lib/server/stockList'
-import type { StockListResponse, XStockVersion } from '@/lib/stocks'
+import { getStockLists } from '@/lib/server/stockList'
+import { exploreListing, STOCK_ISSUERS, type StockListResponse } from '@/lib/stocks'
 
-/** The answer of this route. Exported for `yarn e2e:record`. Throws when the list has never been read. */
+/** The answer of this route. Exported for `yarn e2e:record`. Throws when no list has ever been read. */
 export async function readStockListing(): Promise<StockListResponse> {
-  // xStocks only: Coinbase's stocks aren't in Explore yet (ADR 0019, code step 2).
-  const listed = (await getStockList('xstocks')).flatMap(({ name, ticker, versions }) =>
-    (versions as XStockVersion[]).map(({ address, symbol, logo }) => ({ address, symbol, name, ticker, logo })))
-  // Reversed: the issuer's list looks newest first, so the first rows are its oldest listings (ADR 0018).
-  return { stocks: listed.reverse() }
+  const { stocks, failed } = await getStockLists(STOCK_ISSUERS)
+  if (failed.length === STOCK_ISSUERS.length) throw new Error('no stock list')
+  const listed = exploreListing(stocks)
+  // A list that was read but has no minted token is a changed answer, not an issuer without stocks.
+  if (!failed.includes('coinbase') && !listed.some(stock => stock.issuer === 'coinbase')) failed.push('coinbase')
+  return { stocks: listed, failed }
 }
 
-/** GET → every tokenized stock the issuer lists, without prices (ADR 0018). */
+/** GET → every tokenized stock the issuers list, without prices (ADR 0018, 0019). */
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
   if (featureOff(res, 'stocks')) return
   if (req.method !== 'GET') {

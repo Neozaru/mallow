@@ -61,8 +61,20 @@ const coinbaseChecks: StockCheck[] = [
       const failures = [['AAPLc', AAPLC], ['SNDKc', SNDKC]]
         .filter(([symbol, address]) => !versions.some(v => v.symbol === symbol && v.address === address))
         .map(([symbol, address]) => `${symbol} is not listed with the address ${address}`)
+      // Explore lists the minted ones: none of these two, or every token, would say the field changed.
+      failures.push(...['AAPLc', 'SNDKc']
+        .filter(symbol => !versions.some(v => v.symbol === symbol && v.minted))
+        .map(symbol => `${symbol} has no first_mint_date: Explore would not list it`))
       const noLogo = versions.filter(v => !v.logo).length
-      return { count: versions.length, failures, warnings: [`${noLogo} of ${versions.length} Coinbase stocks have no logo`] }
+      const minted = versions.filter(v => v.minted).length
+      return {
+        count: versions.length,
+        failures,
+        warnings: [
+          `${noLogo} of ${versions.length} Coinbase stocks have no logo`,
+          `${minted} of ${versions.length} Coinbase stocks were minted (Explore lists these)`,
+        ],
+      }
     },
   },
   {

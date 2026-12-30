@@ -21,6 +21,32 @@ export type EvmStockHoldings = {
   fetchedAt: number;
 }
 
+/**
+ * `uiMultiplier()` of these tokens (18 decimals), in one multicall, from the chain: the list's can be 6 h old. Never
+ * throws: null for a token that couldn't be read.
+ */
+export async function readUiMultipliers(chainId: number, tokens: EvmAddressInternal[]): Promise<(bigint | null)[]> {
+  if (!tokens.length) return []
+  try {
+    const results = await getServerClient(chainId).multicall({
+      allowFailure: true,
+      batchSize: STOCK_BALANCES_BATCH_BYTES,
+      contracts: tokens.map(address => ({
+        address: address.toLowerCase() as EvmAddressInternal,
+        abi: multiplierAbi,
+        functionName: 'uiMultiplier' as const,
+      })),
+    })
+    return results.map(result => result.status === 'success' && result.result > BigInt(0) ? result.result : null)
+  } catch (error) {
+    console.error(`stocks: chain ${chainId} multipliers failed:`, (error as Error).name)
+    return tokens.map(() => null)
+  }
+}
+
+/** A multiplier as a number: shares per token. */
+export const sharesPerToken = (multiplier: bigint) => Number(formatUnits(multiplier, 18))
+
 /** Never throws. A failed read is never an amount of 0. `force` refetches the balances. */
 export async function readEvmStockHoldings(
   chainId: number,
@@ -58,24 +84,7 @@ export async function readEvmStockHoldings(
   }))
 
   const held = [...raw.keys()]
-  let multipliers: (bigint | null)[] = held.map(() => null)
-  if (held.length) {
-    try {
-      // From the chain, not the list, which can be 6 h old.
-      const results = await getServerClient(chainId).multicall({
-        allowFailure: true,
-        batchSize: STOCK_BALANCES_BATCH_BYTES,
-        contracts: held.map(token => ({
-          address: token.address.toLowerCase() as EvmAddressInternal,
-          abi: multiplierAbi,
-          functionName: 'uiMultiplier' as const,
-        })),
-      })
-      multipliers = results.map(result => result.status === 'success' && result.result > BigInt(0) ? result.result : null)
-    } catch (error) {
-      console.error(`stocks: chain ${chainId} multipliers failed:`, (error as Error).name)
-    }
-  }
+  const multipliers = await readUiMultipliers(chainId, held.map(token => token.address))
 
   const holdings = new Map<EvmAddressInternal, Holding>()
   held.forEach((token, i) => {

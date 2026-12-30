@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
-  failedStockSources, mergeStockLists, searchStocks, stocksStatus, stockTotals, valueHolding, type Stock, type StocksResponse,
+  exploreListing, failedStockSources, mergeStockLists, searchStocks, stocksStatus, stockTotals, valueHolding, type Stock,
+  type StocksResponse,
 } from './stocks'
 
 const wallet = 'B3q4P4XSmycvoHLaiEjchsGDafFPhKokvHvNRuW29N1y' as SolanaAddress
@@ -41,6 +42,17 @@ it('mergeStockLists keeps one stock per ISIN, named by the first list', () => {
   ])
   expect(merged.map(s => [s.name, s.versions.map(v => v.symbol)]))
     .toEqual([['Apple', ['AAPLx', 'AAPLc']], ['Rocket Companies, Inc.', ['RKTc']]])
+})
+
+it('exploreListing: xStocks reversed, each Coinbase token after the same share, then the minted others', () => {
+  const x = (symbol: string) => ({ issuer: 'xstocks', symbol })
+  const c = (symbol: string, minted = true) => ({ issuer: 'coinbase', symbol, minted })
+  const stock = (...versions: object[]) => ({ name: '', ticker: '', versions }) as unknown as Stock
+  const listed = exploreListing([
+    stock(x('NEWx')), stock(x('AAPLx'), c('AAPLc')), stock(x('WMSx'), c('WMSc', false)),
+    stock(c('RKTc')), stock(c('NEVERc', false)), stock(c('LYFTc')),
+  ])
+  expect(listed.map(s => s.symbol)).toEqual(['WMSx', 'AAPLx', 'AAPLc', 'NEWx', 'RKTc', 'LYFTc'])
 })
 
 describe('stockTotals', () => {

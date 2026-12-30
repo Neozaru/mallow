@@ -31,6 +31,13 @@ const SAMPLE_PAGES = [
 ]
 let PAGES = SAMPLE_PAGES
 
+// For Explore, which lists both issuers: AAPLc of the Coinbase list, minted. More in coinbaseStocks.test.ts.
+const AAPLC = '0xb200000000000000000000C2e324d24d7eEcd1fb'
+const COINBASE = [{
+  contract_address: AAPLC, symbol: 'AAPLc', name: 'Apple Inc.', isin: 'US0378331005', decimals: 8,
+  first_mint_date: '2026-08-12T12:54:19Z',
+}]
+
 const JUPITER: Record<string, object> = {
   [AAPLX]: {
     usdPrice: 343.5559888949208, priceChange24h: -0.3063242898152656, liquidity: 524744.208927502,
@@ -64,6 +71,7 @@ const fetchMock = vi.fn(async (url: string, init?: { body?: string }) => {
     return json({ result: { value } })
   }
   const { pathname, searchParams, hostname } = new URL(url)
+  if (hostname === 'api.coinbase.com') return json({ tokens: COINBASE })
   if (hostname === 'api.jup.ag') {
     return json(Object.fromEntries(searchParams.get('ids')!.split(',').flatMap(id => JUPITER[id] ? [[id, JUPITER[id]]] : [])))
   }
@@ -290,19 +298,24 @@ async function callRoute<T>(route: typeof listHandler, method: string, body?: un
   return res as { statusCode: number; body: T }
 }
 const getList = () => callRoute<StockListResponse>(listHandler, 'GET')
-const getPrices = (mints: unknown, ip?: string) => callRoute<StockPricesResponse>(pricesHandler, 'POST', { mints }, ip)
+const askPrices = (tokens: unknown, ip?: string) => callRoute<StockPricesResponse>(pricesHandler, 'POST', { tokens }, ip)
+const solana = (address: string) => ({ chainId: 'solana', address })
+const key = (mint: string) => `solana:${mint}`
+const getPrices = (mints: string[], ip?: string) => askPrices(mints.map(solana), ip)
 
 describe('GET /api/stocks/list', () => {
-  it('lists every stock without a price, in the issuer\'s order reversed', async () => {
+  it('lists every stock without a price, the xStocks list reversed, with Coinbase\'s after the same share', async () => {
     const answer = await getList()
     expect(answer.statusCode).toBe(200)
-    expect(answer.body.stocks.map(s => s.symbol)).toEqual(['WMSx', 'NFLXx', 'AAPLx'])
-    expect(answer.body.stocks[2]).toEqual({ address: AAPLX, symbol: 'AAPLx', name: 'Apple', ticker: 'AAPL', logo: LOGO })
-    expect(calls('api.jup.ag') + calls('/price-data')).toBe(0)
+    expect(answer.body.failed).toEqual([])
+    expect(answer.body.stocks.map(s => s.symbol)).toEqual(['WMSx', 'NFLXx', 'AAPLx', 'AAPLc'])
+    expect(answer.body.stocks[2]).toEqual(
+      { issuer: 'xstocks', chainId: 'solana', address: AAPLX, symbol: 'AAPLx', name: 'Apple', ticker: 'AAPL', logo: LOGO })
+    expect(calls('api.jup.ag') + calls('/price-data') + calls('coins.llama.fi')).toBe(0)
   })
 
-  it('answers 502, never an empty list, when the list was never read', async () => {
-    failing = ['/assets?page=']
+  it('answers 502, never an empty list, when no list was ever read', async () => {
+    failing = ['/assets?page=', 'api.coinbase.com']
     const answer = await getList()
     expect(answer.statusCode).toBe(502)
     expect(answer.body).not.toHaveProperty('stocks')
@@ -331,7 +344,7 @@ describe('FEATURE_STOCKS', () => {
 
   it('off: every stock route answers 404 and calls no outside source', async () => {
     vi.stubEnv('FEATURE_STOCKS', 'off')
-    for (const answer of [await call([WALLET]), await getList(), await getPrices([AAPLX])]) {
+    for (const answer of [await call([WALLET]), await getList(), await getPrices([AAPLX])]) { // every stock route
       expect(answer.statusCode).toBe(404)
     }
     expect(fetchMock).not.toHaveBeenCalled()
@@ -342,20 +355,27 @@ describe('POST /api/stocks/prices', () => {
   it('prices the listed mints, with the rules of the Dashboard', async () => {
     const answer = await getPrices([AAPLX, WMSX, AAPLX])
     expect(answer.statusCode).toBe(200)
-    expect(Object.keys(answer.body.prices).sort()).toEqual([AAPLX, WMSX].sort())
-    expect(answer.body.prices[AAPLX]).toMatchObject({ price: 343.5559888949208, priceSource: 'jupiter' })
-    expect(answer.body.prices[WMSX]).toEqual({ price: 114.5, priceSource: 'issuer', change24h: null })
+    expect(Object.keys(answer.body.prices).sort()).toEqual([key(AAPLX), key(WMSX)].sort())
+    expect(answer.body.prices[key(AAPLX)]).toMatchObject({ price: 343.5559888949208, priceSource: 'jupiter' })
+    expect(answer.body.prices[key(WMSX)]).toEqual({ price: 114.5, priceSource: 'issuer', change24h: null })
     expect(answer.body.failed).toEqual([])
+    expect(calls('api.coinbase.com')).toBe(0) // no Base token: its list isn't needed
   })
 
-  it('refuses a mint that is not listed, more than 10, and anything but a POST of mints', async () => {
-    for (const mints of ['nope', ['0x833589fcd6edb6e08f4c7c32d4f71b54bda02913'], Array(11).fill(AAPLX)]) {
-      expect((await getPrices(mints)).statusCode).toBe(400)
+  it('refuses a token that is not listed, more than 10, and anything but a POST of tokens', async () => {
+    const usdc = { chainId: 8453, address: '0x833589fcd6edb6e08f4c7c32d4f71b54bda02913' }
+    const refused = [
+      'nope', ['nope'], [null], [solana(usdc.address)], [{ chainId: 1, address: AAPLC }],
+      [{ chainId: 8453, address: AAPLX }], Array(11).fill(solana(AAPLX)),
+    ]
+    for (const tokens of refused) {
+      expect((await askPrices(tokens)).statusCode, JSON.stringify(tokens)).toBe(400)
     }
     expect((await callRoute(pricesHandler, 'GET')).statusCode).toBe(405)
     expect(fetchMock).not.toHaveBeenCalled()
     expect((await getPrices([AAPLX, WALLET])).statusCode).toBe(400)
-    expect(calls('api.jup.ag') + calls('/price-data')).toBe(0)
+    expect((await askPrices([usdc])).statusCode).toBe(400) // not a price proxy on Base either
+    expect(calls('api.jup.ag') + calls('/price-data') + calls('coins.llama.fi')).toBe(0)
   })
 
   it('answers 502 when the list cannot be read', async () => {
@@ -367,7 +387,7 @@ describe('POST /api/stocks/prices', () => {
     // A split is close: there is no price, and nothing failed.
     upcoming = [{ caType: 'ForwardSplit', status: 'Scheduled', effectiveTimeUtc: '2026-12-30T00:00:00Z' }]
     let answer = await getPrices([WMSX])
-    expect(answer.body.prices[WMSX].price).toBeNull()
+    expect(answer.body.prices[key(WMSX)].price).toBeNull()
     expect(answer.body.failed).toEqual([])
 
     clearStockPriceCache()
@@ -376,7 +396,7 @@ describe('POST /api/stocks/prices', () => {
     fetchMock.mockClear()
     for (let i = 0; i < 2; i++) {
       answer = await getPrices([AAPLX, WMSX])
-      expect(answer.body.failed).toEqual(['WMSx'])
+      expect(answer.body.failed).toEqual([key(WMSX)])
     }
     expect(calls('/assets/WMSx/price-data')).toBe(1) // the failure is cached
 
@@ -384,14 +404,14 @@ describe('POST /api/stocks/prices', () => {
     clearStockPriceCache()
     failing = ['api.jup.ag']
     answer = await getPrices([AAPLX])
-    expect(answer.body.prices[AAPLX].priceSource).toBe('issuer')
+    expect(answer.body.prices[key(AAPLX)].priceSource).toBe('issuer')
     expect(answer.body.failed).toEqual([])
   })
 
   it('makes one Jupiter call for the first page of a visit, none for the same page again, one per "Show more"', async () => {
     const mints = [...'23456789ABCDEFGHJKLMNPQRS'].map(digit => solanaAddress('1'.repeat(31) + digit))
     PAGES = [mints.map((mint, i) => asset(`S${i}x`, `Stock ${i}`, `S${i}`, `US${i}`, mint))]
-    const listed = (await getList()).body.stocks.map(s => s.address)
+    const listed = (await getList()).body.stocks.map(s => s.address as SolanaAddress)
     expect(calls('api.jup.ag')).toBe(0)
     await getPrices(listed.slice(0, 10))
     expect(calls('api.jup.ag')).toBe(1)

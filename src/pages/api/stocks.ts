@@ -5,12 +5,12 @@ import { readEvmStockHoldings } from '@/lib/server/evmStockBalances'
 import { featureOff } from '@/lib/server/features'
 import { isForceRequest, rateLimited } from '@/lib/server/rateLimit'
 import { getSolanaWalletBalances } from '@/lib/server/solanaBalancesCache'
-import { getStockList } from '@/lib/server/stockList'
+import { getStockLists } from '@/lib/server/stockList'
 import { getCoinbaseStockPrices, getStockPrices } from '@/lib/server/stockPrices'
 import { BadRequestError, parseArray, parseWalletAddress } from '@/lib/server/validate'
 import { isSolanaAddress } from '@/lib/solana'
 import {
-  isHeld, mergeStockLists, valueHolding, type CoinbaseStockVersion, type Holding, type Quote, type Stock, type StockIssuer,
+  isHeld, valueHolding, type CoinbaseStockVersion, type Holding, type Quote, type Stock, type StockIssuer,
   type StockRow, type StocksResponse, type StockVersion, type XStockVersion,
 } from '@/lib/stocks'
 import { isEvmAddress } from '@/lib/walletAddress'
@@ -67,8 +67,8 @@ async function readCoinbaseStocks(accounts: EvmAddressInternal[], list: Token<Co
   answer.failures.wallets.push(...failedWallets)
 
   const held = list.filter(token => holdings.has(token.address))
-  const quotes = await getCoinbaseStockPrices(held, { force })
-  return held.map(token => toRow(token, holdings.get(token.address)!, quotes.get(token.address)!))
+  const { prices } = await getCoinbaseStockPrices(held, { force })
+  return held.map(token => toRow(token, holdings.get(token.address)!, prices.get(token.address)!))
 }
 
 /** The answer of this route. Exported for `yarn e2e:record`. */
@@ -79,13 +79,9 @@ export async function readStocks(accounts: WalletAddress[], force: boolean): Pro
 
   // Only the lists these wallets can hold something of. Each fails on its own.
   const issuers: StockIssuer[] = [...(solana.length ? ['xstocks' as const] : []), ...(evm.length ? ['coinbase' as const] : [])]
-  const lists = await Promise.allSettled(issuers.map(getStockList))
-  lists.forEach((list, i) => {
-    if (list.status === 'fulfilled') return
-    console.error(`stock list failed (${issuers[i]}):`, (list.reason as Error).message.slice(0, 200))
-    answer.failures.lists.push(issuers[i])
-  })
-  const tokens: Token<StockVersion>[] = mergeStockLists(lists.flatMap(list => list.status === 'fulfilled' ? [list.value] : []))
+  const { stocks, failed } = await getStockLists(issuers)
+  answer.failures.lists.push(...failed)
+  const tokens: Token<StockVersion>[] = stocks
     .flatMap(({ versions, ...stock }) => versions.map(version => ({ ...stock, ...version })))
 
   const rows = await Promise.all([
