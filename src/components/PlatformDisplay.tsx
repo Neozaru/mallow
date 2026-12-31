@@ -29,8 +29,6 @@ const platformIcons = {
 
 // TODO: Proper icons based on underlying asset
 const tokenIcons = {
-  // Dollars, not one token (Aave App savings): drawn for mallow, so it doesn't pass for a stablecoin's logo.
-  USD: tokenLogo('usd.svg'),
   USDC: tokenLogo('usdc.png'),
   JPYC: tokenLogo('jpyc.png'),
   aUSDC: tokenLogo('usdc.png'),
@@ -138,6 +136,26 @@ const TokenIcon = styled.img`
   object-fit: cover;
 `;
 
+// Three logos in the space of one token icon: top left, bottom left, bottom right. The top right corner is the
+// platform badge's.
+const TokenGroup = styled.span`
+  display: block;
+  position: relative;
+  width: 100%;
+  height: 100%;
+`;
+
+const GroupedTokenIcon = styled.img`
+  position: absolute;
+  width: 16px;
+  height: 16px;
+  object-fit: contain;
+
+  &:nth-child(1) { top: 0; left: 0; }
+  &:nth-child(2) { bottom: 0; left: 0; }
+  &:nth-child(3) { bottom: 0; right: 0; }
+`;
+
 const ChainIcon = styled.img`
   width: 16px;
   height: 16px;
@@ -214,6 +232,7 @@ interface PlatformParameters {
   chainId?: ChainIdAny;
   link?: string;
   platform?: string;
+  iconTokens?: IconTokens; // shown together instead of the symbol's icon
 }
 
 function ExternalLink({ href }) {
@@ -226,7 +245,7 @@ function ExternalLink({ href }) {
 }
 
 const PlatformDisplay = (params: PlatformParameters) => {
-  const { link, platform, symbol, poolName, chainId, type } = params
+  const { link, platform, symbol, poolName, chainId, type, iconTokens } = params
   const isSpot = platform === 'spot'
   const isManual = type === 'manual'
   const platformIconUrl = platform && platformIcons[platform] || `https://placehold.co/32x32?text=${platform}`;
@@ -240,7 +259,11 @@ const PlatformDisplay = (params: PlatformParameters) => {
   return (
     <PlatformWrapper>
         <TokenWrapper>
-          <TokenIcon src={tokenIconUrl} alt={symbol} onError={showPlaceholder} />
+          {iconTokens
+            ? <TokenGroup role="img" aria-label={`${iconTokens[0]}, ${iconTokens[1]} and ${iconTokens[2]}`}>
+                {iconTokens.map(token => <GroupedTokenIcon key={token} src={tokenIcons[token]} alt="" onError={showPlaceholder} />)}
+              </TokenGroup>
+            : <TokenIcon src={tokenIconUrl} alt={symbol} onError={showPlaceholder} />}
           {!isSpot && <PlatformIcon src={platformIconUrl} alt={platform} onError={showPlaceholder} />}
         </TokenWrapper>
         <PlatformInfo>

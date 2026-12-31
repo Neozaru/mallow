@@ -1,5 +1,8 @@
 type EvmAddressInternal = `0x${string}`
 
+/** Stablecoins shown together as one token icon, for a position that isn't one token. */
+type IconTokens = [string, string, string]
+
 type YieldOpportunityBase = {
   id: string;
   symbol: string;
@@ -7,6 +10,7 @@ type YieldOpportunityBase = {
   apy: number;
   metadata?: {
     link: string;
+    iconTokens?: IconTokens;
   },
   isSpot?: boolean;
 }
