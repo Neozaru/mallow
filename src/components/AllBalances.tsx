@@ -147,7 +147,7 @@ const columns = [
       const { metadata, poolName, symbol, type } = value
       const chainId = value.type === 'onchain' ? value.chainId : undefined
       const platform = value.type !== 'manual' ? value.platform : undefined
-      return (<PlatformDisplay link={metadata?.link} platform={platform} poolName={poolName} symbol={symbol} chainId={chainId} type={type}></PlatformDisplay>)
+      return (<PlatformDisplay link={metadata?.link} iconTokens={metadata?.iconTokens} platform={platform} poolName={poolName} symbol={symbol} chainId={chainId} type={type}></PlatformDisplay>)
     }
   }),
   columnHelper.accessor(row => pick(row, ['formattedBalance', 'balanceUsd', 'symbol', 'type']), {

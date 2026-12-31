@@ -35,7 +35,8 @@ export function useAaveAppBalances(accountAddresses: Address[]): LoadableData<Yi
         type: 'onchain',
         poolAddress: position.poolTokenAddress,
         rateToPrincipal: 1,
-        metadata: { link: 'https://aave.com/app' },
+        // iconTokens: what the Stable Vault takes, a fixed list (docs/protocols/aave-app.md).
+        metadata: { link: 'https://aave.com/app', iconTokens: ['USDC', 'USDT', 'GHO'] },
         balance,
         balanceUnderlying: parseFloat(formattedBalance),
         formattedBalance,
