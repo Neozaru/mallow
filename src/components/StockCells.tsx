@@ -1,6 +1,6 @@
 /** How a tokenized stock is drawn, on the Dashboard and in Explore. */
 import { useState } from 'react'
-import { STOCK_CHAIN_NAMES, type StockIssuer, type StockVersion } from '@/lib/stocks'
+import { STOCK_CHAIN_NAMES, type StockIssuer, type StockPrice, type StockVersion } from '@/lib/stocks'
 
 export const sign = (value: number) => value > 0 ? '+' : value < 0 ? '−' : ''
 
@@ -57,14 +57,32 @@ export function StockName({ stock: { name, symbol, ticker, logo }, origin, broke
   </div>
 }
 
-export function IssuerPriceMark() {
-  return <abbr title='issuer price' className='text-grayTxt no-underline'>*</abbr>
+/** In front of a price or a change that isn't the market's for this token (ADR 0025). */
+function NotMarketMark({ title }: { title: string }) {
+  return <abbr title={title} className='text-grayTxt no-underline'>*</abbr>
 }
 
-/** Under a table of stocks: what its prices are. */
-export function StockPriceNotes({ hasIssuerPrice }: { hasIssuerPrice: boolean }) {
+export const IssuerPriceMark = () => <NotMarketMark title='issuer price' />
+
+/** A token's 24h change, marked when it is the one of the xStock of the same share. */
+export function StockChange({ change24h, changeFromXStock }: Pick<StockPrice, 'change24h' | 'changeFromXStock'>) {
   return <>
-    {hasIssuerPrice && <p className='px-3 pt-3 text-center text-sm text-grayTxt'>* issuer price</p>}
+    {changeFromXStock && <NotMarketMark title='change of the xStock of the same share' />}
+    {formatPercent(change24h)}
+  </>
+}
+
+/**
+ * Under a table of stocks: what its prices are. `hasMark`: a `*` is shown. `hasUncounted`: a row is left out of the 24h
+ * total.
+ */
+export function StockPriceNotes({ hasMark, hasUncounted = false }: { hasMark: boolean; hasUncounted?: boolean }) {
+  const notes = [
+    hasMark && '* not a market price of this token: the issuer\'s quote, or the change of the xStock of the same share.',
+    hasUncounted && '—: not in the 24h total.',
+  ].filter(Boolean)
+  return <>
+    {notes.length > 0 && <p className='px-3 pt-3 text-center text-sm text-grayTxt'>{notes.join(' ')}</p>}
     <p className='p-3 text-center text-sm text-grayTxt'>
       Prices can differ from the stock market, mostly when it is closed.
     </p>

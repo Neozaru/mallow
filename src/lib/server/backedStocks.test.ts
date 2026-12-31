@@ -150,3 +150,71 @@ describe('POST /api/stocks with bTokens', () => {
     expect(answer.body.stocks.map(s => s.symbol)).toEqual(['wbCOIN', 'bCOIN'])
   })
 })
+
+describe('the 24h change of a bToken (ADR 0025)', () => {
+  const COINX = 'Xs7ZdzSHLU9ftNJsii5fCeJhoRWSC32SQGzGQtePxNu'
+  let jupiter: Record<string, object>
+  /** The same sources, with an xStocks list that has COINx under this ISIN, and Jupiter. */
+  const listing = (isin: string) => vi.fn(async (url: string) => {
+    if (failing.some(part => url.includes(part))) return json({}, 500)
+    const { hostname, pathname } = new URL(url)
+    if (hostname === 'api.jup.ag') return json(jupiter)
+    if (hostname === 'api.xstocks.fi' && pathname.endsWith('/assets')) {
+      return json({
+        nodes: [{
+          name: 'Coinbase xStock', symbol: 'COINx', underlying: { symbol: 'COIN', isin },
+          deployments: [{ network: 'Solana', address: COINX }],
+        }],
+        page: { hasNextPage: false },
+      })
+    }
+    return fetchMock(url)
+  })
+  const calls = (source: typeof fetchMock, part: string) => source.mock.calls.filter(([url]) => url.includes(part)).length
+
+  beforeEach(() => {
+    jupiter = { [COINX]: { usdPrice: 95, priceChange24h: -2, liquidity: 500_000 } }
+  })
+
+  it('is the one of the xStock with the same ISIN, marked, while the price stays the issuer\'s', async () => {
+    vi.stubGlobal('fetch', listing('US19260Q1076'))
+    const answer = await call([POOL])
+    expect(answer.body.stocks.map(s => [s.symbol, s.price, s.priceSource, s.change24h, s.changeFromXStock])).toEqual([
+      ['wbCOIN', 96.11, 'issuer', -0.02, true], ['bCOIN', 96.11, 'issuer', -0.02, true],
+    ])
+    expect(answer.body.stocks[0].value).toBeCloseTo(6.580373480710374054 * 96.11, 6)
+  })
+
+  it('is missing when the xStocks list has no share of that ISIN', async () => {
+    const source = listing('US0000000001')
+    vi.stubGlobal('fetch', source)
+    const answer = await call([POOL])
+    expect(answer.body.stocks.map(s => s.change24h)).toEqual([null, null])
+    expect(calls(source, 'api.jup.ag')).toBe(0)
+  })
+
+  it('is missing, without a warning or an issuer quote for the xStock, when Jupiter has no price for it', async () => {
+    jupiter = {}
+    const source = listing('US19260Q1076')
+    vi.stubGlobal('fetch', source)
+    for (let i = 0; i < 2; i++) {
+      const answer = await call([POOL])
+      expect(answer.body.stocks.map(s => [s.price, s.change24h])).toEqual([[96.11, null], [96.11, null]])
+      expect(answer.body.failures).toEqual({ lists: [], wallets: [], prices: [] })
+    }
+    expect(calls(source, 'api.jup.ag')).toBe(1) // that it has none is cached too
+    expect(calls(source, '/assets/COINx/price-data')).toBe(0)
+  })
+
+  it('is missing, without a warning, when the list or Jupiter cannot be read', async () => {
+    for (const down of ['api.jup.ag', '/public/assets?page=']) {
+      clearStockListCache()
+      clearStockPriceCache()
+      failing = [down]
+      vi.stubGlobal('fetch', listing('US19260Q1076'))
+      const answer = await call([POOL])
+      expect(answer.body.stocks.map(s => [s.price, s.change24h]), down).toEqual([[96.11, null], [96.11, null]])
+      expect(answer.body.failures).toEqual({ lists: [], wallets: [], prices: [] })
+    }
+  })
+})

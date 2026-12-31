@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
-  exploreListing, failedStockSources, mergeStockLists, searchStocks, stocksStatus, stockTotals, valueHolding, type Stock,
-  type StocksResponse,
+  exploreListing, failedStockSources, mergeStockLists, searchStocks, stocksStatus, stockTotals, valueHolding,
+  withXStockChange, type Stock, type StockPrice, type StocksResponse,
 } from './stocks'
 
 const wallet = 'B3q4P4XSmycvoHLaiEjchsGDafFPhKokvHvNRuW29N1y' as SolanaAddress
@@ -55,9 +55,29 @@ it('exploreListing: xStocks reversed, each Coinbase token after the same share, 
   expect(listed.map(s => s.symbol)).toEqual(['WMSx', 'AAPLx', 'AAPLc', 'NEWx', 'RKTc', 'LYFTc'])
 })
 
+describe('withXStockChange', () => {
+  const issuer: StockPrice = { price: 94.68, priceSource: 'issuer', change24h: null }
+  const xStock: StockPrice = { price: 95, priceSource: 'jupiter', change24h: -0.02 }
+
+  it('gives a price without a change the xStock\'s, says so, and keeps the price', () => {
+    expect(withXStockChange(issuer, xStock)).toEqual({ ...issuer, change24h: -0.02, changeFromXStock: true })
+    // 0 is a change the xStock has, not a missing one.
+    expect(withXStockChange(issuer, { ...xStock, change24h: 0 })).toMatchObject({ change24h: 0, changeFromXStock: true })
+  })
+
+  it('changes nothing with its own change, without a price, or without an xStock change', () => {
+    const own: StockPrice = { price: 88, priceSource: 'defillama', change24h: 0.06 }
+    expect(withXStockChange(own, xStock)).toBe(own)
+    const none: StockPrice = { price: null, priceSource: null, change24h: null }
+    expect(withXStockChange(none, xStock)).toBe(none)
+    expect(withXStockChange(issuer, undefined)).toBe(issuer)
+    expect(withXStockChange(issuer, { ...xStock, change24h: null })).toBe(issuer)
+  })
+})
+
 describe('stockTotals', () => {
   it('sums the change in USD from each price change', () => {
-    const { total, change, changeRatio, withoutChange } = stockTotals([
+    const { total, change, changeRatio } = stockTotals([
       { value: 110, change24h: 0.1 }, // was 100
       { value: 270, change24h: -0.1 }, // was 300
       { value: 50, change24h: null },
@@ -66,7 +86,6 @@ describe('stockTotals', () => {
     expect(total).toBe(430)
     expect(change).toBeCloseTo(-20)
     expect(changeRatio).toBeCloseTo(-0.05)
-    expect(withoutChange).toBe(2)
   })
 
   it('gives no total and no change rather than 0', () => {

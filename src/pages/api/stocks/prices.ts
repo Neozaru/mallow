@@ -3,12 +3,12 @@ import mallowConfig from '@/mallow.config'
 import { readUiMultipliers, sharesPerToken } from '@/lib/server/evmStockBalances'
 import { featureOff } from '@/lib/server/features'
 import { rateLimited } from '@/lib/server/rateLimit'
-import { getStockLists } from '@/lib/server/stockList'
+import { getStockLists, getXStocksByIsin } from '@/lib/server/stockList'
 import { getCoinbaseStockPrices, getStockPrices, NO_PRICE } from '@/lib/server/stockPrices'
 import { BadRequestError, parseAddress, parseArray, parseSolanaAddress } from '@/lib/server/validate'
 import {
-  STOCK_PAGE_SIZE, stockKey, valueHolding, type CoinbaseStockVersion, type StockIssuer, type StockPrice,
-  type StockPricesResponse, type StockToken, type XStockVersion,
+  STOCK_PAGE_SIZE, stockKey, valueHolding, withXStockChange, type CoinbaseStockVersion, type StockIssuer,
+  type StockPrice, type StockPricesResponse, type StockToken, type XStockVersion,
 } from '@/lib/stocks'
 
 /** None of the lists these tokens are in has ever been read: nothing says they are stocks. */
@@ -27,11 +27,12 @@ function parseToken(value: unknown): StockToken {
 
 type Priced = Record<string, { price: StockPrice; failed: boolean }>
 
-/** xStocks: their sources price per share (ADR 0017). */
-async function priceXStocks(tokens: { key: string; version: XStockVersion }[]): Promise<Priced> {
-  const { prices, failed } = await getStockPrices(tokens.map(({ version }) => version))
-  return Object.fromEntries(tokens.map(({ key, version: { address } }) =>
+/** xStocks: their sources price per share (ADR 0017). `changeOnly`: see getStockPrices. */
+async function priceXStocks(tokens: { key: string; version: XStockVersion }[], changeOnly: XStockVersion[]) {
+  const { prices, failed } = await getStockPrices(tokens.map(({ version }) => version), { changeOnly })
+  const priced: Priced = Object.fromEntries(tokens.map(({ key, version: { address } }) =>
     [key, { price: prices.get(address)!, failed: failed.has(address) }]))
+  return { priced, prices }
 }
 
 /**
@@ -65,14 +66,17 @@ export async function readStockPrices(asked: StockToken[]): Promise<StockPricesR
   if (issuers.length && lists.failed.length === issuers.length) throw new NoStockListError()
 
   const mints = new Map<SolanaAddress, XStockVersion>()
-  const contracts = new Map<string, CoinbaseStockVersion>() // by lowercase address: EVM ones ignore case
-  for (const version of lists.stocks.flatMap(stock => stock.versions)) {
-    if (version.issuer === 'xstocks') mints.set(version.address, version)
-    else if (version.issuer === 'coinbase') contracts.set(version.address.toLowerCase(), version)
+  // By lowercase address: EVM ones ignore case. With the ISIN of the share.
+  const contracts = new Map<string, { isin: string; version: CoinbaseStockVersion }>()
+  for (const { isin, versions } of lists.stocks) {
+    for (const version of versions) {
+      if (version.issuer === 'xstocks') mints.set(version.address, version)
+      else if (version.issuer === 'coinbase') contracts.set(version.address.toLowerCase(), { isin, version })
+    }
   }
 
   const xstocks: { key: string; version: XStockVersion }[] = []
-  const coinbase: { key: string; version: CoinbaseStockVersion }[] = []
+  const coinbase: { key: string; isin: string; version: CoinbaseStockVersion }[] = []
   const unread: string[] = [] // their list couldn't be read
   for (const token of asked) {
     const key = stockKey(token)
@@ -85,15 +89,24 @@ export async function readStockPrices(asked: StockToken[]): Promise<StockPricesR
       if (!version) throw new BadRequestError('Not a listed stock')
       xstocks.push({ key, version })
     } else {
-      const version = contracts.get(token.address.toLowerCase())
-      if (!version) throw new BadRequestError('Not a listed stock')
-      coinbase.push({ key, version })
+      const listed = contracts.get(token.address.toLowerCase())
+      if (!listed) throw new BadRequestError('Not a listed stock')
+      coinbase.push({ key, ...listed })
     }
   }
 
-  const [solanaPrices, basePrices] = await Promise.all([priceXStocks(xstocks), priceCoinbase(coinbase)])
+  // ADR 0025: a Coinbase token without a 24h change takes the one of the xStock of the same share.
+  const byIsin = coinbase.length ? await getXStocksByIsin() : new Map<string, XStockVersion>()
+  const [solana, basePrices] = await Promise.all([
+    priceXStocks(xstocks, coinbase.flatMap(({ isin }) => byIsin.get(isin) ?? [])),
+    priceCoinbase(coinbase),
+  ])
+  for (const { key, isin } of coinbase) {
+    const xStock = byIsin.get(isin)
+    basePrices[key].price = withXStockChange(basePrices[key].price, xStock && solana.prices.get(xStock.address))
+  }
   const priced: Priced = {
-    ...solanaPrices,
+    ...solana.priced,
     ...basePrices,
     ...Object.fromEntries(unread.map(key => [key, { price: NO_PRICE, failed: true }])),
   }

@@ -8,7 +8,9 @@ import EthereumAddress from './EthereumAddress'
 import FailedSources from './FailedSources'
 import MallowTable from './MallowTable'
 import Placeholder, { LoadingStatus, TablePlaceholder } from './Placeholder'
-import { changeColor, formatPercent, IssuerPriceMark, sign, StockName, stockOrigin, StockPriceNotes, useBrokenLogos } from './StockCells'
+import {
+  changeColor, formatPercent, IssuerPriceMark, sign, StockChange, StockName, stockOrigin, StockPriceNotes, useBrokenLogos,
+} from './StockCells'
 
 const formatAmount = (amount: number) => new Intl.NumberFormat('en-US', amount < 1
   ? { maximumSignificantDigits: 4 }
@@ -33,8 +35,8 @@ const columns = (currency: DisplayCurrency, brokenLogos: ReadonlySet<string>, on
       const { price, priceSource, amount } = info.row.original
       return <div className='flex flex-col'>
         <span>
-          {price === null ? 'no price' : currency.format(price, { isPrice: true })}
           {priceSource === 'issuer' && <IssuerPriceMark />}
+          {price === null ? 'no price' : currency.format(price, { isPrice: true })}
         </span>
         <span className='text-[13px] text-[#b4b0c4]'>{formatAmount(amount)}</span>
       </div>
@@ -54,10 +56,12 @@ const columns = (currency: DisplayCurrency, brokenLogos: ReadonlySet<string>, on
     id: 'total',
     header: () => <span>Total</span>,
     cell: info => {
-      const { value, change24h } = info.row.original
+      const { value, change24h, changeFromXStock } = info.row.original
       return <div className='flex flex-col text-right'>
         <span>{value === null ? '—' : currency.format(value)}</span>
-        <span className={`text-[13px] ${changeColor(change24h)}`}>{formatPercent(change24h)}</span>
+        <span className={`text-[13px] ${changeColor(change24h)}`}>
+          <StockChange change24h={change24h} changeFromXStock={changeFromXStock} />
+        </span>
       </div>
     },
     enableGrouping: false,
@@ -76,7 +80,7 @@ type StockBalancesProps = {
 const StockBalances = ({ stocks: { status, rows, failedSources }, currency, title, actions, displayAccounts = false }: StockBalancesProps) => {
   const isLoading = status === 'loading'
   const isPartial = failedSources.length > 0
-  const { total, change, changeRatio, withoutChange } = stockTotals(rows)
+  const { total, change, changeRatio } = stockTotals(rows)
   const [sorting, setSorting] = useState<SortingState>([{ id: 'total', desc: true }])
   const { brokenLogos, onBrokenLogo } = useBrokenLogos()
 
@@ -101,9 +105,6 @@ const StockBalances = ({ stocks: { status, rows, failedSources }, currency, titl
           {formatChange(change, currency)}{changeRatio !== null && ` (${formatPercent(changeRatio)})`}
         </span>} 24h
       </div>
-      {!isLoading && withoutChange > 0 && <div className='text-sm text-grayTxt'>
-        24h: {withoutChange} {withoutChange > 1 ? 'stocks' : 'stock'} not counted
-      </div>}
     </ComponentHeader>
     {isPartial && <FailedSources role='alert' data-testid='failed-stocks'>
       ⚠️ Partial total. Could not load: {failedSources.join(', ')}. Stocks may be missing from the list or the total.
@@ -117,7 +118,8 @@ const StockBalances = ({ stocks: { status, rows, failedSources }, currency, titl
       ]} />
     </LoadingStatus> : rows.length > 0 && <>
       <MallowTable table={table} rowTestId='stock-row' />
-      <StockPriceNotes hasIssuerPrice={rows.some(row => row.priceSource === 'issuer')} />
+      <StockPriceNotes hasMark={rows.some(row => row.priceSource === 'issuer' || row.changeFromXStock)}
+        hasUncounted={rows.some(row => row.value === null || row.change24h === null)} />
     </>}
   </>
 }
