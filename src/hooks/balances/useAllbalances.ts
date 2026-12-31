@@ -6,25 +6,11 @@ import useCurrencyRates from '../useCurrencyRates'
 import { useSolanaBalances } from './useSolanaBalances'
 import { isSolanaAddress } from '@/lib/solana'
 import { isEvmAddress } from '@/lib/walletAddress'
+import { getPositionCurrency, toUsd } from '@/lib/positionCurrency'
 
 const emptyArray = []
 
-const supportedCurrencies = ['USD', 'EUR', 'JPY', 'BTC']
-
 type OnChainPosition = YieldPositionOnChain | YieldPositionSolana
-
-const getPositionCurrency = ({ type, symbol }: Pick<YieldPositionAnyWithCurrencyInfo, 'type' | 'symbol'>) => {
-  const currencyFromSymbol = supportedCurrencies.find(currency => symbol.includes(currency))
-  // A manual position's symbol is the name the user gave it, and its value is typed in USD. Until it has a currency
-  // option, EUR in the name still makes it a EUR position (docs/cleanup.md).
-  if (type === 'manual') {
-    return currencyFromSymbol === 'EUR' ? 'EUR' : 'USD'
-  }
-  if (currencyFromSymbol) {
-    return currencyFromSymbol
-  }
-  return 'USD';
-}
 
 const addCurrency = (position: OnChainPosition) => {
   return {
@@ -53,11 +39,9 @@ const useAllBalances = ({
   const { data: currencyRates } = useCurrencyRates()
 
   const addBalanceUsd = useCallback((position: OnChainPosition & WithCurrency) => {
-    const rate = currencyRates && position.currency !== 'USD' ? currencyRates[position.currency] : 1
-    const balanceUsd = position.balanceUnderlying * rate
     return {
       ...position,
-      balanceUsd,
+      balanceUsd: toUsd(position.balanceUnderlying, position.currency, currencyRates),
     }
   }, [currencyRates])
 

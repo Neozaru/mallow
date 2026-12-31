@@ -12,6 +12,7 @@ import useFluidOpportunities from './useFluidOpportunities'
 import useMetaMaskMoneyOpportunities from './useMetaMaskMoneyOpportunities'
 import useSpikoOpportunities from './useSpikoOpportunities'
 import useSuperstateOpportunities from './useSuperstateOpportunities'
+import useEtherfiLiquidOpportunities from './useEtherfiLiquidOpportunities'
 import useJupiterLendOpportunities from './useJupiterLendOpportunities'
 import useKaminoLendOpportunities from './useKaminoLendOpportunities'
 
@@ -29,6 +30,7 @@ export function useOpportunities() {
   const { data: metaMaskMoneyOpportunities, isLoading: isLoadingMetaMaskMoney } = useMetaMaskMoneyOpportunities()
   const { data: spikoOpportunities, isLoading: isLoadingSpiko } = useSpikoOpportunities()
   const { data: superstateOpportunities, isLoading: isLoadingSuperstate } = useSuperstateOpportunities()
+  const { data: etherfiLiquidOpportunities, isLoading: isLoadingEtherfiLiquid } = useEtherfiLiquidOpportunities()
   const { data: jupiterLendOpportunities, isLoading: isLoadingJupiterLend } = useJupiterLendOpportunities()
   const { data: kaminoLendOpportunities, isLoading: isLoadingKaminoLend } = useKaminoLendOpportunities()
 
@@ -47,6 +49,7 @@ export function useOpportunities() {
         isLoadingMetaMaskMoney,
         isLoadingSpiko,
         isLoadingSuperstate,
+        isLoadingEtherfiLiquid,
         isLoadingJupiterLend,
         isLoadingKaminoLend,
       ])
@@ -64,6 +67,7 @@ export function useOpportunities() {
       isLoadingMetaMaskMoney,
       isLoadingSpiko,
       isLoadingSuperstate,
+      isLoadingEtherfiLiquid,
       isLoadingJupiterLend,
       isLoadingKaminoLend,
     ]
@@ -82,6 +86,7 @@ export function useOpportunities() {
     ...(metaMaskMoneyOpportunities || []),
     ...(spikoOpportunities || []),
     ...(superstateOpportunities || []),
+    ...(etherfiLiquidOpportunities || []),
     ...(jupiterLendOpportunities || []),
     ...(kaminoLendOpportunities || []),
   ], [
@@ -97,6 +102,7 @@ export function useOpportunities() {
     metaMaskMoneyOpportunities,
     spikoOpportunities,
     superstateOpportunities,
+    etherfiLiquidOpportunities,
     jupiterLendOpportunities,
     kaminoLendOpportunities,
   ])

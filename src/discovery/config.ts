@@ -42,6 +42,7 @@ export const coveredDefillamaProjects: Record<AdapterId, string[]> = {
   'aave-app': [], // Aave App Stable Vault: positions only, no opportunity rows
   'spiko': ['spiko'], // USTBL only: the euro funds are not covered (docs/protocols/spiko.md)
   'superstate': ['invesco-ustb'], // Superstate's other funds are not covered
+  'etherfi-liquid': [], // two of ether.fi's Liquid vaults: a DefiLlama project with all of them isn't covered
   // Hides the other Kamino and Jupiter markets and vaults on DefiLlama too.
   'jupiter-lend': ['jupiter-lend'],
   'kamino-lend': ['kamino-lend'],
