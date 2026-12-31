@@ -22,6 +22,7 @@ import AddressForm from './AddressForm';
 import AddDialog, { ExchangeForm } from './AddDialog';
 import SourcesDialog from './SourcesDialog';
 import Modal from './Modal';
+import { DashboardLoading } from './PageLoading';
 
 const mobileScreenWidthBreakPoint = 768
 
@@ -246,4 +247,5 @@ function DashboardComponent() {
 // TODO: Make non-styled-component CSS to enable display before hydration
 export default dynamic(() => Promise.resolve(DashboardComponent), {
   ssr: false,
+  loading: () => <DashboardLoading />,
 })

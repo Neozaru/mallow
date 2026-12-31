@@ -5,6 +5,7 @@ import '@rainbow-me/rainbowkit/styles.css';
 import { connection } from 'next/server';
 import { PublicEnvScript } from 'next-runtime-env';
 import ProvidersBundleWrapper from '@/components/ProvidersBundleWrapper';
+import Layout from '@/components/Layout';
 import { getFeatures } from '@/lib/server/features';
 
 const geistSans = localFont({
@@ -42,7 +43,9 @@ export default async function RootLayout({
       >
         {/* Here only, never in a page: the providers must not mount again when the page changes. Mounted again,
             wagmi reconnects the wallet, and "Disconnect" can then do nothing until a reload. */}
-        <ProvidersBundleWrapper features={getFeatures()}>{children}</ProvidersBundleWrapper>
+        <ProvidersBundleWrapper features={getFeatures()}>
+          <Layout>{children}</Layout>
+        </ProvidersBundleWrapper>
       </body>
     </html>
   );
