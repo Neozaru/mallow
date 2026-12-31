@@ -46,7 +46,12 @@ const shots: Shot[] = [
   },
   {
     name: 'add-dialog', path: '/dashboard', addresses: layoutAddresses, table: true,
-    open: page => page.getByRole('button', { name: '+ Add' }).click(),
+    // "+ Add" is in the Sources dialog. The base build may still have it on the page.
+    open: async page => {
+      const add = page.getByRole('button', { name: '+ Add' })
+      if (!await add.isVisible()) await page.getByRole('button', { name: /^Sources/ }).click()
+      await add.click()
+    },
   },
   {
     name: 'sources-dialog', path: '/dashboard', addresses: layoutAddresses, table: true,
