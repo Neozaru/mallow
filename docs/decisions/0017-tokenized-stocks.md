@@ -127,6 +127,11 @@ token); Pyth ([needs a key](https://docs.pyth.network/price-feeds/core/api-insta
   (no key; per raw token, NFLXx closes near 641, so a change in % already includes splits and dividends). Decided in its
   own issue.
 
+**Update (issue #152, [ADR 0025](0025-public-stock-price-fallback.md), option A):** a bToken or a Coinbase token without
+a 24h change takes the one of the xStock of the same ISIN, when Jupiter gives that xStock a usable price (the rules
+above). It is marked `*`, as an issuer price now is, in front of the number. The "24h: N stocks not counted" line of
+section 4 is gone: one note under the table says what `*` and `—` mean.
+
 ### Worked example: AAPLx
 
 The Raydium AAPLx/USDC pool (a public program account), read through

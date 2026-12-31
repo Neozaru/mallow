@@ -10,7 +10,7 @@ import { assertShape } from '@/adapters/errors'
 import { fetchJson } from '@/adapters/fetchJson'
 import mallowConfig from '@/mallow.config'
 import { isSolanaAddress } from '@/lib/solana'
-import { mergeStockLists, type Stock, type StockIssuer } from '@/lib/stocks'
+import { mergeStockLists, type Stock, type StockIssuer, type XStockVersion } from '@/lib/stocks'
 import { BACKED_STOCKS } from './backedStocks'
 import { STOCK_LIST_CACHE_TTL_MS, STOCK_SOURCE_TIMEOUT_MS } from './limits'
 
@@ -162,4 +162,11 @@ export async function getStockLists(issuers: StockIssuer[]): Promise<{ stocks: S
     failed.push(issuers[i])
   })
   return { stocks: mergeStockLists(lists.flatMap(list => list.status === 'fulfilled' ? [list.value] : [])), failed }
+}
+
+/** ISIN → the xStock of that share (ADR 0025). Empty when the xStocks list has never been read. */
+export async function getXStocksByIsin(): Promise<Map<string, XStockVersion>> {
+  const { stocks } = await getStockLists(['xstocks'])
+  return new Map(stocks.flatMap(({ isin, versions }) => versions.flatMap(
+    (version): [string, XStockVersion][] => version.issuer === 'xstocks' ? [[isin, version]] : [])))
 }

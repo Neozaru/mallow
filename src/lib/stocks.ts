@@ -45,10 +45,21 @@ export type StockPrice = {
   price: number | null; // USD per share; in a `Quote`, per share or per token (`Quote.per`)
   priceSource: 'jupiter' | 'issuer' | 'defillama' | 'dexscreener' | null;
   change24h: number | null; // of the price, decimal fraction (-0.01 = -1 %)
+  /** `change24h` is not this token's but the one of the xStock of the same share (ADR 0025). */
+  changeFromXStock?: boolean;
 }
 
 /** A source's price, and what it is per (ADR 0019): xStocks' and bTokens' are per share, Coinbase's per token. */
 export type Quote = StockPrice & { per: 'token' | 'share' }
+/**
+ * A quote with a price and no 24h change takes the change of `xStock`, the price of the xStock of the same share
+ * (ADR 0025). Only Jupiter gives one, under ADR 0017's rules.
+ */
+export function withXStockChange<T extends StockPrice>(quote: T, xStock: StockPrice | undefined): T {
+  const change = xStock?.change24h ?? null
+  if (quote.price === null || quote.change24h !== null || change === null) return quote
+  return { ...quote, change24h: change, changeFromXStock: true }
+}
 /** `tokens`: balance / 10^decimals. `shares`: with dividends and splits. */
 export type Holding = { tokens: number; shares: number }
 
@@ -152,18 +163,14 @@ export function stockTotals(rows: Pick<StockRow, 'value' | 'change24h'>[]) {
   let total: number | null = null
   let change: number | null = null
   let previous = 0 // value 24h ago of the rows that have a change
-  let withoutChange = 0
   for (const { value, change24h } of rows) {
     if (value !== null) total = (total ?? 0) + value
-    if (value === null || change24h === null) {
-      withoutChange++
-      continue
-    }
+    if (value === null || change24h === null) continue
     const before = value / (1 + change24h)
     change = (change ?? 0) + value - before
     previous += before
   }
-  return { total, change, changeRatio: change === null ? null : change / previous, withoutChange }
+  return { total, change, changeRatio: change === null ? null : change / previous }
 }
 
 /** `held` and `failed`: the tab opens. A failed read is never "no stocks". */

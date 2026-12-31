@@ -186,6 +186,13 @@ const backedChecks: StockCheck[] = [
           ...ours.filter(key => !theirs.includes(key)).map(key => `${symbol}: the issuer no longer lists ${key}`),
           ...theirs.filter(key => !ours.includes(key)).map(key => `${symbol}: the issuer lists ${key}, mallow doesn't`))
       }
+      // ADR 0025: a bToken's 24h change is the one of the xStock with the same ISIN.
+      const xStocks = await fetchStockList()
+      failures.push(...BACKED_STOCKS.flatMap(({ isin, versions }) => {
+        const { replacedBy } = versions[0] as BackedStockVersion
+        const found = xStocks.find(s => s.isin === isin)?.versions.some(v => v.symbol === replacedBy)
+        return !replacedBy || found ? [] : [`${replacedBy} is not in the xStocks list under the ISIN ${isin}`]
+      }))
       return { count: backedVersions.length, failures, warnings: [] }
     },
   },

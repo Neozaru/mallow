@@ -10,6 +10,9 @@
  *
  * Coinbase (ADR 0019): **per token**, so it is multiplied by tokens, never by shares. DefiLlama coins
  * (https://api-docs.defillama.com/llms.txt), else DexScreener (https://docs.dexscreener.com/api/reference).
+ *
+ * A bToken or a Coinbase token without a 24h change takes the one of the xStock of the same share (ADR 0025): the
+ * routes ask for it here (`changeOnly`) and apply it, so a cached price stays its source's own.
  */
 import { LRUCache } from 'lru-cache'
 import { base } from 'viem/chains'
@@ -207,17 +210,28 @@ function priceBatch<A extends string, T extends { address: A }>(tokens: T[], key
   return { prices, failed, missing, store }
 }
 
+/** That Jupiter has no price for an xStock read only for its change. Not its price: the issuer wasn't asked. */
+const noChangeKey = (token: Token) => `no-change:${token.address}`
+
 /**
  * mint → USD price **per share** of xStocks. Never throws: a token without a price has `price: null`, and is in `failed`
  * when that is because a read failed. `force` refetches.
+ * `changeOnly`: xStocks wanted only for their 24h change (ADR 0025). They are read in the same Jupiter calls, without
+ * the issuer's quote: one Jupiter can't price has no entry.
  */
-export async function getStockPrices(tokens: Token[], { force = false }: { force?: boolean } = {}) {
+export async function getStockPrices(
+  tokens: Token[],
+  { force = false, changeOnly = [] }: { force?: boolean; changeOnly?: Token[] } = {}
+) {
+  const asked = new Set(tokens.map(token => token.address))
+  const extra = new Map(changeOnly.filter(token => !asked.has(token.address)).map(token => [token.address, token]))
   const { prices, failed, missing, store } =
-    priceBatch<SolanaAddress, Token>(tokens, token => `solana:${token.address}`, force)
+    priceBatch<SolanaAddress, Token>([...tokens, ...extra.values()], token => `solana:${token.address}`, force)
+  const unread = missing.filter(token => asked.has(token.address) || force || !cache.has(noChangeKey(token)))
 
   const fallbacks: { token: Token; jupiterFailed: boolean }[] = []
-  for (let i = 0; i < missing.length; i += JUPITER_BATCH) {
-    const batch = missing.slice(i, i + JUPITER_BATCH)
+  for (let i = 0; i < unread.length; i += JUPITER_BATCH) {
+    const batch = unread.slice(i, i + JUPITER_BATCH)
     let answer: Record<string, JupiterEntry> = {}
     let jupiterFailed = false
     try {
@@ -229,7 +243,11 @@ export async function getStockPrices(tokens: Token[], { force = false }: { force
     for (const token of batch) {
       const price = jupiterPrice(answer[token.address])
       if (price) store(token, price, false)
-      else fallbacks.push({ token, jupiterFailed })
+      else if (asked.has(token.address)) fallbacks.push({ token, jupiterFailed })
+      else {
+        cache.set(noChangeKey(token), { price: NO_PRICE, failed: false },
+          { ttl: jupiterFailed ? SHORT_CACHE_TTL_MS : STOCK_PRICE_CACHE_TTL_MS })
+      }
     }
   }
 

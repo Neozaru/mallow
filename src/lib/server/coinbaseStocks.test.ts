@@ -205,7 +205,8 @@ describe('POST /api/stocks with EVM wallets', () => {
     expect(sndk.value).toBeCloseTo(794_003, 0) // 1125.90903526 tokens × 705.2109, not ×8 again
     expect(sndk.price).toBeCloseTo(88.15, 2)
     expect(sndk.change24h).toBeCloseTo(0.06, 6)
-    expect(calls('api.xstocks.fi')).toBe(0) // no Solana wallet: its list isn't needed
+    expect(sndk.changeFromXStock).toBeUndefined() // its own change
+    expect(calls('/price-data')).toBe(0) // the list has no xStock of this share
   })
 
   it('sums the wallets, one row per token, with both issuers of a stock told apart', async () => {
@@ -285,14 +286,32 @@ describe('POST /api/stocks with EVM wallets', () => {
     expect(calls('/prices/current')).toBe(2) // the failed one, then one for 60 s
   })
 
-  it('keeps the price without a change when only the change cannot be read, or is exactly 0', async () => {
+  it('keeps the price, and takes the xStock\'s change, when its own cannot be read or is exactly 0 (ADR 0025)', async () => {
+    const borrowed = { priceSource: 'defillama', change24h: -0.0031, changeFromXStock: true }
     failing = ['/percentage']
     let answer = await call([AAPL_POOL])
-    expect(row(answer, 'AAPLc')).toMatchObject({ priceSource: 'defillama', change24h: null })
+    expect(row(answer, 'AAPLc')).toMatchObject(borrowed)
+    expect(row(answer, 'AAPLc').price).toBeCloseTo(343.87, 2) // the token's own price, not the xStock's
+    // The names stay the Coinbase list's: the xStocks one is only read for the change.
+    expect(row(answer, 'AAPLc').name).toBe('Apple Inc.')
     failing = []
     changes[id(AAPLC)] = 0
     answer = await call([AAPL_POOL], { force: '1' })
-    expect(row(answer, 'AAPLc').change24h).toBeNull()
+    expect(row(answer, 'AAPLc')).toMatchObject(borrowed)
+  })
+
+  it('shows no change, and no warning, when the xStock\'s cannot be read either', async () => {
+    delete changes[id(AAPLC)]
+    for (const down of ['api.jup.ag', 'api.xstocks.fi']) {
+      clearStockListCache()
+      clearStockPriceCache()
+      failing = [down]
+      const answer = await call([AAPL_POOL])
+      expect(row(answer, 'AAPLc'), down).toMatchObject({ priceSource: 'defillama', change24h: null })
+      expect(row(answer, 'AAPLc').changeFromXStock).toBeUndefined()
+      expect(answer.body.failures).toEqual({ lists: [], wallets: [], prices: [] })
+    }
+    expect(calls('/price-data')).toBe(0) // the xStock is read for its change only: no issuer quote
   })
 
   it('gives no price, never 0, when no source has one', async () => {
@@ -357,6 +376,19 @@ describe('Explore with Coinbase stocks', () => {
     expect(answer.body.prices[`8453:${AAPLC}`].price).toBeCloseTo(343.87, 2)
     expect(answer.body.prices[`solana:${AAPLX}`]).toMatchObject({ price: 343.71, priceSource: 'jupiter' })
     expect(chain.calls).toEqual(['uiMultiplier']) // one multicall, no balance
+  })
+
+  it('gives a Base token without a change the one of the xStock of the same share, in one Jupiter call', async () => {
+    delete changes[id(AAPLC)]
+    delete changes[id(SNDKC)]
+    const answer = await getPrices([onBase(AAPLC), onBase(SNDKC)])
+    expect(answer.body.prices[`8453:${AAPLC}`]).toMatchObject({ priceSource: 'defillama', change24h: -0.0031, changeFromXStock: true })
+    // No xStock of this share is listed.
+    expect(answer.body.prices[`8453:${SNDKC}`]).toEqual({ price: 705.2109 / 8, priceSource: 'defillama', change24h: null })
+    expect(Object.keys(answer.body.prices)).toHaveLength(2) // the xStock wasn't asked: it isn't answered
+    expect(calls('api.jup.ag')).toBe(1)
+    await getPrices([onBase(AAPLC), onSolana])
+    expect(calls('api.jup.ag')).toBe(1) // the price read for the change is cached as the xStock's own
   })
 
   it('gives no price for a Base token whose multiplier cannot be read, and leaves the xStock as it is', async () => {

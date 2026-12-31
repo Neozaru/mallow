@@ -4,12 +4,12 @@ import { readEvmStockHoldings } from '@/lib/server/evmStockBalances'
 import { featureOff } from '@/lib/server/features'
 import { isForceRequest, rateLimited } from '@/lib/server/rateLimit'
 import { getSolanaWalletBalances } from '@/lib/server/solanaBalancesCache'
-import { getStockLists } from '@/lib/server/stockList'
+import { getStockLists, getXStocksByIsin } from '@/lib/server/stockList'
 import { getBackedStockPrices, getCoinbaseStockPrices, getStockPrices } from '@/lib/server/stockPrices'
 import { BadRequestError, parseArray, parseWalletAddress } from '@/lib/server/validate'
 import { isSolanaAddress } from '@/lib/solana'
 import {
-  isHeld, valueHolding, type EvmStockVersion, type Holding, type Quote, type Stock, type StockIssuer,
+  isHeld, valueHolding, withXStockChange, type EvmStockVersion, type Holding, type Quote, type Stock, type StockIssuer,
   type StockRow, type StocksResponse, type StockVersion, type XStockVersion,
 } from '@/lib/stocks'
 import { isEvmAddress } from '@/lib/walletAddress'
@@ -18,15 +18,20 @@ import { isEvmAddress } from '@/lib/walletAddress'
 const MAX_ACCOUNTS = 20
 
 type Token<V extends StockVersion> = Omit<Stock, 'versions'> & V
+/** A token held, summed over the wallets, before its price. */
+type Held<V extends StockVersion> = { token: Token<V>; holding: Holding & { holders: WalletAddress[] } }
 
-function toRow(token: Token<StockVersion>, holding: Holding & { holders: WalletAddress[] }, quote: Quote): StockRow {
+function toRow(token: Token<StockVersion>, holding: Held<StockVersion>['holding'], quote: Quote): StockRow {
   const { price, value } = valueHolding(holding, quote)
   const { shares: amount, holders } = holding
-  return { ...token, priceSource: quote.priceSource, change24h: quote.change24h, price, amount, value, holders }
+  const { priceSource, change24h, changeFromXStock } = quote
+  return { ...token, priceSource, change24h, changeFromXStock, price, amount, value, holders }
 }
 
 /** The xStocks of these Solana wallets. A wallet that can't be read is added to `failures`. */
-async function readXStocks(accounts: SolanaAddress[], list: Token<XStockVersion>[], force: boolean, answer: StocksResponse) {
+async function readXStocks(
+  accounts: SolanaAddress[], list: Token<XStockVersion>[], force: boolean, answer: StocksResponse
+): Promise<Held<XStockVersion>[]> {
   if (!accounts.length || !list.length) return []
   const tokens = new Map(list.map(token => [token.address, token]))
   const mints = [...tokens.keys()]
@@ -51,39 +56,53 @@ async function readXStocks(accounts: SolanaAddress[], list: Token<XStockVersion>
     }
   }))
 
-  const held = [...balances.keys()].map(mint => tokens.get(mint)!)
-  const { prices } = await getStockPrices(held, { force })
-  return held.map(token => {
-    const { balance, decimals, uiAmount, holders } = balances.get(token.address)!
+  return [...balances.keys()].map(mint => {
+    const token = tokens.get(mint)!
+    const { balance, decimals, uiAmount, holders } = balances.get(mint)!
     // `shares` is the RPC's `uiAmount`: the multiplier is in it (ADR 0017).
     const holding = {
       tokens: Number(formatUnits(balance, decimals)), shares: uiAmount,
       holders: accounts.filter(account => holders.has(account)), // the order asked, not the order the reads ended
     }
-    return toRow(token, holding, { ...prices.get(token.address)!, per: 'share' })
+    return { token, holding }
   })
 }
 
 /** Coinbase's stocks (ADR 0019) and Backed's bTokens (issue #116) of these EVM wallets: one read per chain. */
-async function readEvmStocks(accounts: EvmAddressInternal[], list: Token<EvmStockVersion>[], force: boolean, answer: StocksResponse) {
+async function readEvmStocks(
+  accounts: EvmAddressInternal[], list: Token<EvmStockVersion>[], force: boolean, answer: StocksResponse
+): Promise<Held<EvmStockVersion>[]> {
   if (!accounts.length) return []
   const chains = await Promise.all([...new Set(list.map(token => token.chainId))].map(async chainId => {
     const tokens = list.filter(token => token.chainId === chainId)
     return { chainId, tokens, ...await readEvmStockHoldings(chainId, accounts, tokens, { force }) }
   }))
-  const held = chains.flatMap(({ chainId, tokens, holdings, failedWallets, fetchedAt }) => {
+  return chains.flatMap(({ chainId, tokens, holdings, failedWallets, fetchedAt }) => {
     answer.fetchedAt = Math.min(answer.fetchedAt, fetchedAt)
     answer.failures.wallets.push(...failedWallets.map(address => ({ address, chainId })))
     return tokens.filter(token => holdings.has(token.address)).map(token => ({ token, holding: holdings.get(token.address)! }))
   })
+}
 
-  const tokens = held.map(({ token }) => token)
-  const [coinbase, backed] = await Promise.all([
+/** The rows of these holdings, with their prices and 24h changes. */
+async function priceHoldings(solana: Held<XStockVersion>[], evm: Held<EvmStockVersion>[], force: boolean) {
+  // ADR 0025: the xStock of each share held on EVM, for a token without a 24h change. Only a change is missing when its
+  // list or price can't be read, so that isn't named as a failure.
+  const byIsin = evm.length ? await getXStocksByIsin() : new Map<string, XStockVersion>()
+  const tokens = evm.map(({ token }) => token)
+  const [xstocks, coinbase, backed] = await Promise.all([
+    getStockPrices(solana.map(({ token }) => token), { force, changeOnly: tokens.flatMap(t => byIsin.get(t.isin) ?? []) }),
     getCoinbaseStockPrices(tokens.filter(token => token.issuer === 'coinbase'), { force }),
     getBackedStockPrices(tokens.filter(token => token.issuer === 'backed'), { force }),
   ])
-  return held.map(({ token, holding }) =>
-    toRow(token, holding, token.issuer === 'coinbase' ? coinbase.prices.get(token.address)! : backed.get(token.quoteSymbol)!))
+  return [
+    ...solana.map(({ token, holding }) => toRow(token, holding, { ...xstocks.prices.get(token.address)!, per: 'share' })),
+    ...evm.map(({ token, holding }) => {
+      const quote = token.issuer === 'coinbase' ? coinbase.prices.get(token.address)! : backed.get(token.quoteSymbol)!
+      const xStock = byIsin.get(token.isin)
+      return toRow(token, holding, withXStockChange(quote, xStock && xstocks.prices.get(xStock.address)))
+    }),
+  ]
 }
 
 /** The answer of this route. Exported for `yarn e2e:record`. */
@@ -102,11 +121,11 @@ export async function readStocks(accounts: WalletAddress[], force: boolean): Pro
   const tokens: Token<StockVersion>[] = stocks
     .flatMap(({ versions, ...stock }) => versions.map(version => ({ ...stock, ...version })))
 
-  const rows = await Promise.all([
+  const [solanaHeld, evmHeld] = await Promise.all([
     readXStocks(solana, tokens.filter(token => token.issuer === 'xstocks'), force, answer),
     readEvmStocks(evm, tokens.filter(token => token.issuer !== 'xstocks'), force, answer),
   ])
-  answer.stocks = rows.flat()
+  answer.stocks = (await priceHoldings(solanaHeld, evmHeld, force))
     .filter(isHeld)
     .sort((a, b) => (b.value ?? -1) - (a.value ?? -1) || a.symbol.localeCompare(b.symbol))
   answer.failures.prices = answer.stocks.filter(s => s.price === null).map(s => s.symbol)
