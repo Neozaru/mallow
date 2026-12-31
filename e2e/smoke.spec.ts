@@ -683,6 +683,35 @@ test('A Solana read that fails leaves a partial total', async ({ page }) => {
   await expectPositionsOf(page, testAddresses[0])
 })
 
+test('ether.fi Cash: vault tokens supplied in its market join the positions, or ether.fi is reported', async ({ page }) => {
+  const vault = recorded.adapters['etherfi-liquid'].opportunities.find(o => o.id === 'etherfi-liquid-usd-10')!
+  // The test wallet has no ether.fi Cash account: 1,000 liquidUSD supplied are made up on top of the recording.
+  await page.route('**/api/positions/etherfi-liquid', route => route.fulfill({
+    json: {
+      fetchedAt: Date.parse(recorded.recordedAt),
+      positions: [{
+        accountAddress: testAddresses[0], chainId: vault.chainId, poolTokenAddress: vault.poolTokenAddress,
+        balance: '1000000000', poolTokenDecimals: vault.poolTokenDecimals, apy: vault.apy,
+      }],
+    },
+  }))
+  await watchAddresses(page, [testAddresses[0]])
+  await page.goto('/dashboard')
+  await waitUntilLoaded(page, TIMEOUT)
+  await expect(async () => {
+    const rows = (await readRows(page)).filter(row => row.pool === vault.poolName)
+    expect(rows).toHaveLength(1)
+    expect(Math.abs(rows[0].usd - 1000 * (vault.rateToPrincipal as number))).toBeLessThanOrEqual(1)
+  }).toPass({ timeout: TIMEOUT })
+  await expect(page.getByTestId('failed-sources')).toHaveCount(0)
+
+  await page.route('**/api/positions/etherfi-liquid', route => route.fulfill({ status: 502, json: { error: 'down' } }))
+  await page.reload()
+  await expect(page.getByTestId('failed-sources')).toContainText('ether.fi Liquid', { timeout: TIMEOUT })
+  await expectPositionsOf(page, testAddresses[0])
+  expect((await readRows(page)).filter(row => row.pool === vault.poolName)).toEqual([])
+})
+
 /**
  * The recorded stocks, with their amounts in USD computed here: the multiplier is in `amount`, once, and `price` is per
  * share. `change` is null without a 24h change (a closed market, or a bToken).
