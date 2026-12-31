@@ -22,6 +22,7 @@ const platformIcons = {
   metamask: "https://raw.githubusercontent.com/MetaMask/metamask-extension/main/app/images/icon-128.png",
   spiko: "https://coin-images.coingecko.com/coins/images/39666/large/USTB.png",
   superstate: "https://github.com/superstateinc.png",
+  etherfi: "https://github.com/etherfi-protocol.png",
   kamino: "https://coin-images.coingecko.com/coins/images/35801/large/Kamino_200x200.png",
   jupiter: "https://coin-images.coingecko.com/coins/images/34188/large/jup.png",
 }
@@ -104,6 +105,7 @@ const platformNames = {
   metamask: "MetaMask",
   spiko: "Spiko",
   superstate: "Superstate",
+  etherfi: "ether.fi",
   kamino: "Kamino",
   jupiter: "Jupiter",
 }

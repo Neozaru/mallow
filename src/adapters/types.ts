@@ -27,6 +27,7 @@ export type AdapterId =
   | 'aave-app'
   | 'spiko'
   | 'superstate'
+  | 'etherfi-liquid'
   | SolanaAdapterId
 
 /** Adapters whose rows are all on Solana (ADR 0016). */

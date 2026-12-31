@@ -56,6 +56,7 @@ const SOURCE_NAMES: Record<AdapterId, string> = {
   'aave-app': 'Aave App',
   'spiko': 'Spiko',
   'superstate': 'Superstate',
+  'etherfi-liquid': 'ether.fi Liquid',
   'jupiter-lend': 'Jupiter Lend',
   'kamino-lend': 'Kamino',
 }

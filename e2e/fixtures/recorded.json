@@ -1960,6 +1960,60 @@
    ],
    "partialFailures": []
   },
+  "etherfi-liquid": {
+   "fetchedAt": 1798521129181,
+   "opportunities": [
+    {
+     "id": "etherfi-liquid-usd-1",
+     "symbol": "USDC",
+     "platform": "etherfi",
+     "poolName": "Liquid USD (30d APY)",
+     "chainId": 1,
+     "type": "onchain",
+     "apy": 0.04999656133911534,
+     "rateToPrincipal": 1.195155,
+     "poolTokenDecimals": 6,
+     "poolTokenAddress": "0x08c6F91e2B681FaF5e17227F2a44C307b3C1364C",
+     "poolAddress": "0x08c6F91e2B681FaF5e17227F2a44C307b3C1364C",
+     "metadata": {
+      "link": "https://www.ether.fi/app/cash/earn/liquid/usd-yield"
+     }
+    },
+    {
+     "id": "etherfi-liquid-usd-10",
+     "symbol": "USDC",
+     "platform": "etherfi",
+     "poolName": "Liquid USD (30d APY)",
+     "chainId": 10,
+     "type": "onchain",
+     "apy": 0.049933953569574197,
+     "rateToPrincipal": 1.195155,
+     "poolTokenDecimals": 6,
+     "poolTokenAddress": "0x08c6F91e2B681FaF5e17227F2a44C307b3C1364C",
+     "poolAddress": "0x08c6F91e2B681FaF5e17227F2a44C307b3C1364C",
+     "metadata": {
+      "link": "https://www.ether.fi/app/cash/earn/liquid/usd-yield"
+     }
+    },
+    {
+     "id": "etherfi-liquid-eur-10",
+     "symbol": "EURC",
+     "platform": "etherfi",
+     "poolName": "Liquid EUR (30d APY)",
+     "chainId": 10,
+     "type": "onchain",
+     "apy": 0.04344479997227113,
+     "rateToPrincipal": 1.03369345,
+     "poolTokenDecimals": 18,
+     "poolTokenAddress": "0xcC476B1a49bcDf5192561e87b6Fb8ea78aa28C13",
+     "poolAddress": "0xcC476B1a49bcDf5192561e87b6Fb8ea78aa28C13",
+     "metadata": {
+      "link": "https://www.ether.fi/app/cash/earn/liquid/eur-yield"
+     }
+    }
+   ],
+   "partialFailures": []
+  },
   "jupiter-lend": {
    "fetchedAt": 1798521129181,
    "opportunities": [

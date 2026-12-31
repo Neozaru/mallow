@@ -7,7 +7,7 @@
 import { writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import type { Address } from 'viem'
-import { arbitrum, base, gnosis, mainnet, monad } from 'viem/chains'
+import { arbitrum, base, gnosis, mainnet, monad, optimism } from 'viem/chains'
 import { expect, it } from 'vitest'
 import { fetchJson } from '@/adapters/fetchJson'
 import { adapters } from '@/adapters/registry'
@@ -31,7 +31,7 @@ import { isEvmAddress } from '@/lib/walletAddress'
 
 const FILE = fileURLToPath(new URL('./fixtures/recorded.json', import.meta.url))
 /** Enough for every adapter; a slow public RPC on another chain would only hold up the recording. */
-const CHAINS: number[] = [mainnet.id, base.id, arbitrum.id, gnosis.id, monad.id]
+const CHAINS: number[] = [mainnet.id, base.id, arbitrum.id, gnosis.id, monad.id, optimism.id]
 /** Pools kept per adapter on top of the ones a test wallet holds: enough for Explore, small enough for git. */
 const MAX_OTHER_POOLS = 25
 const SDAI = '0xaf204776c7245bF4147c2612BF6e5972Ee483701'

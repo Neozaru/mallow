@@ -13,7 +13,7 @@ type YieldOpportunityBase = {
 
 type RiskValue = 0 | 1 | 2 | 3
 
-type Protocol = 'spot' | 'aave' | 'morpho' | 'beefy' | 'dsr' | 'ssr' | 'pendle' | 'spark' | 'fluid' | 'metamask' | 'spiko' | 'superstate' | 'kamino' | 'jupiter'
+type Protocol = 'spot' | 'aave' | 'morpho' | 'beefy' | 'dsr' | 'ssr' | 'pendle' | 'spark' | 'fluid' | 'metamask' | 'spiko' | 'superstate' | 'etherfi' | 'kamino' | 'jupiter'
 
 declare const solanaBrand: unique symbol
 /** A base58 Solana address, case-sensitive. Made only by the checks of src/lib/solana.ts (ADR 0016). */

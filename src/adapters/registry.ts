@@ -13,6 +13,7 @@ import { metamaskMoneyAdapter } from './metamask-money'
 import { aaveAppAdapter } from './aave-app'
 import { spikoAdapter } from './spiko'
 import { superstateAdapter } from './superstate'
+import { etherfiLiquidAdapter } from './etherfi-liquid'
 import { jupiterLendAdapter } from './jupiter-lend'
 import { kaminoLendAdapter } from './kamino-lend'
 
@@ -32,6 +33,7 @@ export const adapters: ProtocolAdapter[] = [
   aaveAppAdapter,
   spikoAdapter,
   superstateAdapter,
+  etherfiLiquidAdapter,
   jupiterLendAdapter,
   kaminoLendAdapter,
 ]

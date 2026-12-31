@@ -217,6 +217,10 @@ const mallowConfig: MallowConfig = {
       // Fund of US T-bills (docs/protocols/superstate.md).
       'superstate.USTB': 1,
 
+      // Liquid USD and Liquid EUR: private credit and strategy dollars (docs/protocols/etherfi-liquid.md).
+      'etherfi.USDC': 3,
+      'etherfi.EURC': 3,
+
       // Kamino Lend main market (docs/protocols/kamino-lend.md). PYUSD and USDG: nobody reviewed the token, so H.
       'kamino.USDC': 2,
       'kamino.USDT': 2,
