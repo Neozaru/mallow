@@ -6,12 +6,17 @@
   height: 60px;
   background-color: #3a184d;
   justify-content: space-around;
-  align-items: center;
 }
 
 /* Equal widths: the bold name of the current tab must not move the others. */
 .bottomBarLink {
   flex: 1;
+  /* The whole third of the bar answers a tap, not only the icon and its name. */
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  /* The pressed state below replaces the browser's gray flash. */
+  -webkit-tap-highlight-color: transparent;
 }
 
 /* The same room around every icon: the highlight of the current one moves nothing. */
@@ -44,6 +49,10 @@
 
 .bottomBarItemDefault {
   color: rgba(255, 255, 255, 0.6);
+}
+
+.bottomBarLink:active .bottomBarIcon {
+  background-color: theme('colors.primary / 45%');
 }
 
 @media (max-width: 768px) {

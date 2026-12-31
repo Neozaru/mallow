@@ -1042,7 +1042,9 @@ test.describe('Without JavaScript, as before the page is interactive', () => {
 
   test('the placeholder table of Explore already has its shape', async ({ page }) => {
     await page.goto('/explore')
-    await expect(page.getByTestId('loading').getByText('Apy', { exact: true }).locator('..')).toHaveCSS('display', 'flex')
+    // Visible: the page's own placeholders are also sent, hidden until a script puts them in place of loading.tsx's.
+    const shown = page.getByTestId('loading').filter({ visible: true })
+    await expect(shown.getByText('Apy', { exact: true }).locator('..')).toHaveCSS('display', 'flex')
   })
 })
 
@@ -1055,6 +1057,110 @@ test('While the Zap page loads, placeholders have the shape of the form', async 
   await expect(page.getByPlaceholder('0').first()).toBeVisible({ timeout: TIMEOUT })
   await expect(loading(page)).toHaveCount(0)
   await expect(placeholders(page)).toHaveCount(0)
+})
+
+/**
+ * Holds back what the server sends of the page at `path` until `release()`. `ahead`: also what it sends before any tap
+ * (the prefetch of the placeholders).
+ */
+async function holdBackPage(page: Page, path: string, { ahead }: { ahead: boolean }) {
+  let release = () => {}
+  const released = new Promise<void>(resolve => { release = resolve })
+  await page.route(url => url.pathname === path, async route => {
+    if (ahead || !route.request().headers()['next-router-prefetch']) await released
+    await route.fallback()
+  })
+  return release
+}
+
+const TAB_PATHS = { 'Dashboard': '/dashboard', 'Explore': '/explore', 'Zap (beta)': '/swap' }
+type TabName = keyof typeof TAB_PATHS
+
+const bottomBar = (page: Page) => page.getByTestId('bottom-bar')
+const bottomTab = (page: Page, name: TabName) => bottomBar(page).getByRole('link', { name, exact: true })
+
+async function expectHighlighted(page: Page, highlighted: TabName) {
+  for (const name of Object.keys(TAB_PATHS) as TabName[]) {
+    await expect(bottomTab(page, name).getByText(name, { exact: true }), name).toHaveCSS('font-weight', name === highlighted ? '700' : '400')
+  }
+}
+
+async function expectOnTab(page: Page, name: TabName) {
+  await expect(page).toHaveURL(url => url.pathname === TAB_PATHS[name])
+  await expect(bottomBar(page).locator('[aria-current=page]')).toHaveAccessibleName(name)
+  await expectHighlighted(page, name)
+}
+
+test.describe('The bottom bar of a phone', () => {
+  test.skip(({ isMobile }) => !isMobile, 'a desktop has the sidebar instead')
+  test.beforeEach(({ page }) => watchAddresses(page, [testAddresses[0]]))
+
+  test('highlights the tapped tab at once, before anything of its page', async ({ page }) => {
+    const release = await holdBackPage(page, '/explore', { ahead: true })
+    await page.goto('/dashboard')
+    await waitUntilLoaded(page, TIMEOUT)
+
+    await bottomTab(page, 'Explore').tap()
+    await expectHighlighted(page, 'Explore')
+    // Still on the Dashboard, and said so.
+    await expect(page).toHaveURL(/\/dashboard$/)
+    await expect(bottomBar(page).locator('[aria-current=page]')).toHaveAccessibleName('Dashboard')
+    await expect(portfolioView(page)).toBeVisible()
+
+    release()
+    await expectOnTab(page, 'Explore')
+  })
+
+  for (const [from, to] of [['Dashboard', 'Explore'], ['Explore', 'Dashboard'], ['Dashboard', 'Zap (beta)']] as const) {
+    test(`shows the placeholders of ${to} while the server has not answered`, async ({ page }) => {
+      const release = await holdBackPage(page, TAB_PATHS[to], { ahead: false })
+      // The placeholders are fetched ahead, with the menu on screen.
+      const prefetched = page.waitForResponse(response => new URL(response.url()).pathname === TAB_PATHS[to])
+      await page.goto(TAB_PATHS[from])
+      await (await prefetched).finished()
+      await waitUntilLoaded(page, TIMEOUT)
+
+      await bottomTab(page, to).tap()
+      await expectPlaceholders(page)
+      await expectOnTab(page, to)
+
+      release()
+      await expect(loading(page)).toHaveCount(0, { timeout: TIMEOUT })
+      await expect(placeholders(page)).toHaveCount(0, { timeout: TIMEOUT })
+    })
+  }
+
+  test('takes a tap at its top and bottom edges', async ({ page }) => {
+    await page.goto('/dashboard')
+    await waitUntilLoaded(page, TIMEOUT)
+    const bar = (await bottomBar(page).boundingBox())!
+    const tapAt = async (name: TabName, y: number) => {
+      const link = (await bottomTab(page, name).boundingBox())!
+      await page.touchscreen.tap(link.x + link.width / 2, y)
+      await expectOnTab(page, name)
+    }
+    await tapAt('Explore', bar.y + 1)
+    await tapAt('Dashboard', bar.y + bar.height - 1)
+  })
+
+  test('ends on the last of two quick taps', async ({ page }) => {
+    const releaseExplore = await holdBackPage(page, '/explore', { ahead: true })
+    const releaseSwap = await holdBackPage(page, '/swap', { ahead: true })
+    await page.goto('/dashboard')
+    await waitUntilLoaded(page, TIMEOUT)
+
+    await bottomTab(page, 'Explore').tap()
+    await expectHighlighted(page, 'Explore')
+    await bottomTab(page, 'Zap (beta)').tap()
+    await expectHighlighted(page, 'Zap (beta)')
+
+    // The first page answers last: it must not take over.
+    releaseSwap()
+    await expectOnTab(page, 'Zap (beta)')
+    releaseExplore()
+    await page.waitForLoadState('networkidle')
+    await expectOnTab(page, 'Zap (beta)')
+  })
 })
 
 test('A URL that is no address goes back to the Dashboard', async ({ page }) => {

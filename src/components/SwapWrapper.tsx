@@ -2,34 +2,9 @@ import { useOpportunities } from '@/hooks/useOpportunities';
 import SwapComponent from './SwapComponent';
 import { arbitrum, base } from 'viem/chains';
 import { useMemo } from 'react';
-import Placeholder, { LoadingStatus } from './Placeholder';
+import { SwapPlaceholder } from './PageLoading';
 import { useSearchParams } from 'next/navigation';
 import { isEvmOpportunity } from '@/lib/solana';
-
-/** One of the two amount fields: the amount and its token, then the balance. */
-const SwapInputPlaceholder = () => (
-  <div className='flex flex-col rounded-lg p-4 bg-background'>
-    <div className='flex h-10 items-center justify-between'>
-      <Placeholder className='h-7 w-20' />
-      <Placeholder className='h-8 w-28' />
-    </div>
-    <div className='mt-1 flex h-5 items-center'><Placeholder className='h-3 w-16' /></div>
-  </div>
-)
-
-/** The shape of the form of `SwapComponent`. */
-const SwapPlaceholder = () => (
-  <LoadingStatus>
-    <div className='flex items-center justify-center h-screen'>
-      <div className='w-full max-w-[360px] rounded border border-primary/50 p-5 bg-[#3a184d]'>
-        <SwapInputPlaceholder />
-        <div className='flex justify-center p-1'><Placeholder className='h-6 w-6' /></div>
-        <SwapInputPlaceholder />
-        <div className='flex pt-5'><Placeholder className='h-11 w-full' /></div>
-      </div>
-    </div>
-  </LoadingStatus>
-)
 
 const SwapWrapper = () => {
   const searchParams = useSearchParams()

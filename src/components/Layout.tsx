@@ -1,24 +1,26 @@
+'use client';
+
 import BottomBar from './BottomBar'
 import Sidebar from './Sidebar'
-import React, { Suspense } from 'react'
+import React, { startTransition, useOptimistic } from 'react'
+import { useSelectedLayoutSegment } from 'next/navigation'
 import styles from './Layout.module.css'
-import LoadingSpinner from './LoadingSpinner'
 
-interface LayoutProps {
-  children: React.ReactNode;
-  page: 'dashboard' | 'explore' | 'swap'
-}
+/** Around every page, from the root layout: the menus stay in place while the page changes, so no tap on them is lost. */
+const Layout = ({ children }: { children: React.ReactNode }) => {
+  const page = useSelectedLayoutSegment()
+  // The tapped entry, until its navigation ends. React then goes back to the page on screen, however it ended.
+  const [highlighted, setHighlighted] = useOptimistic(page)
+  const onNavigate = (target: string) => startTransition(() => setHighlighted(target))
 
-const Layout: React.FC<LayoutProps> = ({ children, page }) => (
-  <div className={styles.layoutContainer}>
-    <Sidebar page={page} />
-    <div className={styles.content}>
-      <Suspense fallback={<LoadingSpinner/>}>
-        {children}
-      </Suspense>
+  return (
+    <div className={styles.layoutContainer}>
+      <Sidebar highlighted={highlighted} onNavigate={onNavigate} />
+      {/* No Suspense here: it would show in place of the pages' `loading.tsx` in the server's HTML. */}
+      <div className={styles.content}>{children}</div>
+      <BottomBar page={page} highlighted={highlighted} onNavigate={onNavigate} />
     </div>
-    <BottomBar page={page} />
-  </div>
-);
+  );
+};
 
 export default Layout;
