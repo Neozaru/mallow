@@ -10,6 +10,7 @@ import { AdapterError, toAdapterError } from './errors'
 import { createServerContext, getChainsWithoutRpcEnv } from './context/server'
 import { checkDecimalsOnChain, checkResult } from './testing/checks'
 import { categoryFromErrorKind, FAILING_CATEGORIES, REPORT_PATH, type AdapterReportRow } from './testing/report'
+import { etherfiCashCheck } from './testing/etherfiCash'
 import { stockChecks } from './testing/stocks'
 import type { AdapterId, AdapterResult } from './types'
 
@@ -76,8 +77,10 @@ describe.each(adapters.map(a => [a.id, a] as const))('adapter %s', (id, adapter)
   })
 })
 
-// Not adapters, but sources protocol-watch must see too: the tokenized stocks of the Dashboard (ADR 0017).
-describe.each(stockChecks.map(c => [c.id, c] as const))('stock source %s', (id, check) => {
+// Not adapters, but sources protocol-watch must see too: the tokenized stocks of the Dashboard (ADR 0017), and the
+// ether.fi Cash market its positions are read from.
+const sourceChecks = [...stockChecks, etherfiCashCheck]
+describe.each(sourceChecks.map(c => [c.id, c] as const))('source %s', (id, check) => {
   it('answers as expected', async () => {
     const started = Date.now()
     const row: AdapterReportRow = { id, files: check.files, category: 'pass', opportunities: 0, durationMs: 0, sources: check.sources, failures: [], warnings: [] }
@@ -98,7 +101,7 @@ describe.each(stockChecks.map(c => [c.id, c] as const))('stock source %s', (id, 
 
 afterAll(() => {
   const missingRpc = getChainsWithoutRpcEnv()
-  const order: string[] = [...adapters.map(a => a.id), ...stockChecks.map(c => c.id)]
+  const order: string[] = [...adapters.map(a => a.id), ...sourceChecks.map(c => c.id)]
   rows.sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id))
   writeFileSync(REPORT_PATH, JSON.stringify({ generatedAt: new Date().toISOString(), chainsWithoutRpcEnv: missingRpc, rows }, null, 2))
 })

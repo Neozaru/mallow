@@ -121,8 +121,9 @@ export interface ProtocolAdapter {
   };
   fetchOpportunities(ctx: AdapterContext): Promise<AdapterResult>;
   /**
-   * Only for protocols whose rate depends on the account (ADR 0009), served by
-   * POST /api/positions/<id>. Accounts with a zero balance are left out; a failed read throws.
+   * Only for positions that public rows and `balanceOf` can't give: a rate that depends on the account (ADR 0009), or
+   * tokens held for it by another contract (ether.fi Cash). Served by POST /api/positions/<id>. Accounts with a zero
+   * balance are left out; a failed read throws.
    */
   fetchPositions?(ctx: BaseAdapterContext, accounts: `0x${string}`[]): Promise<AccountPosition[]>;
   /** The same for Solana wallets, same route (ADR 0016). */
