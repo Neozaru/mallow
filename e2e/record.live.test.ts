@@ -40,7 +40,8 @@ type Pool = { chainId: number; poolTokenAddress: Address }
 const keyOf = (chainId: number, token: string, account: string) => `${chainId}:${token}:${account}`.toLowerCase()
 
 it('records the answers of the API routes', async () => {
-  mallowConfig.enabledChains = mallowConfig.enabledChains.filter(c => CHAINS.includes(c.id)) as unknown as typeof mallowConfig.enabledChains
+  const allChains = mallowConfig.enabledChains
+  mallowConfig.enabledChains = allChains.filter(c => CHAINS.includes(c.id)) as unknown as typeof mallowConfig.enabledChains
   const results = await Promise.all(adapters.map(async ({ id }) => {
     const { result, fetchedAt } = await runAdapterOnServer(id)
     return { id, result, fetchedAt }
@@ -111,7 +112,8 @@ it('records the answers of the API routes', async () => {
     }
   }
 
-  // Tokenized stocks (ADR 0017, 0019): the route's own answer.
+  // Tokenized stocks (ADR 0017, 0019): the route's own answer. bTokens are also on chains left out above.
+  mallowConfig.enabledChains = allChains
   const stockAccounts = stockAddresses.map(address => isEvmAddress(address) ? address : solanaAddress(address))
   const stocks: Recorded['stocks'] = { accounts: stockAccounts, answer: await readStocks(stockAccounts, false), logos: {} }
   // Public Solana RPCs refuse bursts (429): wait and ask again. What was read stays cached.
