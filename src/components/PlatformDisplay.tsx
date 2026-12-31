@@ -136,8 +136,13 @@ const TokenIcon = styled.img`
   object-fit: cover;
 `;
 
-// Three logos in the space of one token icon: top left, bottom left, bottom right. The top right corner is the
-// platform badge's.
+// Behind a logo that isn't round, so that it is a disc like the others in a group. The colour of the logo itself.
+const groupedIconDiscs: Record<string, string> = {
+  USDT: '#50af95',
+}
+
+// Three logos in the space of one token icon, fanned around the platform badge (top right): top left, bottom left,
+// bottom right. They overlap a little, each with a ring of the page's colour around it.
 const TokenGroup = styled.span`
   display: block;
   position: relative;
@@ -147,13 +152,17 @@ const TokenGroup = styled.span`
 
 const GroupedTokenIcon = styled.img`
   position: absolute;
-  width: 16px;
-  height: 16px;
+  box-sizing: border-box;
+  width: 19px; // a 16px logo and its ring
+  height: 19px;
+  border: 1.5px solid var(--background);
+  border-radius: 50%;
+  background-clip: padding-box;
   object-fit: contain;
 
-  &:nth-child(1) { top: 0; left: 0; }
-  &:nth-child(2) { bottom: 0; left: 0; }
-  &:nth-child(3) { bottom: 0; right: 0; }
+  &:nth-child(1) { top: -1px; left: -2px; }
+  &:nth-child(2) { top: 14px; left: -1px; }
+  &:nth-child(3) { top: 15px; left: 14px; }
 `;
 
 const ChainIcon = styled.img`
@@ -261,7 +270,7 @@ const PlatformDisplay = (params: PlatformParameters) => {
         <TokenWrapper>
           {iconTokens
             ? <TokenGroup role="img" aria-label={`${iconTokens[0]}, ${iconTokens[1]} and ${iconTokens[2]}`}>
-                {iconTokens.map(token => <GroupedTokenIcon key={token} src={tokenIcons[token]} alt="" onError={showPlaceholder} />)}
+                {iconTokens.map(token => <GroupedTokenIcon key={token} src={tokenIcons[token]} alt="" style={{ backgroundColor: groupedIconDiscs[token] }} onError={showPlaceholder} />)}
               </TokenGroup>
             : <TokenIcon src={tokenIconUrl} alt={symbol} onError={showPlaceholder} />}
           {!isSpot && <PlatformIcon src={platformIconUrl} alt={platform} onError={showPlaceholder} />}
