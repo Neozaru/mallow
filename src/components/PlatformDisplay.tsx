@@ -29,6 +29,8 @@ const platformIcons = {
 
 // TODO: Proper icons based on underlying asset
 const tokenIcons = {
+  // Dollars, not one token (Aave App savings): drawn for mallow, so it doesn't pass for a stablecoin's logo.
+  USD: tokenLogo('usd.svg'),
   USDC: tokenLogo('usdc.png'),
   JPYC: tokenLogo('jpyc.png'),
   aUSDC: tokenLogo('usdc.png'),

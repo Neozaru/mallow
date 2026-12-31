@@ -28,6 +28,7 @@ type Shot = {
   table?: boolean; // wait for its rows
   hold?: string; // URL pattern that never answers: the page is photographed while it loads
   old?: string; // id of an adapter whose result is old: its source stopped answering
+  aaveApp?: boolean; // the wallet has Aave App savings (the recording has none)
   open?:(page: Page) => Promise<void>; // for what only shows after a click: a dialog, a warning
 }
 
@@ -37,6 +38,7 @@ const shots: Shot[] = [
   { name: 'portfolio', path: '/dashboard', addresses: layoutAddresses, table: true },
   { name: 'partial-total', path: '/dashboard', addresses: layoutAddresses, down: 'https://api.beefy.finance/**', table: true },
   { name: 'first-visit', path: '/dashboard' },
+  { name: 'aave-app', path: `/dashboard/${testAddresses[0]}`, table: true, aaveApp: true },
   { name: 'solana-wallet', path: `/dashboard/${solanaWallets[0].address}`, table: true },
   {
     name: 'stocks', path: '/dashboard', addresses: stockAddresses, table: true,
@@ -86,12 +88,25 @@ if (SIDE === 'compare') {
   })
 }
 
-for (const { name, path, addresses, wallet, down, table, old, hold, open } of SIDE === 'compare' ? [] : shots) {
+// 1000 dollars (6 decimals) on Arbitrum, as POST /api/positions/aave-app answers.
+const AAVE_APP_POSITION = {
+  accountAddress: testAddresses[0],
+  chainId: 42161,
+  poolTokenAddress: '0x0000000000000000000000000000000000000000', // placeholder: nothing reads it here
+  poolTokenDecimals: 6,
+  balance: '1000000000',
+  apy: 0.05,
+}
+
+for (const { name, path, addresses, wallet, down, table, old, hold, aaveApp, open } of SIDE === 'compare' ? [] : shots) {
   test(name, async ({ page }, testInfo) => {
     await useRecordedData(page)
     if (down) await page.route(down, route => route.fulfill({ status: 502, json: { error: 'down' } }))
     if (old) await page.route(`**/api/adapters/${old}`, route => route.fulfill({
       json: { ...recorded.adapters[old], stale: { since: Date.parse(recorded.recordedAt) - 3 * 3_600_000 } },
+    }))
+    if (aaveApp) await page.route('**/api/positions/aave-app', route => route.fulfill({
+      json: { positions: [AAVE_APP_POSITION], fetchedAt: Date.parse(recorded.recordedAt) },
     }))
     if (hold) await page.route(hold, () => {}) // after the recording's routes, so it comes before them
     if (addresses) await watchAddresses(page, addresses)
