@@ -499,11 +499,21 @@ test('Add and remove a manual position with a decimal amount', async ({ page }) 
 
   await expect(page.getByTestId('total-balance')).toHaveText('$15,631', { timeout: TIMEOUT })
   await expect(page.getByTestId('total-apy')).toHaveText('9.25% APY')
-  // 15,630.75 × 9.25 %. The yearly amount is the only one.
-  await expect(page.getByTestId('yearly-earnings')).toHaveText('$1,446 / year')
-  await expect(header(page)).not.toContainText(/Month|Day/)
+  // 15,630.75 × 9.25 %: a tap, or the keyboard, goes from the year to the month, the day, and back. The APY stays.
+  const earnings = page.getByTestId('earnings')
+  const earningsButton = page.getByRole('button', { name: /% APY/ })
+  await expect(earnings).toHaveText('($1,446 / year)')
+  await earningsButton.click()
+  await expect(earnings).toHaveText('($120 / month)')
+  await earningsButton.press('Enter')
+  await expect(earnings).toHaveText('($4 / day)')
+  await expect(page.getByTestId('total-apy')).toHaveText('9.25% APY')
+  await earningsButton.press('Space')
+  await expect(earnings).toHaveText('($1,446 / year)')
+  await earningsButton.click()
   await page.reload()
   await expect(page.getByTestId('total-balance')).toHaveText('$15,631', { timeout: TIMEOUT })
+  await expect(earnings, 'a reload starts with the year again').toHaveText('($1,446 / year)')
   expect((await readSettings(page)).manualPositions).toEqual([{
     id: 'manual-RealT-0', symbol: 'RealT', poolName: 'RealT', balanceUnderlying: 15630.75, balanceUsd: 15630.75,
     balance: '15630', formattedBalance: '15630.75', type: 'manual', apy: 0.0925,
@@ -838,7 +848,7 @@ test('Stocks tab: each stock, its own total, and the currency of both tabs', asy
   await expect(tab(page, 'Stable')).toHaveAttribute('aria-selected', 'true')
 })
 
-// Issue #164: the Sources button shares the line of the APY, and of the 24h change.
+// Issue #164: the Sources button is at the top right, on the row of the total.
 test('The Sources button keeps its place in both tabs, also on a screen 320px wide', async ({ page, isMobile }) => {
   if (isMobile) await page.setViewportSize({ width: 320, height: 640 })
   await watchAddresses(page, stockAddresses)
@@ -858,8 +868,16 @@ test('The Sources button keeps its place in both tabs, also on a screen 320px wi
   const sources = button(page, `Sources (${stockAddresses.length + 10})`)
   const place = (await sources.boundingBox())!
   expect(place.height, 'high enough to tap').toBeGreaterThanOrEqual(44)
+  const onItsRow = async (totalTestId: string) => {
+    const total = (await page.getByTestId(totalTestId).boundingBox())!
+    expect(Math.abs(total.y + total.height / 2 - (place.y + place.height / 2)), 'on the row of the total').toBeLessThanOrEqual(2)
+    expect(total.x + total.width, 'left of the button').toBeLessThanOrEqual(place.x)
+  }
+  await onItsRow('total-balance')
+  // The APY and the earnings are one line under it.
   const apy = (await page.getByTestId('total-apy').boundingBox())!
-  expect(Math.abs(apy.y + apy.height / 2 - (place.y + place.height / 2)), 'on the line of the APY').toBeLessThanOrEqual(8)
+  const earnings = (await page.getByTestId('earnings').boundingBox())!
+  expect(Math.abs(apy.y + apy.height / 2 - (earnings.y + earnings.height / 2)), 'one line').toBeLessThanOrEqual(8)
   const headerBox = (await header(page).boundingBox())!
   expect(headerBox.x + headerBox.width - (place.x + place.width), 'at the right end').toBeLessThanOrEqual(11)
   await expectNoHorizontalScroll(page)
@@ -867,10 +885,11 @@ test('The Sources button keeps its place in both tabs, also on a screen 320px wi
   await tab(page, 'Stocks').click()
   await expect(page.getByTestId('stocks-change')).toBeVisible()
   expect(await sources.boundingBox(), 'the button must not move from one tab to the other').toEqual(place)
+  await onItsRow('stocks-total')
   await expectNoHorizontalScroll(page)
 })
 
-test('A stock held by two wallets is one row that lists both',async ({ page, isMobile }) => {
+test('A stock held by two wallets is one row that lists both', async ({ page, isMobile }) => {
   // As the route answers when a second wallet holds some of an EVM stock and of a Solana one: the row sums them.
   const shared = (['coinbase', 'xstocks'] as const).map(issuer => {
     const stock = recordedStocks.find(s => s.issuer === issuer)!
@@ -1052,7 +1071,7 @@ async function expectLoaded(page: Page) {
   await expect(placeholders(page)).toHaveCount(0, { timeout: TIMEOUT })
 }
 
-test('While the Dashboard loads, placeholders show where the content will appear', async ({ page, isMobile }) => {
+test('While the Dashboard loads, placeholders show where the content will appear', async ({ page }) => {
   await watchAddresses(page, layoutAddresses)
   const release = await holdBack(page, '**/api/**')
   await page.goto('/dashboard')
@@ -1072,8 +1091,7 @@ test('While the Dashboard loads, placeholders show where the content will appear
   release()
   await expectLoaded(page)
   await expect(tab(page, 'Stocks')).not.toHaveAttribute('aria-busy', { timeout: TIMEOUT })
-  // A phone can wrap the yearly amount under the APY, which only the data tells.
-  if (!isMobile) expect((await header(page).boundingBox())!.height, 'the header keeps its height').toBeCloseTo(loadingHeight, 0)
+  expect((await header(page).boundingBox())!.height, 'the header keeps its height').toBeCloseTo(loadingHeight, 0)
 })
 
 test('While Explore loads, placeholders show on both tabs', async ({ page }) => {
