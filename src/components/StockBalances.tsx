@@ -3,7 +3,7 @@ import { createColumnHelper, getCoreRowModel, getSortedRowModel, SortingState, u
 import type { DisplayCurrency } from '@/hooks/useDisplayCurrency'
 import type { Stocks } from '@/hooks/useStocks'
 import { stockTotals, type StockRow } from '@/lib/stocks'
-import { ComponentHeader, Total } from './AllBalances'
+import { ComponentHeader, HeaderRow, Total } from './AllBalances'
 import EthereumAddress from './EthereumAddress'
 import FailedSources from './FailedSources'
 import MallowTable from './MallowTable'
@@ -72,12 +72,14 @@ type StockBalancesProps = {
   stocks: Stocks;
   currency: DisplayCurrency;
   title?: React.ReactNode;
-  actions: React.ReactNode;
+  actions?: React.ReactNode;
+  /** The button at the right end of the 24h change row, also while loading. */
+  sourcesButton?: React.ReactNode;
   displayAccounts?: boolean;
 }
 
 /** The Stocks tab: one row per token, with its own total. Nothing here is a yield position. */
-const StockBalances = ({ stocks: { status, rows, failedSources }, currency, title, actions, displayAccounts = false }: StockBalancesProps) => {
+const StockBalances = ({ stocks: { status, rows, failedSources }, currency, title, actions, sourcesButton, displayAccounts = false }: StockBalancesProps) => {
   const isLoading = status === 'loading'
   const isPartial = failedSources.length > 0
   const { total, change, changeRatio } = stockTotals(rows)
@@ -100,11 +102,13 @@ const StockBalances = ({ stocks: { status, rows, failedSources }, currency, titl
       <Total data-testid={isLoading ? undefined : 'stocks-total'} $isPartial={isPartial} onClick={currency.toggle}>
         {isLoading ? <Placeholder className='h-[0.7em] w-[4em]' /> : total === null ? '—' : currency.format(total)}
       </Total>
-      <div className='text-2xl font-semibold text-[#b4b0c4]' data-testid={isLoading ? undefined : 'stocks-change'}>
-        {isLoading ? <Placeholder className='h-[0.7em] w-[5em]' /> : <span className={changeColor(change)}>
-          {formatChange(change, currency)}{changeRatio !== null && ` (${formatPercent(changeRatio)})`}
-        </span>} 24h
-      </div>
+      <HeaderRow action={sourcesButton}>
+        <div data-testid={isLoading ? undefined : 'stocks-change'}>
+          {isLoading ? <Placeholder className='h-[0.7em] w-[5em]' /> : <span className={changeColor(change)}>
+            {formatChange(change, currency)}{changeRatio !== null && ` (${formatPercent(changeRatio)})`}
+          </span>} 24h
+        </div>
+      </HeaderRow>
     </ComponentHeader>
     {isPartial && <FailedSources role='alert' data-testid='failed-stocks'>
       ⚠️ Partial total. Could not load: {failedSources.join(', ')}. Stocks may be missing from the list or the total.

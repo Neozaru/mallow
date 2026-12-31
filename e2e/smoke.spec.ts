@@ -37,9 +37,13 @@ const notSaved = (page: Page) => header(page).getByText('not saved', { exact: tr
 
 const tab = (page: Page, name: string) => page.getByRole('tab', { name, exact: true })
 
-/** From top to bottom: the tabs, the header, the warning if any, the buttons, the positions. The tabs start the page. */
-async function expectLayout(page: Page, firstButton: string) {
-  const parts = [page.getByRole('tablist'), header(page), ...await page.getByTestId('failed-sources').all(), button(page, firstButton), page.getByTestId('table-row').first()]
+/**
+ * From top to bottom: the tabs, the header, the warning if any, the buttons (of a single address), the positions. The tabs
+ * start the page.
+ */
+async function expectLayout(page: Page, firstButton?: string) {
+  const buttons = firstButton ? [button(page, firstButton)] : []
+  const parts = [page.getByRole('tablist'), header(page), ...await page.getByTestId('failed-sources').all(), ...buttons, page.getByTestId('table-row').first()]
   const boxes = await Promise.all(parts.map(async part => (await part.boundingBox())!))
   expect(boxes[0].y, 'the tabs are at the top of the page').toBeLessThanOrEqual(1)
   boxes.slice(1).forEach((box, i) => expect(box.y).toBeGreaterThanOrEqual(boxes[i].y + boxes[i].height))
@@ -69,14 +73,28 @@ async function watchAnother(page: Page, label: string) {
   await expect(page.getByLabel(label)).toBeInViewport()
 }
 
-async function addBinance(page: Page, key: string, secret: string) {
+/** "+ Add" is in the Sources dialog. */
+async function openAdd(page: Page) {
+  await portfolioView(page).click()
   await button(page, '+ Add').click()
+}
+
+/** Once something is added, the Sources dialog is back, with `count` sources in its list. */
+async function expectAdded(page: Page, count: number) {
+  await expect(page.getByRole('dialog', { name: 'Sources' })).toBeVisible()
+  await expect(dialog(page).getByTestId('source')).toHaveCount(count)
+}
+
+async function addBinance(page: Page, key: string, secret: string) {
+  await openAdd(page)
   await button(page, 'Exchange').click()
   await button(page, 'Binance').click()
   await page.getByLabel('Binance API Key').fill(key)
   await page.getByLabel('Binance API Secret').fill(secret)
   await button(page, 'Save').click()
-  await expect(dialog(page)).toHaveCount(0)
+  await expectAdded(page, 2)
+  await expect(dialog(page)).toContainText('Binance')
+  await button(page, 'Close').click()
 }
 
 test('Portfolio shows every position with the right amounts', async ({ page }) => {
@@ -103,7 +121,7 @@ for (const source of [
     await watchAddresses(page, layoutAddresses)
     await page.goto('/dashboard')
     await waitUntilLoaded(page, TIMEOUT)
-    await expectLayout(page, '+ Add')
+    await expectLayout(page)
     const headerBox = await header(page).boundingBox()
     const totalColor = () => page.getByTestId('total-balance').evaluate(total => getComputedStyle(total).color)
     const completeColor = await totalColor()
@@ -114,7 +132,7 @@ for (const source of [
     await expect(page.getByTestId('failed-sources')).toContainText(source.name)
     await expect(page.getByTestId('failed-sources')).toContainText('Partial total')
     await expect(page.getByText('Partial total')).toHaveCount(1)
-    await expectLayout(page, '+ Add')
+    await expectLayout(page)
     expect(await header(page).boundingBox(), 'a partial total must not move or resize the header').toEqual(headerBox)
     expect(await totalColor()).not.toBe(completeColor)
     await expect(async () => {
@@ -176,6 +194,7 @@ test('First visit: check an address, save it, reload', async ({ page }) => {
   await expect(notSaved(page)).toBeVisible()
   await waitUntilLoaded(page, TIMEOUT)
   await expectLayout(page, 'Save to my portfolio')
+  await expect(portfolioView(page), 'a single address has no sources').toHaveCount(0)
   expect(await readSettings(page), 'checking must not save').toBeNull()
   await watchAnother(page, 'Check any address')
 
@@ -252,10 +271,19 @@ test('After a refresh, the Dashboard stays at its top', async ({ page }) => {
 test('Add and remove a wallet', async ({ page }) => {
   await watchAddresses(page, [testAddresses[0]])
   await page.goto('/dashboard')
+  await expect(button(page, '+ Add'), '"+ Add" is only in the Sources dialog').toHaveCount(0)
+  // Closing Add leads back to Sources.
+  await openAdd(page)
+  await button(page, 'Close').click()
+  await expectAdded(page, 1)
+
   await button(page, '+ Add').click()
   await button(page, 'Wallet').click()
   await dialog(page).getByLabel('Wallet address').fill(testAddresses[1])
   await button(page, 'Add').click()
+  await expectAdded(page, 2)
+  await expect(button(page, `Remove wallet ${testAddresses[1]}`)).toBeVisible()
+  await button(page, 'Close').click()
   await expect(dialog(page)).toHaveCount(0)
   await waitUntilLoaded(page, TIMEOUT)
   await expectPositionsOf(page, testAddresses[1])
@@ -304,12 +332,12 @@ test('Add a wallet by connecting it', async ({ page, isMobile }) => {
   await installWallet(page, testAddresses[1])
   await watchAddresses(page, [testAddresses[0]])
   await page.goto('/dashboard')
-  await button(page, '+ Add').click()
+  await openAdd(page)
   await button(page, 'Wallet').click()
   await button(page, 'Connect wallet').click()
   await pickTestWallet(page)
   await expect(button(page, 'Sources (2)')).toBeVisible()
-  await expect(dialog(page)).toHaveCount(0)
+  await expectAdded(page, 2)
 })
 
 test('Add, replace and remove an exchange', async ({ page }) => {
@@ -323,9 +351,10 @@ test('Add, replace and remove an exchange', async ({ page }) => {
   await button(page, 'Close').click()
   await expect(page.getByTestId('total-balance')).toHaveText('$1,234', { timeout: TIMEOUT })
 
-  await button(page, '+ Add').click()
+  await openAdd(page)
   await button(page, 'Exchange').click()
   await expect(button(page, 'Binance · Already added')).toBeDisabled()
+  await button(page, 'Close').click() // back to Sources
   await button(page, 'Close').click()
 
   // New keys: what was read with the old ones is read again.
@@ -340,13 +369,13 @@ test('Add, replace and remove an exchange', async ({ page }) => {
   expect((await readSettings(page)).apiKeys).toMatchObject({ binanceApiKey: 'second-key', binanceApiSecret: 'second-secret' })
 
   // A wallet keeps the portfolio on screen: the removed exchange must leave it.
-  await button(page, '+ Add').click()
+  await openAdd(page)
   await button(page, 'Wallet').click()
   await dialog(page).getByLabel('Wallet address').fill(testAddresses[0])
   await button(page, 'Add').click()
+  await expectAdded(page, 2)
   await waitUntilLoaded(page, TIMEOUT)
   await expect(page.getByTestId('table-row').filter({ hasText: 'Binance' })).toHaveCount(1)
-  await button(page, 'Sources (2)').click()
   await button(page, 'Remove Binance').click()
   await button(page, 'Close').click()
   await expect(button(page, 'Sources (1)')).toBeVisible()
@@ -456,21 +485,23 @@ test('The bottom bar names each tab, also on a screen 320px wide', async ({ page
 test('Add and remove a manual position with a decimal amount', async ({ page }) => {
   await watchAddresses(page, [testAddresses[0]])
   await page.goto('/dashboard')
-  await button(page, '+ Add').click()
+  await openAdd(page)
   await button(page, 'Manual position').click()
   await page.getByLabel('Name').fill('RealT')
   await page.getByLabel('Value (USD)').fill('15630.75')
   await page.getByLabel('APY').fill('0.0925')
   await expect(dialog(page)).toContainText('9.25 % APY')
   await button(page, 'Save').click()
-  await expect(dialog(page)).toHaveCount(0)
+  await expectAdded(page, 2)
   // The position alone, so that the total and the APY are its own.
-  await button(page, 'Sources (2)').click()
   await button(page, `Remove wallet ${testAddresses[0]}`).click()
   await button(page, 'Close').click()
 
   await expect(page.getByTestId('total-balance')).toHaveText('$15,631', { timeout: TIMEOUT })
   await expect(page.getByTestId('total-apy')).toHaveText('9.25% APY')
+  // 15,630.75 × 9.25 %. The yearly amount is the only one.
+  await expect(page.getByTestId('yearly-earnings')).toHaveText('$1,446 / year')
+  await expect(header(page)).not.toContainText(/Month|Day/)
   await page.reload()
   await expect(page.getByTestId('total-balance')).toHaveText('$15,631', { timeout: TIMEOUT })
   expect((await readSettings(page)).manualPositions).toEqual([{
@@ -492,14 +523,13 @@ for (const [name, rate] of [['Savings account', 1], ['USDC on Nexo', 1], ['EURC 
   test(`A manual position of 1,000 named "${name}" counts for ${expected}`, async ({ page }) => {
     await watchAddresses(page, [testAddresses[0]])
     await page.goto('/dashboard')
-    await button(page, '+ Add').click()
+    await openAdd(page)
     await button(page, 'Manual position').click()
     await page.getByLabel('Name').fill(name)
     await page.getByLabel('Value (USD)').fill('1000')
     await page.getByLabel('APY').fill('0.05')
     await button(page, 'Save').click()
     // The position alone, so that the total is its value.
-    await button(page, 'Sources (2)').click()
     await button(page, `Remove wallet ${testAddresses[0]}`).click()
     await button(page, 'Close').click()
     await waitUntilLoaded(page, TIMEOUT)
@@ -786,8 +816,8 @@ test('Stocks tab: each stock, its own total, and the currency of both tabs', asy
   await expect(page.getByTestId('stocks-total')).toHaveText(usd(sum))
   await expect(page.getByTestId('stocks-change'))
     .toHaveText(`${signOf(change)}${usd(change)} (${signOf(change)}${Math.abs(change / before * 100).toFixed(2)}%) 24h`)
-  // Same wallets, same buttons.
-  await expect(button(page, '+ Add')).toBeVisible()
+  // Same wallets, same Sources button.
+  await expect(button(page, '+ Add')).toHaveCount(0)
   await expect(button(page, `Sources (${stockAddresses.length})`)).toBeVisible()
   await expect(page.getByTestId('failed-stocks')).toHaveCount(0)
   await expectNoBrokenText(page)
@@ -808,7 +838,39 @@ test('Stocks tab: each stock, its own total, and the currency of both tabs', asy
   await expect(tab(page, 'Stable')).toHaveAttribute('aria-selected', 'true')
 })
 
-test('A stock held by two wallets is one row that lists both', async ({ page, isMobile }) => {
+// Issue #164: the Sources button shares the line of the APY, and of the 24h change.
+test('The Sources button keeps its place in both tabs, also on a screen 320px wide', async ({ page, isMobile }) => {
+  if (isMobile) await page.setViewportSize({ width: 320, height: 640 })
+  await watchAddresses(page, stockAddresses)
+  // Ten manual positions on top of the wallets: a total of six digits or more, and a source count of two.
+  await page.addInitScript(() => {
+    const settings = JSON.parse(localStorage.getItem('settings')!)
+    settings.manualPositions = Array.from({ length: 10 }, (_, i) => ({
+      id: `manual-Savings-${i}`, symbol: 'Savings', poolName: 'Savings', balanceUnderlying: 12345, balanceUsd: 12345,
+      balance: '12345', formattedBalance: '12345', type: 'manual', apy: 0.09,
+    }))
+    localStorage.setItem('settings', JSON.stringify(settings))
+  })
+  await page.goto('/dashboard')
+  await waitUntilLoaded(page, TIMEOUT)
+  expect(parseNumber(await page.getByTestId('total-balance').innerText())).toBeGreaterThan(100_000)
+
+  const sources = button(page, `Sources (${stockAddresses.length + 10})`)
+  const place = (await sources.boundingBox())!
+  expect(place.height, 'high enough to tap').toBeGreaterThanOrEqual(44)
+  const apy = (await page.getByTestId('total-apy').boundingBox())!
+  expect(Math.abs(apy.y + apy.height / 2 - (place.y + place.height / 2)), 'on the line of the APY').toBeLessThanOrEqual(8)
+  const headerBox = (await header(page).boundingBox())!
+  expect(headerBox.x + headerBox.width - (place.x + place.width), 'at the right end').toBeLessThanOrEqual(11)
+  await expectNoHorizontalScroll(page)
+
+  await tab(page, 'Stocks').click()
+  await expect(page.getByTestId('stocks-change')).toBeVisible()
+  expect(await sources.boundingBox(), 'the button must not move from one tab to the other').toEqual(place)
+  await expectNoHorizontalScroll(page)
+})
+
+test('A stock held by two wallets is one row that lists both',async ({ page, isMobile }) => {
   // As the route answers when a second wallet holds some of an EVM stock and of a Solana one: the row sums them.
   const shared = (['coinbase', 'xstocks'] as const).map(issuer => {
     const stock = recordedStocks.find(s => s.issuer === issuer)!
@@ -996,7 +1058,9 @@ test('While the Dashboard loads, placeholders show where the content will appear
   await page.goto('/dashboard')
 
   await expectPlaceholders(page)
-  await expect(header(page), 'no number before the data').not.toContainText(/\d/)
+  // The Sources button is already there: its count is the only number.
+  await expect(button(page, `Sources (${layoutAddresses.length})`)).toBeVisible()
+  expect((await header(page).innerText()).replace(/Sources \(\d+\)/, ''), 'no number before the data').not.toMatch(/\d/)
   await expect(page.getByTestId('table-row')).toHaveCount(0)
   await expect(tab(page, 'Stocks')).toBeDisabled()
   await expect(tab(page, 'Stocks')).toHaveAttribute('aria-busy', 'true')
@@ -1008,7 +1072,7 @@ test('While the Dashboard loads, placeholders show where the content will appear
   release()
   await expectLoaded(page)
   await expect(tab(page, 'Stocks')).not.toHaveAttribute('aria-busy', { timeout: TIMEOUT })
-  // A phone can wrap the earnings under a large total, which only the data tells.
+  // A phone can wrap the yearly amount under the APY, which only the data tells.
   if (!isMobile) expect((await header(page).boundingBox())!.height, 'the header keeps its height').toBeCloseTo(loadingHeight, 0)
 })
 
@@ -1390,7 +1454,7 @@ test.describe('With a database, the portfolio is saved on the server', () => {
     expect((await refused).status()).toBe(503)
     await waitUntilLoaded(page, TIMEOUT)
     await expectPositionsOf(page, testAddresses[0])
-    await button(page, '+ Add').click()
+    await openAdd(page)
     await button(page, 'Wallet').click()
     await dialog(page).getByLabel('Wallet address').fill(testAddresses[1])
     await button(page, 'Add').click()

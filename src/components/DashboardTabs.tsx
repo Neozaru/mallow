@@ -8,9 +8,10 @@ import StockBalances from './StockBalances'
 type DashboardTabsProps = {
   accountAddresses: WalletAddress[];
   currency: DisplayCurrency;
-  /** Header label (if any) and buttons of the Stocks tab: those of the Stable one. */
+  /** Header label and buttons (if any) of the Stocks tab: those of the Stable one. */
   title?: React.ReactNode;
-  actions: React.ReactNode;
+  actions?: React.ReactNode;
+  sourcesButton?: React.ReactNode;
   /** The Stocks tab says which wallets hold each stock. */
   displayAccounts?: boolean;
   /** The Stable tab. */
@@ -18,7 +19,7 @@ type DashboardTabsProps = {
 }
 
 /** The Stable and Stocks tabs (ADR 0017). The choice is neither saved nor in the URL: a reload opens Stable. */
-const StockTabs = ({ accountAddresses, currency, title, actions, displayAccounts, children }: DashboardTabsProps) => {
+const StockTabs = ({ accountAddresses, currency, title, actions, sourcesButton, displayAccounts, children }: DashboardTabsProps) => {
   const stocks = useStocks(accountAddresses)
   const { status } = stocks
   const [selected, setSelected] = useState<AssetTab>('stable')
@@ -31,7 +32,8 @@ const StockTabs = ({ accountAddresses, currency, title, actions, displayAccounts
       stocksDisabled={status === 'loading' || status === 'empty'} />
     {/* Kept mounted: its sorting and toggle survive a visit to the other tab. */}
     <div hidden={selected !== 'stable'}>{children}</div>
-    {selected === 'stocks' && <StockBalances stocks={stocks} currency={currency} title={title} actions={actions} displayAccounts={displayAccounts} />}
+    {selected === 'stocks' && <StockBalances stocks={stocks} currency={currency} title={title} actions={actions}
+      sourcesButton={sourcesButton} displayAccounts={displayAccounts} />}
   </>
 }
 

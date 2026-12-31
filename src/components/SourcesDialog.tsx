@@ -6,12 +6,14 @@ import { useFeatures } from '@/hooks/useFeatures';
 import SettingsService, { ExchangeId, EXCHANGES, Settings } from '@/lib/settingsService';
 import EthereumAddress from './EthereumAddress';
 import Modal from './Modal';
+import ActionButton from './ActionButton';
 
 const smallButton = 'rounded border border-[#B89F7D] px-2 py-1 text-sm cursor-pointer hover:border-primary'
 
 type SourcesDialogProps = {
   settings: Settings;
   onClose: () => void;
+  onAdd: () => void;
   onReplace: (exchange: ExchangeId) => void;
   /** Called after each change, with the exchanges whose keys changed. */
   onChange: (exchanges?: ExchangeId[]) => void;
@@ -32,7 +34,7 @@ const Source = ({ children, actions }: { children: React.ReactNode; actions: Rea
 )
 
 /** What the portfolio is made of. Saved keys are never shown. */
-const SourcesDialog = ({ settings, onClose, onReplace, onChange }: SourcesDialogProps) => {
+const SourcesDialog = ({ settings, onClose, onAdd, onReplace, onChange }: SourcesDialogProps) => {
   const [importError, setImportError] = useState<string>()
   const { address: connectedAddress } = useAccount()
   const { disconnect } = useDisconnect()
@@ -52,6 +54,9 @@ const SourcesDialog = ({ settings, onClose, onReplace, onChange }: SourcesDialog
 
   return (
     <Modal title='Sources' onClose={onClose}>
+      <div className='pb-4'>
+        <ActionButton text='+ Add' callback={onAdd} />
+      </div>
       <p className='pb-4 text-sm text-grayTxt'>
         {remoteSettings ? 'Wallets and manual positions are saved on mallow\'s server, API keys stay in this browser.' : 'Saved only in this browser.'}
         {' '}Export to keep a copy: the file holds your exchange keys.

@@ -31,6 +31,8 @@ type AllBalancesProps = {
   title?: React.ReactNode;
   /** Buttons shown between the header (and its warning) and the positions, also while loading. */
   actions?: React.ReactNode;
+  /** The button at the right end of the APY row, also while loading. */
+  sourcesButton?: React.ReactNode;
   /** Called once the positions are on screen. */
   onLoaded?: (isLoaded: true) => void;
 };
@@ -50,16 +52,6 @@ export const ComponentHeader = styled.div`
   box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
 `;
 
-const Summary = styled.div`
-  width: 100%;
-  display: flex;
-  flex-direction: row;
-  flex-wrap: wrap; /* On a narrow screen, the earnings go under a large total */
-  justify-content: space-between;
-
-  color: #fff;
-`;
-
 export const Total = styled.div<{ $isPartial: boolean }>`
   color: ${({ $isPartial }) => $isPartial ? '#d98e04' : 'inherit'};
   font-size: 3rem;
@@ -71,34 +63,18 @@ export const Total = styled.div<{ $isPartial: boolean }>`
   user-select: none; /* Standard syntax */
 `;
 
-const TotalWithAPY = styled.div`
-  display: flex;
-  flex-direction: column;
-`;
-
-const Details = styled.div`
-  margin-left: auto;
-  padding: 10px 0px;
-  display: flex;
-  flex-direction: row;
-  justify-content: space-between;
-  font-size: 1.3rem;
-  color: #b4b0c4;
-
-`;
-
-const APY = styled.div`
-  font-size: 1.5rem;
-  font-weight: 600;
-  color: #b4b0c4;
-`;
-
-const Earnings = styled.div`
-  text-align: right;
-  > span {
-    display: block;
-  }
-`;
+/**
+ * The line under the total, in both tabs: what it says, then `action` at its right end. `action` stays at the top of the
+ * line, so it doesn't move from one tab to the other, even when the text wraps on a narrow screen.
+ */
+export const HeaderRow = ({ children, action }: { children: React.ReactNode; action?: React.ReactNode }) => (
+  <div className='flex items-start justify-between gap-2'>
+    <div className='flex min-h-11 min-w-0 flex-wrap content-center items-baseline gap-x-2 text-2xl font-semibold text-[#b4b0c4]'>
+      {children}
+    </div>
+    {action}
+  </div>
+)
 
 const NothingToShowWrapper = styled.div`
   text-align: center;
@@ -213,6 +189,7 @@ const AllBalances: React.FC<AllBalancesProps> = ({
   enableExchanges = false,
   title,
   actions,
+  sourcesButton,
   onLoaded
 }) => {
   const { data: allBalances, isLoading, failedSources } = useAllBalances({
@@ -249,14 +226,7 @@ const AllBalances: React.FC<AllBalancesProps> = ({
     [allBalancesFiltered, balancesSum]
   )
   
-  const earnings = useMemo(() => {
-    const year = averageAPY * balancesSum
-    return {
-      year,
-      month: year / 12,
-      day: year / 365
-    }
-  }, [balancesSum, averageAPY])
+  const yearlyEarnings = averageAPY * balancesSum
 
   const hasEnoughBalance = useMemo(() => balancesSum > smallBalancesHideAmount, [balancesSum, smallBalancesHideAmount])
   
@@ -305,27 +275,21 @@ const AllBalances: React.FC<AllBalancesProps> = ({
   return <>
     <ComponentHeader data-testid='header'>
       {title && <h1 className='flex flex-wrap items-center gap-2 text-sm text-grayTxt'>{title}</h1>}
-      <Summary>
-        <TotalWithAPY>
-          <Total data-testid={isLoading ? undefined : 'total-balance'} $isPartial={isPartial} onClick={currency.toggle}>{amount(balancesSum, 'w-[4em]')}</Total>
-          <APY data-testid={isLoading ? undefined : 'total-apy'}>
-            {isLoading ? <Placeholder className='h-[0.7em] w-[2.5em]' /> : (hasEnoughBalance ? averageAPY*100 : 0).toFixed(2)}% APY
-          </APY>
-        </TotalWithAPY>
-        {(isLoading || hasEnoughBalance) && <Details>
-          <Earnings>
-            <span>Year {amount(earnings.year)}</span>
-            <span>Month {amount(earnings.month)}</span>
-            <span>Day {amount(earnings.day)}</span>
-          </Earnings>
-        </Details>}
-      </Summary>
+      <Total data-testid={isLoading ? undefined : 'total-balance'} $isPartial={isPartial} onClick={currency.toggle}>{amount(balancesSum, 'w-[4em]')}</Total>
+      <HeaderRow action={sourcesButton}>
+        <span data-testid={isLoading ? undefined : 'total-apy'}>
+          {isLoading ? <Placeholder className='h-[0.7em] w-[2.5em]' /> : (hasEnoughBalance ? averageAPY*100 : 0).toFixed(2)}% APY
+        </span>
+        {(isLoading || hasEnoughBalance) && <span data-testid={isLoading ? undefined : 'yearly-earnings'} className='text-sm font-normal'>
+          {amount(yearlyEarnings)} / year
+        </span>}
+      </HeaderRow>
     </ComponentHeader>
     {isPartial && <FailedSources role='alert' data-testid='failed-sources'>
       ⚠️ Partial total. Could not load: {failedSources.join(', ')}. Positions may be missing, so the total, APY and earnings are incomplete.
     </FailedSources>}
     <StaleSources />
-    {actions && <div className='pt-3'>{actions}</div>}
+    <div className='pt-3'>{actions}</div>
     {isLoading ? <LoadingStatus>
       {/* As high as the toggle it stands for. */}
       <div className='flex px-2 pb-2'><Placeholder className='h-7 w-56' /></div>

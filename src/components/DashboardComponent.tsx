@@ -111,25 +111,26 @@ const WalletView = ({ address, isSaved, onSave, stopLabel, stopIcon, onStop, che
 
 type PortfolioViewProps = {
   settings: Settings;
-  onAdd: () => void;
   onSources: () => void;
   checkAnother: CheckAnotherProps;
 }
 
-const PortfolioView = ({ settings, onAdd, onSources, checkAnother }: PortfolioViewProps) => {
+const PortfolioView = ({ settings, onSources, checkAnother }: PortfolioViewProps) => {
   const isMobile = useIsMobile()
   const [isLoaded, setIsLoaded] = useState(false)
   const accountAddresses = useMemo(() => settings.onChainAccounts.map(account => account.address), [settings])
 
   const currency = useDisplayCurrency()
-  const actions = <Actions>
-    <ActionButton text='+ Add' callback={onAdd} />
-    <ActionButton text={`Sources (${SettingsService.countSources(settings)})`} variant='secondary' callback={onSources} />
-  </Actions>
+  // Small to look at, but 44px high to tap.
+  const sourcesButton = <button type='button' className='group flex min-h-11 flex-none cursor-pointer items-center' onClick={onSources}>
+    <span className='rounded border border-[#B89F7D] px-2 py-1 text-sm group-hover:border-primary'>
+      Sources ({SettingsService.countSources(settings)})
+    </span>
+  </button>
 
   return <>
-    <DashboardTabs accountAddresses={accountAddresses} currency={currency} actions={actions} displayAccounts={!isMobile}>
-      <AllBalances currency={currency} accountAddresses={accountAddresses} manualPositions={settings.manualPositions} enableExchanges={true} displayAccounts={!isMobile} onLoaded={setIsLoaded} actions={actions} />
+    <DashboardTabs accountAddresses={accountAddresses} currency={currency} sourcesButton={sourcesButton} displayAccounts={!isMobile}>
+      <AllBalances currency={currency} accountAddresses={accountAddresses} manualPositions={settings.manualPositions} enableExchanges={true} displayAccounts={!isMobile} onLoaded={setIsLoaded} sourcesButton={sourcesButton} />
     </DashboardTabs>
     <CheckAnother {...checkAnother} isLoaded={isLoaded} />
   </>
@@ -181,6 +182,7 @@ function DashboardComponent() {
   const [settings, setSettings] = useState(() => SettingsService.getSettings())
   const [dialog, setDialog] = useState<Dialog>()
   const closeDialog = useCallback(() => setDialog(undefined), [])
+  const showSources = useCallback(() => setDialog({ type: 'sources' }), [])
 
   const reload = useCallback((changedExchanges: ExchangeId[] = []) => {
     // Balances are cached per exchange, not per key: forget what was read with the old ones.
@@ -199,6 +201,12 @@ function DashboardComponent() {
     reload(exchange ? [exchange] : [])
     closeDialog()
   }, [reload, closeDialog])
+
+  // "+ Add" is in the Sources dialog: that is where it leads back.
+  const onAdded = useCallback((exchange?: ExchangeId) => {
+    reload(exchange ? [exchange] : [])
+    showSources()
+  }, [reload, showSources])
 
   const check = useCallback((address: WalletAddress) => router.push(`/dashboard/${address}`), [router])
 
@@ -220,14 +228,14 @@ function DashboardComponent() {
     }
     if (isBadUrl) return <LoadingSpinner/>
     if (SettingsService.countSources(settings) > 0) {
-      return <PortfolioView settings={settings} onAdd={() => setDialog({ type: 'add' })} onSources={() => setDialog({ type: 'sources' })} checkAnother={checkAnother} />
+      return <PortfolioView settings={settings} onSources={showSources} checkAnother={checkAnother} />
     }
     if (!connected) return <LoadingSpinner/>
     if (connected.address) {
       // This view takes the place of the first visit, so it takes its address field when one is asked for.
       return walletView(connected.address, { stopLabel: 'Disconnect', onStop: () => disconnect(), checkAnother: isCheckRequested ? checkAnother : undefined })
     }
-    return <Welcome checkAnother={checkAnother} onImport={() => setDialog({ type: 'sources' })} />
+    return <Welcome checkAnother={checkAnother} onImport={showSources} />
   }
 
   const replaced = dialog?.type === 'replace' ? EXCHANGES.find(exchange => exchange.id === dialog.exchange) : undefined
@@ -235,8 +243,9 @@ function DashboardComponent() {
   return (
     <span key="dashboard">
       {view()}
-      {dialog?.type === 'add' && <AddDialog onClose={closeDialog} onSaved={onSaved} />}
-      {dialog?.type === 'sources' && <SourcesDialog settings={settings} onClose={closeDialog} onChange={reload} onReplace={exchange => setDialog({ type: 'replace', exchange })} />}
+      {dialog?.type === 'add' && <AddDialog onClose={showSources} onSaved={onAdded} />}
+      {dialog?.type === 'sources' && <SourcesDialog settings={settings} onClose={closeDialog} onChange={reload}
+        onAdd={() => setDialog({ type: 'add' })} onReplace={exchange => setDialog({ type: 'replace', exchange })} />}
       {replaced && <Modal title={`Replace ${replaced.name} keys`} onClose={closeDialog}>
         <ExchangeForm exchange={replaced} onSaved={onSaved} />
       </Modal>}
