@@ -6,7 +6,7 @@ browser; only opening the GitHub issues needs GitHub Actions. Reasons: `docs/dec
 ## Run them locally
 
 ```bash
-yarn playwright install chromium   # once
+yarn playwright install chromium webkit   # once
 yarn build                         # after each code change
 yarn test:e2e:smoke                # about 30 s, no network
 yarn test:e2e:nightly              # 1 to 3 min, live data
@@ -33,7 +33,8 @@ visitor, or a page can stay on "Loading...".
 
 - **Smoke** (`e2e/smoke.spec.ts`; every PR, job `smoke (browser)`): each page loads on desktop and phone, amounts,
   totals and APYs are those computed from recorded data, sorting, filters, currencies, API routes refuse bad input.
-  No secret and no network, so a failure is a real one.
+  No secret and no network, so a failure is a real one. The tests of the bottom bar also run in WebKit, with an iPhone
+  profile (project `smoke-iphone`).
 - **Nightly** (`e2e/nightly.spec.ts`; `e2e-nightly.yml`, 04:07 Paris): each wallet's amounts in the portfolio against a direct
   `balanceOf` read, plausible APYs, no `NaN`, no page wider than the screen. Each check that fails is tried again. A
   source that is down (our route answers 502, or nothing within 90 s) skips the checks that need it, and every check of a

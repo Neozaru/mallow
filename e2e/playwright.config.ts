@@ -51,6 +51,11 @@ export default defineConfig({
   projects: [
     { name: 'smoke-desktop', testMatch: 'smoke.spec.ts', timeout: 30_000, use: desktop },
     { name: 'smoke-mobile', testMatch: 'smoke.spec.ts', timeout: 30_000, use: mobile },
+    // WebKit, as on an iPhone: the navigation only.
+    {
+      name: 'smoke-iphone', testMatch: 'smoke.spec.ts', grep: /The bottom bar of a phone/, timeout: 30_000,
+      use: { ...devices['iPhone 14'], launchOptions: {} }, // not E2E_CHROMIUM's binary
+    },
     // One retry: a check counts as failed only when it fails twice in a row. One worker: public APIs have rate limits.
     { name: 'nightly-desktop', testMatch: 'nightly.spec.ts', timeout: 180_000, retries: 1, workers: 1, use: desktop },
     { name: 'nightly-mobile', testMatch: 'nightly.spec.ts', timeout: 180_000, retries: 1, workers: 1, use: mobile },

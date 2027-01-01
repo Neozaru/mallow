@@ -1,3 +1,5 @@
-import { SwapPlaceholder } from '@/components/PageLoading';
+import { SwapPlaceholder, RouteLoading } from '@/components/PageLoading';
 
-export default SwapPlaceholder
+export default function SwapRouteLoading() {
+  return <RouteLoading><SwapPlaceholder /></RouteLoading>
+}

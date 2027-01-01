@@ -1158,6 +1158,26 @@ async function holdBackPage(page: Page, path: string, { ahead }: { ahead: boolea
 const TAB_PATHS = { 'Dashboard': '/dashboard', 'Explore': '/explore', 'Zap (beta)': '/swap' }
 type TabName = keyof typeof TAB_PATHS
 
+/** The app's own requests for the page at `path` get no answer (not ahead: its prefetch still does); a full load of it does. */
+const hangPage = (page: Page, path: string, { ahead }: { ahead: boolean }) => page.route(url => url.pathname === path, route => {
+  const headers = route.request().headers()
+  if (headers['rsc'] && (ahead || !headers['next-router-prefetch'])) return
+  return route.fallback()
+})
+
+/** Marks the document on screen: a full load makes another one. */
+const markDocument = (page: Page) => page.evaluate(() => { Object.assign(window, { isSameDocument: true }) })
+const isSameDocument = (page: Page) => page.evaluate(() => 'isSameDocument' in window)
+
+/** What only this page shows, once it is there. */
+const TAB_CONTENT = {
+  'Dashboard': portfolioView,
+  'Explore': (page: Page) => page.getByPlaceholder('Search...'),
+  'Zap (beta)': (page: Page) => page.getByPlaceholder('0').first(),
+}
+
+const expectContent = (page: Page, name: TabName) => expect(TAB_CONTENT[name](page), `the content of ${name}`).toBeVisible({ timeout: TIMEOUT })
+
 const bottomBar = (page: Page) => page.getByTestId('bottom-bar')
 const bottomTab = (page: Page, name: TabName) => bottomBar(page).getByRole('link', { name, exact: true })
 
@@ -1191,6 +1211,7 @@ test.describe('The bottom bar of a phone', () => {
 
     release()
     await expectOnTab(page, 'Explore')
+    await expectContent(page, 'Explore')
   })
 
   for (const [from, to] of [['Dashboard', 'Explore'], ['Explore', 'Dashboard'], ['Dashboard', 'Zap (beta)']] as const) {
@@ -1209,6 +1230,7 @@ test.describe('The bottom bar of a phone', () => {
       release()
       await expect(loading(page)).toHaveCount(0, { timeout: TIMEOUT })
       await expect(placeholders(page)).toHaveCount(0, { timeout: TIMEOUT })
+      await expectContent(page, to)
     })
   }
 
@@ -1220,6 +1242,7 @@ test.describe('The bottom bar of a phone', () => {
       const link = (await bottomTab(page, name).boundingBox())!
       await page.touchscreen.tap(link.x + link.width / 2, y)
       await expectOnTab(page, name)
+      await expectContent(page, name)
     }
     await tapAt('Explore', bar.y + 1)
     await tapAt('Dashboard', bar.y + bar.height - 1)
@@ -1242,6 +1265,67 @@ test.describe('The bottom bar of a phone', () => {
     releaseExplore()
     await page.waitForLoadState('networkidle')
     await expectOnTab(page, 'Zap (beta)')
+    await expectContent(page, 'Zap (beta)')
+  })
+
+  test('loads the page in full when its request hangs', async ({ page }) => {
+    await hangPage(page, '/explore', { ahead: true })
+    await page.goto('/dashboard')
+    await waitUntilLoaded(page, TIMEOUT)
+    await markDocument(page)
+
+    await bottomTab(page, 'Explore').tap()
+    await expectHighlighted(page, 'Explore')
+    await expect(page).toHaveURL(/\/dashboard$/)
+
+    await expectContent(page, 'Explore')
+    await expectOnTab(page, 'Explore')
+    expect(await isSameDocument(page), 'loaded in full').toBe(false)
+  })
+
+  test('loads the page in full when it stays on its placeholders', async ({ page }) => {
+    await hangPage(page, '/explore', { ahead: false })
+    const prefetched = page.waitForResponse(response => new URL(response.url()).pathname === '/explore')
+    await page.goto('/dashboard')
+    await (await prefetched).finished()
+    await waitUntilLoaded(page, TIMEOUT)
+    await markDocument(page)
+
+    await bottomTab(page, 'Explore').tap()
+    await expectPlaceholders(page)
+    await expectOnTab(page, 'Explore')
+
+    await expectContent(page, 'Explore')
+    await expectOnTab(page, 'Explore')
+    expect(await isSameDocument(page), 'loaded in full').toBe(false)
+  })
+
+  test('does not keep the highlight on a page that does not come at all', async ({ page }) => {
+    // Its own requests hang, and the full load gets nothing to show (204): the browser stays on the page.
+    await page.route(url => url.pathname === '/explore', route => route.request().headers()['rsc'] ? undefined : route.fulfill({ status: 204 }))
+    await page.goto('/dashboard')
+    await waitUntilLoaded(page, TIMEOUT)
+
+    await bottomTab(page, 'Explore').tap()
+    await expectHighlighted(page, 'Explore')
+    await page.clock.fastForward('00:10')
+    await expectOnTab(page, 'Dashboard')
+  })
+
+  test('never reloads a page that is there', async ({ page }) => {
+    await page.goto('/dashboard')
+    await waitUntilLoaded(page, TIMEOUT)
+    await markDocument(page)
+
+    await bottomTab(page, 'Dashboard').tap() // the page on screen
+    await page.clock.fastForward('00:10')
+    for (const name of ['Explore', 'Zap (beta)', 'Dashboard'] as const) {
+      await bottomTab(page, name).tap()
+      await expectOnTab(page, name)
+      await expectContent(page, name)
+      await page.clock.fastForward('00:10')
+    }
+    expect(await isSameDocument(page)).toBe(true)
   })
 })
 

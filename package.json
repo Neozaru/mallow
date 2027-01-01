@@ -13,7 +13,7 @@
     "test:unit": "vitest run --exclude 'src/adapters/**' --exclude src/lib/server/rpc.check.test.ts --exclude src/discovery/discovery.live.test.ts --exclude 'e2e/**' --reporter=default",
     "test:agent": "bash scripts/agent/test.sh",
     "test:previews": "bash deploy/previews/test.sh",
-    "test:e2e:smoke": "playwright test -c e2e --project=smoke-desktop --project=smoke-mobile",
+    "test:e2e:smoke": "playwright test -c e2e --project=smoke-desktop --project=smoke-mobile --project=smoke-iphone",
     "test:e2e:nightly": "playwright test -c e2e --project=nightly-desktop --project=nightly-mobile",
     "test:e2e:replay": "playwright test -c e2e --project=replay --reporter=line",
     "e2e:explore": "bash scripts/agent/explore-local.sh",
