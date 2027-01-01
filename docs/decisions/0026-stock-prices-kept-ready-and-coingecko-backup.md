@@ -54,7 +54,7 @@ Each server that has the key spends its own budget: with one key on staging and 
 | over 1 h, with a CoinGecko price | serves CoinGecko's `*` at once, reads the source behind |
 | over 1 h without one, or never read | reads the source first |
 
-- **1 h:** an unmarked price shouldn't be much older than that. The price of the saved data of Explore is also an hour.
+- **1 h:** an unmarked price shouldn't be much older than that.
 - A source that fails leaves the saved price, up to the same 1 h. One that answers "no price" removes it.
 - **Never across a split:** a saved price is dropped once Jupiter's announced multiplier change takes effect, or when
   the issuer announces a split.
