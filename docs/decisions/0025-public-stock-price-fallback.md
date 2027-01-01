@@ -3,6 +3,8 @@
 - Status: **Proposed**
 - Date: 2026-12-30
 - Scope: issue #152. Plan only. Read-only. Would change section 3 of [ADR 0017](0017-tokenized-stocks.md).
+- **Replaced** (issue #167): [ADR 0026](0026-stock-prices-kept-ready-and-coingecko-backup.md) adds a backup source, and
+  the change borrowed from the xStock (option A) is gone.
 
 **In plain words**
 

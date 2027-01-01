@@ -18,7 +18,9 @@ The repo folder is `stabledancer` (old name): don't rename anything.
   last good result of each adapter, refreshed by the app itself about every hour, and the saved portfolios (ADR 0024,
   `/api/portfolio`: wallets and manual positions, **never the exchange API keys**, by the hash of a secret id that is
   never shown, put in a URL or logged). Anything else in it needs an ADR. The rest of the server state is in-memory: an adapter-result cache (10 min without a database), a
-  balances cache (60 s), a tokenized stock list cache (6 h) and a stock price cache (60 s, ADR 0017) built on
+  balances cache (60 s), a tokenized stock list cache (6 h), saved stock prices (fresh 60 s, then served while read
+  again, up to 1 h, ADR 0026) and CoinGecko's backup stock prices (ADR 0026: memory only, never the database; with
+  `COINGECKO_API_KEY` refreshed by the app about every 5 minutes) built on
   `lru-cache`, and a per-IP rate limit on the read routes built on `rate-limiter-flexible` (no hand-rolled
   Maps/counters). Their limits live in `src/lib/server/limits.ts`;
   `await rateLimited(req, res, route, weight)` (`src/lib/server/rateLimit.ts`): **every new read route must
@@ -33,10 +35,13 @@ The repo folder is `stabledancer` (old name): don't rename anything.
   a stock only if its address is in the issuer's own list, never by name or symbol. Amounts are shown in shares.
   xStocks: the RPC's `uiAmount` (multiplier included), so the price is **per share**, never a DEX pool's (per raw
   token). Coinbase: shares = `balanceOf × uiMultiplier() / 1e18`, and its sources price **per token**, so
-  value = **tokens** × price (`valueHolding`, `src/lib/stocks.ts`): never count the multiplier twice. A missing price
-  or failed read is reported, never `0`. Their sources are checked by `yarn test:adapters`.
+  value = **tokens** × price (`valueHolding`, `src/lib/stocks.ts`): never count the multiplier twice. A stock without
+  its own price or 24h change takes CoinGecko's (ADR 0026, `src/lib/server/stockBackup.ts`): **per share**, by ticker
+  and name, marked `*`. A missing price or failed read is reported, never `0`. Their sources are checked by
+  `yarn test:adapters`.
 - **No secrets in the repo.** The only RPC env var is `ALCHEMY_API_KEY` (server-only, read with
-  `process.env`; never `NEXT_PUBLIC_*`, which is sent to every visitor). See `.env.example`. Exchange API
+  `process.env`; never `NEXT_PUBLIC_*`, which is sent to every visitor). `COINGECKO_API_KEY` (optional, ADR 0026) is
+  server-only too: sent as a header, never to the browser or the logs. See `.env.example`. Exchange API
   keys live in the user's browser only.
 - **No new dependency** without a reason written in an ADR (`docs/decisions/`).
 - **Temporary things are listed:** a PR that adds a feature flag or keeps old code adds a line to `docs/cleanup.md`.
