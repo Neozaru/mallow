@@ -9,7 +9,7 @@ cover. You only report: a script replays what you report, and Neozaru (the repo 
   positions table, currency chart. Clicking the total switches USD / EUR / BTC. The browser already has these public
   test wallets saved:
 {{WALLETS}}
-  "+ Add" saves a wallet or a manual position (name, value in USD, APY as a fraction: `0.05` = 5 %). "Sources (n)"
+  "+ Add" saves a wallet or a manual position (name, value in USD, APY as a fraction: `0.05` = 5 %). "Watchlist (n)"
   lists and removes what is saved, and imports or exports it.
 - `/dashboard/<address>`: the positions of one address, saved or not.
 - `/explore`: every yield opportunity, with risk and APY. Search box, sortable columns.
