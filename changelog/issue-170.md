@@ -1,0 +1,1 @@
+- A tap on a menu tab now always gets you to its page: if it doesn't come after 5 seconds, the page is loaded in full. The selected tab is white and bold instead of yellow, and Stable / Stocks look like real tabs.

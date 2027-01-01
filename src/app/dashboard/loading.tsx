@@ -1,3 +1,5 @@
-import { DashboardLoading } from '@/components/PageLoading';
+import { DashboardLoading, RouteLoading } from '@/components/PageLoading';
 
-export default DashboardLoading
+export default function DashboardRouteLoading() {
+  return <RouteLoading><DashboardLoading /></RouteLoading>
+}

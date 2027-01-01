@@ -1,3 +1,5 @@
-import { ExploreLoading } from '@/components/PageLoading';
+import { ExploreLoading, RouteLoading } from '@/components/PageLoading';
 
-export default ExploreLoading
+export default function ExploreRouteLoading() {
+  return <RouteLoading><ExploreLoading /></RouteLoading>
+}

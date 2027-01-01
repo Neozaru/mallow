@@ -9,6 +9,11 @@ import AssetTabs from './AssetTabs'
 import Placeholder, { LoadingStatus, TablePlaceholder } from './Placeholder'
 import { SearchBarPlaceholder } from './SearchBar'
 
+/** Around what a `loading.tsx` shows: the page itself hasn't come yet (the safety net of `Layout` looks for it). */
+export const RouteLoading = ({ children }: { children: React.ReactNode }) => (
+  <div className='contents' data-route-loading>{children}</div>
+)
+
 /** The Stable / Stocks switch, its Stocks tab not ready yet. */
 const AssetTabsLoading = () => useFeatures().stocks
   ? <AssetTabs selected='stable' onSelect={() => {}} stocksDisabled stocksLoading />
