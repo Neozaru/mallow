@@ -105,7 +105,8 @@ export async function fetchCoinbaseStockList(): Promise<Stock[]> {
       assertShape(typeof address === 'string' && isAddress(address, { strict: false }), `${symbol}: contract_address`, url)
       assertShape(typeof decimals === 'number' && Number.isInteger(decimals) && decimals >= 0 && decimals <= 36,
         `${symbol}: decimals`, url)
-      // The list has no ticker. A symbol is the ticker and a "c" (AAPLc); only a missing logo's letter uses it.
+      // The list has no ticker. A symbol is the ticker and a "c" (AAPLc): it finds the backup price (ADR 0026), and a
+      // missing logo's letter uses it.
       const stock = stocks.get(isin) ?? { isin, ticker: symbol.replace(/c$/, ''), name, versions: [] }
       stock.versions.push({
         issuer: 'coinbase', chainId, address, decimals, shares: 'erc8056', symbol, logo: issuerLogo(token.icon_url, 'coinbase'),
@@ -164,9 +165,10 @@ export async function getStockLists(issuers: StockIssuer[]): Promise<{ stocks: S
   return { stocks: mergeStockLists(lists.flatMap(list => list.status === 'fulfilled' ? [list.value] : [])), failed }
 }
 
-/** ISIN → the xStock of that share (ADR 0025). Empty when the xStocks list has never been read. */
-export async function getXStocksByIsin(): Promise<Map<string, XStockVersion>> {
-  const { stocks } = await getStockLists(['xstocks'])
+/** ISIN → the xStock of that share, whose splits are announced (ADR 0026). null: the xStocks list was never read. */
+export async function getXStocksByIsin(): Promise<Map<string, XStockVersion> | null> {
+  const { stocks, failed } = await getStockLists(['xstocks'])
+  if (failed.length) return null
   return new Map(stocks.flatMap(({ isin, versions }) => versions.flatMap(
     (version): [string, XStockVersion][] => version.issuer === 'xstocks' ? [[isin, version]] : [])))
 }

@@ -2367,10 +2367,10 @@
      "logo": "https://api.coinbase.com/v1/tokenized-stocks/images/SNDKc.png",
      "minted": true,
      "priceSource": "defillama",
-     "change24h": -0.009329816438411503,
-     "price": 85.82841590372522,
-     "amount": 10304.732264,
-     "value": 884438.8465311279,
+     "change24h": -0.00868394032104968,
+     "price": 84.16230985484037,
+     "amount": 11229.1003976,
+     "value": 945067.0270539224,
      "holders": [
       "0x2836e062a3fe75943a7F4A552E2365b98E414E75"
      ]
@@ -2388,10 +2388,10 @@
      "logo": "https://api.coinbase.com/v1/tokenized-stocks/images/AAPLc.png",
      "minted": true,
      "priceSource": "defillama",
-     "change24h": -0.011106572579070585,
-     "price": 339.1060480090417,
-     "amount": 415.1424324,
-     "value": 140777.30961202475,
+     "change24h": -0.002987232254677006,
+     "price": 337.19576894681256,
+     "amount": 408.24781317,
+     "value": 137659.4352827128,
      "holders": [
       "0xF5FCB9CDAFcE67d50AfEf298F88E709d2B946BA6"
      ]
@@ -2406,10 +2406,10 @@
      "symbol": "AAPLx",
      "logo": "https://xstocks-metadata.backed.fi/logos/tokens/AAPLx.png",
      "priceSource": "jupiter",
-     "change24h": -0.016431508543276935,
-     "price": 339.1084815533379,
-     "amount": 346.37202332,
-     "value": 117457.69088060255,
+     "change24h": -0.002925297122637465,
+     "price": 337.3340293463323,
+     "amount": 347.29189381,
+     "value": 117153.37389824585,
      "holders": [
       "ApniVWuZbZoruTAJdyJcLBA4AVw4DKGdV5fHxo6qrAZT"
      ]
@@ -2427,12 +2427,12 @@
      "address": "0xbbcb0356bb9e6b3faa5cbf9e5f36185d53403ac9",
      "shares": "rebasing",
      "symbol": "bCOIN",
-     "priceSource": "issuer",
-     "change24h": -0.001397135205383019,
-     "changeFromXStock": true,
-     "price": 96.735,
-     "amount": 172.76569028922182,
-     "value": 16712.48905012787,
+     "priceSource": "coingecko",
+     "change24h": -0.01,
+     "changeFromBackup": true,
+     "price": 100,
+     "amount": 172.60938728922181,
+     "value": 17260.93872892218,
      "holders": [
       "0xdec933e2392ad908263e70a386fbf34e703ffe8f"
      ]
@@ -2447,10 +2447,10 @@
      "symbol": "NFLXx",
      "logo": "https://xstocks-metadata.backed.fi/logos/tokens/NFLXx.png",
      "priceSource": "jupiter",
-     "change24h": -0.032596100428949074,
-     "price": 62.32659851430505,
-     "amount": 154.6918888,
-     "value": 9641.41924665712,
+     "change24h": -0.032005156414638025,
+     "price": 61.35431694855932,
+     "amount": 161.4222794,
+     "value": 9903.953692866498,
      "holders": [
       "7RQXW5KEBgHCcy1eSNs1Kh7BWaEL46q8jb9t18S151bL"
      ]
@@ -2468,12 +2468,12 @@
      "address": "0xdec933e2392ad908263e70a386fbf34e703ffe8f",
      "shares": "erc4626",
      "symbol": "wbCOIN",
-     "priceSource": "issuer",
-     "change24h": -0.001397135205383019,
-     "changeFromXStock": true,
-     "price": 96.735,
-     "amount": 6.610737569177817,
-     "value": 639.4896987544162,
+     "priceSource": "coingecko",
+     "change24h": -0.01,
+     "changeFromBackup": true,
+     "price": 100,
+     "amount": 6.583273847750198,
+     "value": 658.3273847750198,
      "holders": [
       "0x3B2f708Ca85Ab9aE1529253EaAe0ea33A75B6577"
      ]
@@ -2491,12 +2491,12 @@
      "address": "0xbbcb0356bb9e6b3faa5cbf9e5f36185d53403ac9",
      "shares": "rebasing",
      "symbol": "bCOIN",
-     "priceSource": "issuer",
-     "change24h": -0.001397135205383019,
-     "changeFromXStock": true,
-     "price": 96.735,
+     "priceSource": "coingecko",
+     "change24h": -0.01,
+     "changeFromBackup": true,
+     "price": 100,
      "amount": 3.053900067008487,
-     "value": 295.419022982066,
+     "value": 305.3900067008487,
      "holders": [
       "0xdec933e2392ad908263e70a386fbf34e703ffe8f"
      ]
@@ -2514,12 +2514,12 @@
      "address": "0xbbcb0356bb9e6b3faa5cbf9e5f36185d53403ac9",
      "shares": "rebasing",
      "symbol": "bCOIN",
-     "priceSource": "issuer",
-     "change24h": -0.001397135205383019,
-     "changeFromXStock": true,
-     "price": 96.735,
+     "priceSource": "coingecko",
+     "change24h": -0.01,
+     "changeFromBackup": true,
+     "price": 100,
      "amount": 0.018,
-     "value": 1.7412299999999998,
+     "value": 1.7999999999999998,
      "holders": [
       "0xdec933e2392ad908263e70a386fbf34e703ffe8f"
      ]
@@ -2530,7 +2530,7 @@
     "wallets": [],
     "prices": []
    },
-   "fetchedAt": 1798684503627
+   "fetchedAt": 1798796721353
   },
   "logos": {
    "https://api.coinbase.com/v1/tokenized-stocks/images/SNDKc.png": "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",
@@ -2823,154 +2823,158 @@
   ],
   "prices": {
    "solana:XsbEhLAtcf6HdfpFZ5xEMdqW8nfAvcsP5bdudRLJzJp": {
-    "price": 339.1084815533379,
+    "price": 337.3340293463323,
     "priceSource": "jupiter",
-    "change24h": -0.016431508543276935
+    "change24h": -0.002925297122637465
    },
    "solana:Xsc9qvGR1efVDFGLrVsmkzv3qi45LTBjeUKSPmx9qEh": {
-    "price": 136.6987551307148,
+    "price": 135.35031784750072,
     "priceSource": "jupiter",
-    "change24h": -0.024413970526943562
+    "change24h": -0.0033632689865351513
    },
    "solana:XspzcW1PRtgf6Wj92HCiZdjzKCyFekVD8P5Ueh3dRMX": {
-    "price": 460.8481267346937,
+    "price": 456.6291855616812,
     "priceSource": "jupiter",
-    "change24h": -0.005821550355727551
+    "change24h": -0.006029680257375242
    },
    "solana:Xs3eBt7uRfJX8QUs4suhyU8p2M6DoUDrJyWBa8LLZsg": {
-    "price": 271.3146525883749,
+    "price": 269.6032809889284,
     "priceSource": "jupiter",
-    "change24h": -0.007082974744685033
+    "change24h": 0.0008898579418053208
    },
    "solana:Xsa62P5mvPszXL1krVUnU5ar38bBSVcWAB6fmPCo5Zu": {
-    "price": 703.4392066545021,
+    "price": 703.2344442613586,
     "priceSource": "jupiter",
-    "change24h": -0.028117579578169977
+    "change24h": 0.008317402444654197
    },
    "8453:0xb200000000000000000000C2e324d24d7eEcd1fb": {
-    "price": 339.1060480035888,
+    "price": 337.1957689398339,
     "priceSource": "defillama",
-    "change24h": -0.011106572579070585
+    "change24h": -0.002987232254677006
    },
    "8453:0xb20000000000000000000078ee7ce2fE4908108C": {
-    "price": 136.83152761410494,
+    "price": 135.37708543584736,
     "priceSource": "defillama",
-    "change24h": -0.022929468127667264
+    "change24h": -0.0025692933225347193
    },
    "8453:0xB200000000000000000000Ab99cFa739E253872B": {
-    "price": 460.8550331928044,
+    "price": 456.3891222893437,
     "priceSource": "defillama",
-    "change24h": -0.0023003705297511825
+    "change24h": -0.007210397608044584
    },
    "8453:0xb200000000000000000000d9192b6B456483C2E8": {
-    "price": 271.4253734035724,
+    "price": 269.7043090749675,
     "priceSource": "defillama",
-    "change24h": -0.009318184932982504
+    "change24h": 0.001050273252285063
    },
    "8453:0xb2000000000000000000008bC8786B856E61707C": {
-    "price": 704.1654860755843,
+    "price": 703.1477245614099,
     "priceSource": "defillama",
-    "change24h": -0.02341139300084857
+    "change24h": 0.006050136515809251
    },
    "solana:XsCPL9dNWBMvFtTmwcCA5v3xWPSMEBCszbQdiLLq6aN": {
-    "price": 281.6372900179782,
+    "price": 281.23387798820767,
     "priceSource": "jupiter",
-    "change24h": -0.016384611799858093
+    "change24h": 0.00503512021742791
    },
    "solana:XsgSaSvNSqLTtFuyWPBhK9196Xb9Bbdyjj4fH3cPJGo": {
-    "price": 392.7088320849423,
+    "price": 388.0141810651399,
     "priceSource": "jupiter",
-    "change24h": -0.02180449362629941
+    "change24h": -0.003150271680386014
    },
    "solana:XsDoVfqeBukxuZHWhdvWHBhgEHjGNst4MLodqsJHzoB": {
-    "price": 386.52737782508063,
+    "price": 393.826393160475,
     "priceSource": "jupiter",
-    "change24h": 0.004964752108123773
+    "change24h": 0.02019695020886295
    },
    "solana:Xs6B6zawENwAbWVi7w92rjazLuAr5Az59qgWKcNb45x": {
-    "price": 591.5469411201384,
+    "price": 586.9050742195625,
     "priceSource": "jupiter",
-    "change24h": -0.001423399980620854
+    "change24h": -0.0003336803943940862
    },
    "solana:XszvaiXGPwvk2nwb3o9C1CX4K6zH8sez11E6uyup6fe": {
-    "price": 344.9747349337973,
+    "price": 343.0605350760794,
     "priceSource": "jupiter",
-    "change24h": -0.0018005262467354496
+    "change24h": -0.0020022835404406867
    },
    "8453:0xb2000000000000000000002D0BA3164cc74f58B7": {
-    "price": 281.8028154215503,
+    "price": 281.27359523920234,
     "priceSource": "defillama",
-    "change24h": -0.011233520610062575
+    "change24h": 0.006014552910826271
    },
    "8453:0xB200000000000000000000Fc737aeA6196aB5a4c": {
-    "price": 392.76274071936797,
+    "price": 388.5162141644771,
     "priceSource": "defillama",
-    "change24h": -0.015443745729566947
+    "change24h": -0.0016827507571284426
    },
    "8453:0xb2000000000000000000001e800a7f5189430cD0": {
-    "price": 387.22622702897615,
+    "price": 393.2203445015196,
     "priceSource": "defillama",
-    "change24h": 0.006855480632240964
+    "change24h": 0.01932623721748537
    },
    "8453:0xb20000000000000000000024170488e788CBbCb4": {
-    "price": 591.36,
+    "price": 587.01,
     "priceSource": "defillama",
-    "change24h": 0.000812347684809129
+    "change24h": -0.007355925324675363
    },
    "8453:0xb200000000000000000000c367d37d07150182A2": {
-    "price": 349.5,
+    "price": 350.1,
     "priceSource": "defillama",
-    "change24h": -0.012293344637558464
+    "change24h": 0.0017167381974250518
    },
    "solana:XsaHND8sHyfMfsWPj6kSdd5VwvCayZvjYgKmmcNL5qh": {
-    "price": 162.53376008070845,
+    "price": 164.0051372593184,
     "priceSource": "jupiter",
-    "change24h": 0.0009069194704591013
+    "change24h": -0.0009157371623858101
    },
    "solana:XsGVi5eo1Dh2zUpic4qACcjuWGjNv8GCt3dm5XcX6Dn": {
-    "price": 257.625,
-    "priceSource": "issuer",
-    "change24h": null
+    "price": 100,
+    "priceSource": "coingecko",
+    "change24h": -0.01,
+    "changeFromBackup": true
    },
    "solana:XsMAqkcKsUewDrzVkait4e5u4y8REgtyS7jWgCpLV2C": {
-    "price": 308.495,
-    "priceSource": "issuer",
-    "change24h": null
+    "price": 100,
+    "priceSource": "coingecko",
+    "change24h": -0.01,
+    "changeFromBackup": true
    },
    "solana:XsqgsbXwWogGJsNcVZ3TyVouy2MbTkfCFhCGGGcQZ2p": {
-    "price": 435.74324483961294,
+    "price": 425.99261335652454,
     "priceSource": "jupiter",
-    "change24h": 0.0003424532751865895
+    "change24h": -0.018399645039710852
    },
    "solana:Xsnuv4omNoHozR6EEW5mXkw8Nrny5rB3jVfLqi6gKMH": {
-    "price": 1345.7973772290932,
+    "price": 1342.4332563513494,
     "priceSource": "jupiter",
-    "change24h": -0.008346497760814114
+    "change24h": -0.00230519679946272
    },
    "solana:XsApJFV9MAktqnAc6jqzsHVujxkGm9xcSUffaBoYLKC": {
-    "price": 678.84,
-    "priceSource": "issuer",
-    "change24h": null
+    "price": 100,
+    "priceSource": "coingecko",
+    "change24h": -0.01,
+    "changeFromBackup": true
    },
    "solana:XsYdjDjNUygZ7yGKfQaB6TxLh2gC6RRjzLtLAGJrhzV": {
-    "price": 175.41478146963098,
+    "price": 173.33508983437684,
     "priceSource": "jupiter",
-    "change24h": 0.006953962570832715
+    "change24h": 0.00014723148386084543
    },
    "solana:XszjVtyhowGjSC5odCqBpW1CtXXwXjYokymrk7fGKD3": {
-    "price": 329.755,
-    "priceSource": "issuer",
-    "change24h": null
+    "price": 100,
+    "priceSource": "coingecko",
+    "change24h": -0.01,
+    "changeFromBackup": true
    },
    "8453:0xb20000000000000000000090658e3f9b29E2f5C2": {
-    "price": 257.93,
+    "price": 257.09,
     "priceSource": "defillama",
-    "change24h": -0.007197844495766067
+    "change24h": -0.0032566975535998368
    },
    "8453:0xB200000000000000000000f1a0F91e34892E4718": {
-    "price": 1340.6302708801816,
+    "price": 1323.5283741050696,
     "priceSource": "defillama",
-    "change24h": -0.007786893010679467
+    "change24h": -0.009621729953923935
    }
   }
  },

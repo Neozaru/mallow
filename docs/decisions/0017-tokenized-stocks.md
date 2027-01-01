@@ -132,6 +132,10 @@ a 24h change takes the one of the xStock of the same ISIN, when Jupiter gives th
 above). It is marked `*`, as an issuer price now is, in front of the number. The "24h: N stocks not counted" line of
 section 4 is gone: one note under the table says what `*` and `—` mean.
 
+**Update (issue #167, [ADR 0026](0026-stock-prices-kept-ready-and-coingecko-backup.md)):** a saved price is served for up
+to 1 h while it is read again, also when its source fails. A stock without its own price or change takes CoinGecko's,
+marked `*`. The orange total and warning box of section 5 are gone: a `*` on the total, and a note under the table.
+
 ### Worked example: AAPLx
 
 The Raydium AAPLx/USDC pool (a public program account), read through

@@ -49,8 +49,31 @@ export const BALANCES_CACHE_MAX_ENTRIES = 500
 
 /** Tokenized stock list (ADR 0017): a new listing shows within this time. A failed refresh keeps the last list. */
 export const STOCK_LIST_CACHE_TTL_MS = 6 * 3_600_000
-/** Stock price per token. After a failed source call: SHORT_CACHE_TTL_MS. */
+/**
+ * Stock price per token (ADR 0026). Newer than this it is served as it is. Older, it is still served at once and read
+ * again behind the answer. After a failed source call: SHORT_CACHE_TTL_MS.
+ */
 export const STOCK_PRICE_CACHE_TTL_MS = 60_000
+/** A saved price older than this is not used: the source is read first, unless there is a backup price. */
+export const STOCK_PRICE_MAX_AGE_MS = 3_600_000
+/** How long mallow remembers that it has priced a token. */
+export const STOCK_PRICE_KEEP_MS = 24 * 3_600_000
+/** Whether a split is close, for the backup price (ADR 0026): read again behind the answer after this. */
+export const SPLIT_CHECK_TTL_MS = 3_600_000
+export const SPLIT_CHECK_MAX_AGE_MS = 24 * 3_600_000
+
+/**
+ * The backup price, CoinGecko (ADR 0026): one call for the whole list. Its free plan has 10,000 calls a month, and one
+ * every 5 minutes is about 8,900. Env COINGECKO_REFRESH_MINUTES overrides it.
+ */
+export const COINGECKO_REFRESH_INTERVAL_MS = 5 * 60_000
+/** After failed calls the wait doubles, up to this. */
+export const COINGECKO_MAX_BACKOFF_MS = 3_600_000
+/** Its terms: no price kept more than 24 h without a refresh. */
+export const COINGECKO_MAX_AGE_MS = 24 * 3_600_000
+/** Stocks held or viewed this recently are in the background refresh, at most this many, beside the popular ones. */
+export const STOCK_WATCH_TTL_MS = 7 * 24 * 3_600_000
+export const STOCK_WATCH_MAX = 200
 /** Max cached stock prices (about 1,500 xStocks and 569 Coinbase stocks on 2026-12-29). */
 export const STOCK_PRICE_CACHE_MAX_ENTRIES = 3_000
 /**

@@ -24,7 +24,7 @@ import sexyDaiAbi from '@/abis/sexyDaiAbi'
 import { readHolding } from './support/chain'
 import type { Recorded } from './support/recorded'
 import { readSolanaHolding } from './support/solana'
-import { recordStockCatalog, recordStockLogos } from './support/stockRecording'
+import { recordStockCatalog, recordStockLogos, withoutCoinGeckoData } from './support/stockRecording'
 import { solanaStockAddresses, solanaWallets, stockAddresses, stockWallets, testAddresses, testWallets } from './support/wallets'
 import { readStocks } from '@/pages/api/stocks'
 import { isEvmAddress } from '@/lib/walletAddress'
@@ -126,6 +126,8 @@ it('records the answers of the API routes', async () => {
     expect(stocks.answer.stocks.map(s => s.symbol), `no ${symbol} left: pick another wallet (docs/agent/e2e.md)`).toContain(symbol)
   }
 
+  stocks.answer.stocks = stocks.answer.stocks.map(withoutCoinGeckoData)
+    .map(stock => stock.priceSource === 'coingecko' ? { ...stock, value: stock.amount * stock.price! } : stock)
   await recordStockLogos(stocks.answer.stocks, stocks.logos)
   const stockCatalog = await recordStockCatalog(stocks.logos) // Explore (ADR 0018)
 

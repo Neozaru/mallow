@@ -11,7 +11,8 @@ import { SHORT_CACHE_TTL_MS } from './limits'
 import { resetRateLimits } from './rateLimit'
 import { clearSolanaBalancesCache } from './solanaBalancesCache'
 import { clearStockListCache, fetchCoinbaseStockList } from './stockList'
-import { clearStockPriceCache, defiLlamaPrice, dexScreenerPrice } from './stockPrices'
+import { resetCoinGecko } from './coingeckoStocks'
+import { clearStockPriceCache, defiLlamaPrice, dexScreenerPrice, stockPriceReadsDone } from './stockPrices'
 
 const chain = vi.hoisted(() => ({
   balances: {} as Record<string, Record<string, bigint>>, // account → token → raw, lowercase
@@ -71,6 +72,11 @@ const id = (address: string) => `base:${address}`
 let llama: Record<string, object>
 let changes: Record<string, number>
 let pairs: object[]
+let gecko: object[] // CoinGecko's stocks, per share
+const geckoStock = (symbol: string, name: string, price: number, percent: number) => ({
+  symbol, name, asset_type: 'stock',
+  tokenized_market_data: { current_price: price, price_change_percentage_24h: percent, last_updated: new Date().toISOString() },
+})
 let failing: string[] = [] // parts of URLs that answer 500
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status })
@@ -83,6 +89,9 @@ const fetchMock = vi.fn(async (url: string, init?: { body?: string }) => {
     return json({ result: { value: programId.startsWith('Tokenz') ? [{ account: { data: { parsed: { info } } } }] : [] } })
   }
   const { hostname, pathname, searchParams } = new URL(url)
+  if (hostname === 'api.coingecko.com') return json(gecko)
+  if (pathname.endsWith('/corporate-actions/upcoming')) return json({ nodes: [] })
+  if (pathname.endsWith('/price-data')) return json({ quote: null })
   if (hostname === 'api.coinbase.com') return json(PAGES[searchParams.get('page_token') ? 1 : 0])
   if (hostname === 'coins.llama.fi') {
     const asked = pathname.split('/').pop()!.split(',')
@@ -138,6 +147,8 @@ beforeEach(() => {
   chain.failing = []
   chain.calls = []
   chain.maxBalanceBatch = Infinity
+  gecko = []
+  resetCoinGecko()
   clearStockListCache()
   clearStockPriceCache()
   clearBalancesCache()
@@ -205,8 +216,8 @@ describe('POST /api/stocks with EVM wallets', () => {
     expect(sndk.value).toBeCloseTo(794_003, 0) // 1125.90903526 tokens × 705.2109, not ×8 again
     expect(sndk.price).toBeCloseTo(88.15, 2)
     expect(sndk.change24h).toBeCloseTo(0.06, 6)
-    expect(sndk.changeFromXStock).toBeUndefined() // its own change
-    expect(calls('/price-data')).toBe(0) // the list has no xStock of this share
+    expect(sndk.changeFromBackup).toBeUndefined() // its own change
+    expect(calls('api.coingecko.com')).toBe(0) // nothing lacks
   })
 
   it('sums the wallets, one row per token, with both issuers of a stock told apart', async () => {
@@ -280,38 +291,46 @@ describe('POST /api/stocks with EVM wallets', () => {
     expect(answer.body.failures.prices).toEqual([])
     failing = []
     vi.advanceTimersByTime(SHORT_CACHE_TTL_MS + 1)
+    await call([AAPL_POOL]) // the saved price at once, DefiLlama behind it
+    await stockPriceReadsDone()
     answer = await call([AAPL_POOL])
     expect(row(answer, 'AAPLc').priceSource).toBe('defillama')
     await call([AAPL_POOL])
+    await stockPriceReadsDone()
     expect(calls('/prices/current')).toBe(2) // the failed one, then one for 60 s
   })
 
-  it('keeps the price, and takes the xStock\'s change, when its own cannot be read or is exactly 0 (ADR 0025)', async () => {
-    const borrowed = { priceSource: 'defillama', change24h: -0.0031, changeFromXStock: true }
+  it('keeps its price, and takes CoinGecko\'s change, when its own cannot be read or is exactly 0 (ADR 0026)', async () => {
+    gecko = [geckoStock('aapl', 'Apple', 340, -0.31)]
+    const borrowed = { priceSource: 'defillama', change24h: -0.0031, changeFromBackup: true }
     failing = ['/percentage']
     let answer = await call([AAPL_POOL])
     expect(row(answer, 'AAPLc')).toMatchObject(borrowed)
-    expect(row(answer, 'AAPLc').price).toBeCloseTo(343.87, 2) // the token's own price, not the xStock's
-    // The names stay the Coinbase list's: the xStocks one is only read for the change.
-    expect(row(answer, 'AAPLc').name).toBe('Apple Inc.')
+    expect(row(answer, 'AAPLc').price).toBeCloseTo(343.87, 2) // the token's own price, not CoinGecko's
     failing = []
     changes[id(AAPLC)] = 0
     answer = await call([AAPL_POOL], { force: '1' })
     expect(row(answer, 'AAPLc')).toMatchObject(borrowed)
   })
 
-  it('shows no change, and no warning, when the xStock\'s cannot be read either', async () => {
+  it('shows no change, and no warning, when CoinGecko cannot be read either', async () => {
     delete changes[id(AAPLC)]
-    for (const down of ['api.jup.ag', 'api.xstocks.fi']) {
-      clearStockListCache()
-      clearStockPriceCache()
-      failing = [down]
-      const answer = await call([AAPL_POOL])
-      expect(row(answer, 'AAPLc'), down).toMatchObject({ priceSource: 'defillama', change24h: null })
-      expect(row(answer, 'AAPLc').changeFromXStock).toBeUndefined()
-      expect(answer.body.failures).toEqual({ lists: [], wallets: [], prices: [] })
-    }
-    expect(calls('/price-data')).toBe(0) // the xStock is read for its change only: no issuer quote
+    failing = ['api.coingecko.com']
+    const answer = await call([AAPL_POOL])
+    expect(row(answer, 'AAPLc')).toMatchObject({ priceSource: 'defillama', change24h: null })
+    expect(row(answer, 'AAPLc').changeFromBackup).toBeUndefined()
+    expect(answer.body.failures).toEqual({ lists: [], wallets: [], prices: [] })
+  })
+
+  it('takes the backup price per share: shares × price, the multiplier counted once', async () => {
+    llama = {}
+    pairs = []
+    gecko = [geckoStock('sndk', 'SanDisk', 88, 6)]
+    const answer = await call([SNDK_POOL])
+    const sndk = row(answer, 'SNDKc')
+    expect(sndk).toMatchObject({ price: 88, priceSource: 'coingecko', change24h: 0.06, changeFromBackup: true })
+    expect(sndk.value).toBeCloseTo(9007.27228208 * 88, 6) // not × 8 again
+    expect(answer.body.failures.prices).toEqual([])
   })
 
   it('gives no price, never 0, when no source has one', async () => {
@@ -321,6 +340,15 @@ describe('POST /api/stocks with EVM wallets', () => {
     expect(row(answer, 'AAPLc')).toMatchObject({ price: null, value: null, priceSource: null })
     expect(row(answer, 'AAPLc').amount).toBeCloseTo(350.36738837, 6)
     expect(answer.body.failures.prices).toEqual(['AAPLc'])
+  })
+
+  it('takes no backup while the xStocks list, which says where to check splits, was never read (ADR 0026)', async () => {
+    failing = ['/assets?page=']
+    llama = {}
+    pairs = []
+    gecko = [geckoStock('sndk', 'SanDisk', 88, 6)]
+    expect(row(await call([SNDK_POOL]), 'SNDKc')).toMatchObject({ price: null, priceSource: null })
+    expect((await getPrices([onBase(SNDKC)])).body.prices[`8453:${SNDKC}`].price).toBeNull()
   })
 })
 
@@ -378,17 +406,22 @@ describe('Explore with Coinbase stocks', () => {
     expect(chain.calls).toEqual(['uiMultiplier']) // one multicall, no balance
   })
 
-  it('gives a Base token without a change the one of the xStock of the same share, in one Jupiter call', async () => {
+  it('gives Base tokens without a change CoinGecko\'s, in one call', async () => {
     delete changes[id(AAPLC)]
     delete changes[id(SNDKC)]
+    gecko = [geckoStock('aapl', 'Apple', 340, -0.31)]
     const answer = await getPrices([onBase(AAPLC), onBase(SNDKC)])
-    expect(answer.body.prices[`8453:${AAPLC}`]).toMatchObject({ priceSource: 'defillama', change24h: -0.0031, changeFromXStock: true })
-    // No xStock of this share is listed.
+    expect(answer.body.prices[`8453:${AAPLC}`]).toMatchObject({ priceSource: 'defillama', change24h: -0.0031, changeFromBackup: true })
+    // CoinGecko has no stock of this ticker.
     expect(answer.body.prices[`8453:${SNDKC}`]).toEqual({ price: 705.2109 / 8, priceSource: 'defillama', change24h: null })
-    expect(Object.keys(answer.body.prices)).toHaveLength(2) // the xStock wasn't asked: it isn't answered
-    expect(calls('api.jup.ag')).toBe(1)
-    await getPrices([onBase(AAPLC), onSolana])
-    expect(calls('api.jup.ag')).toBe(1) // the price read for the change is cached as the xStock's own
+    expect(calls('api.coingecko.com')).toBe(1)
+  })
+
+  it('takes the backup, per share, for a Base token whose multiplier cannot be read', async () => {
+    chain.failing = [`uiMultiplier:${SNDKC.toLowerCase()}`]
+    gecko = [geckoStock('sndk', 'SanDisk', 88, 6)]
+    const answer = await getPrices([onBase(SNDKC)])
+    expect(answer.body).toMatchObject({ failed: [], prices: { [`8453:${SNDKC}`]: { price: 88, priceSource: 'coingecko' } } })
   })
 
   it('gives no price for a Base token whose multiplier cannot be read, and leaves the xStock as it is', async () => {

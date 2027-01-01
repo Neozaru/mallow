@@ -8,6 +8,9 @@ import mallowConfig from '@/mallow.config'
 import { solanaAddress } from '@/lib/solana'
 import type { BackedStockVersion, CoinbaseStockVersion } from '@/lib/stocks'
 import { BACKED_STOCKS } from '@/lib/server/backedStocks'
+import {
+  COINGECKO_STOCKS_URL, coinGeckoListing, fetchCoinGeckoStocks, isListingOf, POPULAR_TICKERS,
+} from '@/lib/server/coingeckoStocks'
 import { readEvmStockHoldings } from '@/lib/server/evmStockBalances'
 import { getSolanaWalletBalances } from '@/lib/server/solanaBalancesCache'
 import { COINBASE_STOCK_LIST_URL, fetchCoinbaseStockList, fetchStockList, STOCK_LIST_URL } from '@/lib/server/stockList'
@@ -186,7 +189,7 @@ const backedChecks: StockCheck[] = [
           ...ours.filter(key => !theirs.includes(key)).map(key => `${symbol}: the issuer no longer lists ${key}`),
           ...theirs.filter(key => !ours.includes(key)).map(key => `${symbol}: the issuer lists ${key}, mallow doesn't`))
       }
-      // ADR 0025: a bToken's 24h change is the one of the xStock with the same ISIN.
+      // ADR 0026: a bToken's splits are the ones announced for the xStock with the same ISIN.
       const xStocks = await fetchStockList()
       failures.push(...BACKED_STOCKS.flatMap(({ isin, versions }) => {
         const { replacedBy } = versions[0] as BackedStockVersion
@@ -249,6 +252,43 @@ const backedChecks: StockCheck[] = [
 export const stockChecks: StockCheck[] = [
   ...coinbaseChecks,
   ...backedChecks,
+  {
+    // The backup price (ADR 0026): by ticker and name, and per share also for a token with a multiplier.
+    id: 'stock-price-coingecko',
+    files: 'src/lib/server/coingeckoStocks.ts',
+    sources: [COINGECKO_STOCKS_URL],
+    async run() {
+      const [answer, list, jupiter] = await Promise.all([
+        fetchCoinGeckoStocks(POPULAR_TICKERS), fetchStockList(), fetchJupiterPrices([NFLXX]),
+      ])
+      const failures: string[] = []
+      const otherNames: string[] = []
+      let count = 0
+      for (const ticker of POPULAR_TICKERS) {
+        const listings = answer.filter(s => s.symbol === ticker).flatMap(s => coinGeckoListing(s) ?? [])
+        const ours = list.find(s => s.ticker.toLowerCase() === ticker)
+        if (!ours || !listings.length) continue
+        const found = listings.find(listing => isListingOf({ ticker, name: ours.name }, listing.name))
+        if (!found) {
+          otherNames.push(`${ticker}: "${ours.name}" / "${listings[0].name}"`)
+          continue
+        }
+        count++
+        const perShare = jupiter[NFLXX]?.usdPrice
+        if (ticker === 'nflx' && typeof perShare === 'number' && Math.abs(found.price / perShare - 1) > MAX_PRICE_GAP) {
+          failures.push(`NFLX: CoinGecko ${found.price} vs Jupiter ${perShare} per share`)
+        }
+      }
+      for (const ticker of ['aapl', 'coin', 'nflx', 'tsla']) {
+        if (!answer.some(s => s.symbol === ticker && coinGeckoListing(s))) failures.push(`${ticker}: no price`)
+      }
+      return {
+        count,
+        failures,
+        warnings: otherNames.length ? [`no backup, the names differ (xStocks / CoinGecko): ${otherNames.join(', ')}`] : [],
+      }
+    },
+  },
   {
     id: 'stock-list',
     files: 'src/lib/server/stockList.ts',

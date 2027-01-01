@@ -6,11 +6,15 @@ import pricesHandler from '@/pages/api/stocks/prices'
 import { solanaAddress } from '@/lib/solana'
 import { isHeld, type StockListResponse, type StockPricesResponse, type StocksResponse } from '@/lib/stocks'
 import { getFeatures } from './features'
-import { FORCE_RATE_LIMITS, RATE_LIMITS, SHORT_CACHE_TTL_MS, STOCK_LIST_CACHE_TTL_MS, STOCK_PRICE_CACHE_TTL_MS } from './limits'
+import {
+  FORCE_RATE_LIMITS, RATE_LIMITS, SHORT_CACHE_TTL_MS, STOCK_LIST_CACHE_TTL_MS, STOCK_PRICE_CACHE_TTL_MS,
+  STOCK_PRICE_MAX_AGE_MS,
+} from './limits'
 import { resetRateLimits } from './rateLimit'
 import { clearSolanaBalancesCache } from './solanaBalancesCache'
 import { clearStockListCache, fetchStockList, getStockList } from './stockList'
-import { clearStockPriceCache, hasSplitAround, jupiterPrice } from './stockPrices'
+import { loadCoinGecko, resetCoinGecko } from './coingeckoStocks'
+import { clearStockPriceCache, hasSplitAround, jupiterPrice, stockPriceReadsDone } from './stockPrices'
 
 // Samples: live answers of 2026-12-29 (ADR 0017), trimmed.
 const AAPLX = solanaAddress('XsbEhLAtcf6HdfpFZ5xEMdqW8nfAvcsP5bdudRLJzJp')
@@ -59,7 +63,14 @@ let upcoming: object[] = []
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status })
 
-const fetchMock = vi.fn(async (url: string, init?: { body?: string }) => {
+let gecko: object[] = [] // CoinGecko's stocks: none unless a test says so
+let issuerQuote: number | null = 114.5
+const geckoStock = (symbol: string, name: string, price: number, percent = 1.5) => ({
+  symbol, name, asset_type: 'stock',
+  tokenized_market_data: { current_price: price, price_change_percentage_24h: percent, last_updated: new Date().toISOString() },
+})
+
+async function answerFetch(url: string, init?: { body?: string }) {
   if (failing.some(part => url.includes(part))) return json({}, 500)
   if (init?.body) {
     const { params: [account, { programId }] } = JSON.parse(init.body)
@@ -71,15 +82,20 @@ const fetchMock = vi.fn(async (url: string, init?: { body?: string }) => {
     return json({ result: { value } })
   }
   const { pathname, searchParams, hostname } = new URL(url)
+  if (hostname === 'api.coingecko.com') {
+    const asked = searchParams.get('symbols')!.split(',')
+    return json(gecko.filter(stock => asked.includes((stock as { symbol: string }).symbol)))
+  }
   if (hostname === 'api.coinbase.com') return json({ tokens: COINBASE })
   if (hostname === 'api.jup.ag') {
     return json(Object.fromEntries(searchParams.get('ids')!.split(',').flatMap(id => JUPITER[id] ? [[id, JUPITER[id]]] : [])))
   }
   if (pathname.endsWith('/corporate-actions/upcoming')) return json({ nodes: upcoming })
-  if (pathname.endsWith('/price-data')) return json({ quote: 114.5 })
+  if (pathname.endsWith('/price-data')) return json({ quote: issuerQuote })
   const page = Number(searchParams.get('page'))
   return json({ nodes: PAGES[page], page: { currentPage: page, hasNextPage: page < PAGES.length - 1 } })
-})
+}
+const fetchMock = vi.fn(answerFetch)
 
 const calls = (part: string) => fetchMock.mock.calls.filter(([url]) => url.includes(part)).length
 
@@ -103,7 +119,10 @@ beforeEach(() => {
   fetchMock.mockClear()
   failing = []
   upcoming = []
+  gecko = []
+  issuerQuote = 114.5
   PAGES = SAMPLE_PAGES
+  resetCoinGecko()
   clearStockListCache()
   clearStockPriceCache()
   clearSolanaBalancesCache()
@@ -248,10 +267,13 @@ describe('POST /api/stocks', () => {
     failing = []
     vi.advanceTimersByTime(SHORT_CACHE_TTL_MS + 1)
     answer = await call([WALLET])
+    expect(row(answer, 'AAPLx').priceSource).toBe('issuer') // at once
+    await stockPriceReadsDone()
+    answer = await call([WALLET])
     expect(row(answer, 'AAPLx').priceSource).toBe('jupiter')
   })
 
-  it('caches prices 60 s, never serves an old one after a failed call, and refetches on force', async () => {
+  it('keeps prices 60 s, serves the saved one when a source fails, and refetches on force', async () => {
     await call([WALLET])
     await call([WALLET])
     expect(calls('api.jup.ag')).toBe(1)
@@ -259,9 +281,58 @@ describe('POST /api/stocks', () => {
     expect(calls('api.jup.ag')).toBe(2)
     vi.advanceTimersByTime(STOCK_PRICE_CACHE_TTL_MS + 1)
     failing = ['api.jup.ag', '/price-data']
+    for (let i = 0; i < 2; i++) {
+      const answer = await call([WALLET])
+      expect(row(answer, 'AAPLx')).toMatchObject({ price: 343.5559888949208, priceSource: 'jupiter' })
+      expect(row(answer, 'WMSx')).toMatchObject({ price: 114.5, priceSource: 'issuer' })
+      expect(answer.body.failures.prices).toEqual([])
+      await stockPriceReadsDone()
+    }
+    // Forced, too: a failing source leaves the saved price.
+    expect(row(await call([WALLET], { force: '1' }), 'AAPLx').price).toBe(343.5559888949208)
+  })
+
+  it('answers with saved prices without waiting for any price source', async () => {
+    await call([WALLET])
+    vi.advanceTimersByTime(STOCK_PRICE_CACHE_TTL_MS + 1)
+    let answerSources = () => {}
+    const held = new Promise<void>(resolve => { answerSources = resolve })
+    fetchMock.mockImplementation(async (url: string, init?: { body?: string }) => {
+      if (/api\.jup\.ag|price-data|corporate-actions|coingecko/.test(url)) await held
+      return answerFetch(url, init)
+    })
+    try {
+      const saved = await call([WALLET])
+      expect(saved.body.stocks.map(s => s.price)).toEqual([343.5559888949208, 64.18, 114.5])
+    } finally {
+      answerSources()
+      await stockPriceReadsDone()
+      fetchMock.mockImplementation(answerFetch)
+    }
+  })
+
+  it('does not use an expired saved price', async () => {
+    await call([WALLET])
+    vi.advanceTimersByTime(STOCK_PRICE_MAX_AGE_MS + 1)
+    failing = ['api.jup.ag', '/price-data']
     const answer = await call([WALLET])
-    expect(row(answer, 'AAPLx').price).toBeNull()
+    expect(row(answer, 'AAPLx')).toMatchObject({ price: null, value: null })
     expect(answer.body.failures.prices).toEqual(['AAPLx', 'NFLXx', 'WMSx'])
+  })
+
+  it('never carries a saved price across a multiplier change', async () => {
+    const before = JUPITER[AAPLX]
+    JUPITER[AAPLX] = { ...before, scaledUiConfig: { newMultiplierEffectiveAt: new Date(NOW + 5 * 60_000).toISOString() } }
+    try {
+      await call([WALLET])
+      vi.advanceTimersByTime(6 * 60_000)
+      failing = ['api.jup.ag', '/price-data']
+      const answer = await call([WALLET])
+      expect(row(answer, 'AAPLx').price).toBeNull()
+      expect(row(answer, 'NFLXx').price).toBe(64.18) // no change of its own
+    } finally {
+      JUPITER[AAPLX] = before
+    }
   })
 
   it('names what it could not read, never as "nothing held"', async () => {
@@ -294,6 +365,86 @@ describe('POST /api/stocks', () => {
       expect((await call(accounts)).statusCode).toBe(200)
     }
     expect((await call(accounts)).statusCode).toBe(429)
+  })
+})
+
+describe('the backup price (ADR 0026)', () => {
+  beforeEach(() => { issuerQuote = null })
+
+  it('values a stock without a price of its own at CoinGecko\'s price per share, marked', async () => {
+    gecko = [geckoStock('wsm', 'Williams-Sonoma', 200, 2), geckoStock('nflx', 'Netflix', 62)]
+    const answer = await call([WALLET])
+    expect(row(answer, 'WMSx')).toMatchObject(
+      { price: 200, priceSource: 'coingecko', change24h: 0.02, changeFromBackup: true, value: 400 })
+    // A token with its own price keeps it, and its own change.
+    expect(row(answer, 'NFLXx')).toMatchObject({ price: 64.18, priceSource: 'jupiter' })
+    expect(row(answer, 'NFLXx').changeFromBackup).toBeUndefined()
+    expect(answer.body.failures.prices).toEqual([])
+    // Asked only for the stock that lacks something.
+    expect(calls('symbols=wsm')).toBe(1)
+    expect(calls('api.coingecko.com')).toBe(1)
+    const prices = await getPrices([WMSX])
+    expect(prices.body.prices[key(WMSX)]).toEqual({ price: 200, priceSource: 'coingecko', change24h: 0.02, changeFromBackup: true })
+    expect(prices.body.failed).toEqual([])
+  })
+
+  it('counts the multiplier once: shares × the price per share', async () => {
+    gecko = [geckoStock('nflx', 'Netflix', 62)]
+    failing = ['api.jup.ag']
+    const answer = await call([WALLET])
+    expect(row(answer, 'NFLXx').value).toBeCloseTo(140.64 * 62, 6) // 14.064 raw tokens × 10
+  })
+
+  it('never takes another company\'s price', async () => {
+    gecko = [geckoStock('wsm', 'Wall Street Memes', 200)]
+    const answer = await call([WALLET])
+    expect(row(answer, 'WMSx')).toMatchObject({ price: null, value: null, priceSource: null })
+    expect(answer.body.failures.prices).toEqual(['WMSx'])
+  })
+
+  it('gives none close to a split, or when splits cannot be checked', async () => {
+    gecko = [geckoStock('wsm', 'Williams-Sonoma', 200)]
+    upcoming = [{ caType: 'ReverseSplit', status: 'Scheduled', effectiveTimeUtc: '2026-12-30T00:00:00Z' }]
+    expect(row(await call([WALLET]), 'WMSx').price).toBeNull()
+    clearStockPriceCache()
+    upcoming = []
+    failing = ['corporate-actions']
+    expect(row(await call([WALLET]), 'WMSx').price).toBeNull()
+  })
+
+  it('gives its change to a price that has none', async () => {
+    issuerQuote = 114.5
+    gecko = [geckoStock('wsm', 'Williams-Sonoma', 200, -3)]
+    const answer = await call([WALLET])
+    expect(row(answer, 'WMSx')).toMatchObject(
+      { price: 114.5, priceSource: 'issuer', change24h: -0.03, changeFromBackup: true, value: 229 })
+  })
+
+  it('does not wait for a source when the saved price has expired and there is a backup', async () => {
+    gecko = [geckoStock('aapl', 'Apple', 340)]
+    await call([WALLET])
+    // CoinGecko's list has Apple from now on: as the background refresh keeps it.
+    await loadCoinGecko(['aapl'])
+    vi.advanceTimersByTime(STOCK_PRICE_MAX_AGE_MS + 1)
+    const answer = await call([WALLET])
+    expect(row(answer, 'AAPLx')).toMatchObject({ price: 340, priceSource: 'coingecko' })
+    await stockPriceReadsDone()
+    expect(row(await call([WALLET]), 'AAPLx').priceSource).toBe('jupiter')
+  })
+
+  it.each([
+    ['a split is close', () => { upcoming = [{ caType: 'ForwardSplit', effectiveTimeUtc: '2026-12-30T00:00:00Z' }] }],
+    ['splits cannot be checked', () => { failing = ['corporate-actions'] }],
+  ])('reads the source of an expired price when %s, as the backup is refused', async (_, refuse) => {
+    gecko = [geckoStock('aapl', 'Apple', 340)]
+    await call([WALLET])
+    await loadCoinGecko(['aapl'])
+    vi.advanceTimersByTime(STOCK_PRICE_MAX_AGE_MS + 1)
+    refuse()
+    expect(row(await call([WALLET]), 'AAPLx')).toMatchObject({ price: 343.5559888949208, priceSource: 'jupiter' })
+    // The same in Explore.
+    vi.advanceTimersByTime(STOCK_PRICE_MAX_AGE_MS + 1)
+    expect((await getPrices([AAPLX])).body.prices[key(AAPLX)].priceSource).toBe('jupiter')
   })
 })
 

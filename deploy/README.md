@@ -188,6 +188,10 @@ sudo docker compose --profile prod up -d            # staging: sudo docker compo
 
 Back on: remove the line and run the same `up -d`. A page already open keeps the old setting until it is reloaded.
 
+Backup stock prices (ADR 0026) need no switch. Add `COINGECKO_API_KEY=<free Demo key>` to `staging.env` or `prod.env` to
+have them refreshed ahead of visitors, then the same `up -d`. One key on both spends its monthly calls twice as fast:
+use two keys, or set `COINGECKO_REFRESH_MINUTES=10` or more on each.
+
 Saving portfolios on the server (ADR 0024) works the same way with `FEATURE_REMOTE_SETTINGS=off`. It also needs the
 database of section 4. Off, the saved rows stay, and browsers use their own copy.
 

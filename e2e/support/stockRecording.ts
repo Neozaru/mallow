@@ -1,7 +1,7 @@
 /** Parts of `yarn e2e:record` for tokenized stocks: live reads through the routes' own code. */
 import { chunk } from 'lodash'
 import { expect } from 'vitest'
-import { STOCK_PAGE_SIZE, type StockToken } from '@/lib/stocks'
+import { STOCK_PAGE_SIZE, type StockPrice, type StockToken } from '@/lib/stocks'
 import { readStockListing } from '@/pages/api/stocks/list'
 import { readStockPrices } from '@/pages/api/stocks/prices'
 import type { Recorded } from './recorded'
@@ -11,6 +11,15 @@ const RECORDED_STOCKS = 3 * STOCK_PAGE_SIZE
 
 /** The first bytes of a PNG. Coinbase serves its logos as `binary/octet-stream`, so the type says nothing. */
 const PNG = '89504e470d0a1a0a'
+
+/**
+ * CoinGecko's terms don't allow keeping its data in files: what it gave is replaced by made-up figures, per share
+ * (ADR 0026).
+ */
+export function withoutCoinGeckoData<T extends StockPrice>(quote: T): T {
+  if (quote.priceSource === 'coingecko') return { ...quote, price: 100, change24h: -0.01, changeFromBackup: true }
+  return quote.changeFromBackup ? { ...quote, change24h: -0.01 } : quote
+}
 
 /** The browser loads these from the issuer: the screenshots need the real images. */
 export async function recordStockLogos(stocks: { symbol: string; logo: string | null }[], logos: Record<string, string>) {
@@ -33,7 +42,7 @@ export async function recordStockCatalog(logos: Record<string, string>): Promise
   for (const page of chunk(stocks, STOCK_PAGE_SIZE)) {
     const answer = await readStockPrices(page.map(({ chainId, address }) => ({ chainId, address }) as StockToken))
     expect(answer.failed, 'a stock price source is down').toEqual([])
-    Object.assign(prices, answer.prices)
+    for (const [key, price] of Object.entries(answer.prices)) prices[key] = withoutCoinGeckoData(price)
   }
   await recordStockLogos(stocks.slice(0, STOCK_PAGE_SIZE), logos)
   return { stocks, prices }

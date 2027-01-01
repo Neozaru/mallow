@@ -4,12 +4,13 @@ import { readEvmStockHoldings } from '@/lib/server/evmStockBalances'
 import { featureOff } from '@/lib/server/features'
 import { isForceRequest, rateLimited } from '@/lib/server/rateLimit'
 import { getSolanaWalletBalances } from '@/lib/server/solanaBalancesCache'
+import { hasBackup, splitSymbolOf, withBackup, type SplitSymbol } from '@/lib/server/stockBackup'
 import { getStockLists, getXStocksByIsin } from '@/lib/server/stockList'
 import { getBackedStockPrices, getCoinbaseStockPrices, getStockPrices } from '@/lib/server/stockPrices'
 import { BadRequestError, parseArray, parseWalletAddress } from '@/lib/server/validate'
 import { isSolanaAddress } from '@/lib/solana'
 import {
-  isHeld, valueHolding, withXStockChange, type EvmStockVersion, type Holding, type Quote, type Stock, type StockIssuer,
+  isHeld, valueHolding, type EvmStockVersion, type Holding, type Quote, type Stock, type StockIssuer,
   type StockRow, type StocksResponse, type StockVersion, type XStockVersion,
 } from '@/lib/stocks'
 import { isEvmAddress } from '@/lib/walletAddress'
@@ -24,8 +25,8 @@ type Held<V extends StockVersion> = { token: Token<V>; holding: Holding & { hold
 function toRow(token: Token<StockVersion>, holding: Held<StockVersion>['holding'], quote: Quote): StockRow {
   const { price, value } = valueHolding(holding, quote)
   const { shares: amount, holders } = holding
-  const { priceSource, change24h, changeFromXStock } = quote
-  return { ...token, priceSource, change24h, changeFromXStock, price, amount, value, holders }
+  const { priceSource, change24h, changeFromBackup } = quote
+  return { ...token, priceSource, change24h, changeFromBackup, price, amount, value, holders }
 }
 
 /** The xStocks of these Solana wallets. A wallet that can't be read is added to `failures`. */
@@ -86,23 +87,32 @@ async function readEvmStocks(
 
 /** The rows of these holdings, with their prices and 24h changes. */
 async function priceHoldings(solana: Held<XStockVersion>[], evm: Held<EvmStockVersion>[], force: boolean) {
-  // ADR 0025: the xStock of each share held on EVM, for a token without a 24h change. Only a change is missing when its
-  // list or price can't be read, so that isn't named as a failure.
-  const byIsin = evm.length ? await getXStocksByIsin() : new Map<string, XStockVersion>()
   const tokens = evm.map(({ token }) => token)
+  // A split of a Coinbase stock is announced for the xStock of the same share (ADR 0026).
+  const xstockList = evm.length ? getXStocksByIsin() : Promise.resolve(null)
+  const splitSymbol = async (token: Token<StockVersion>): Promise<SplitSymbol> => {
+    if (token.issuer === 'xstocks') return token.symbol
+    if (token.issuer === 'backed') return token.replacedBy ?? token.quoteSymbol
+    return splitSymbolOf(await xstockList, token.isin)
+  }
+  const options = { force, hasBackup: async (token: Token<StockVersion>) => hasBackup(token, await splitSymbol(token)) }
   const [xstocks, coinbase, backed] = await Promise.all([
-    getStockPrices(solana.map(({ token }) => token), { force, changeOnly: tokens.flatMap(t => byIsin.get(t.isin) ?? []) }),
-    getCoinbaseStockPrices(tokens.filter(token => token.issuer === 'coinbase'), { force }),
-    getBackedStockPrices(tokens.filter(token => token.issuer === 'backed'), { force }),
+    getStockPrices(solana.map(({ token }) => token), options),
+    getCoinbaseStockPrices(tokens.filter(token => token.issuer === 'coinbase'), options),
+    getBackedStockPrices(tokens.filter(token => token.issuer === 'backed'), options),
   ])
-  return [
-    ...solana.map(({ token, holding }) => toRow(token, holding, { ...xstocks.prices.get(token.address)!, per: 'share' })),
-    ...evm.map(({ token, holding }) => {
-      const quote = token.issuer === 'coinbase' ? coinbase.prices.get(token.address)! : backed.get(token.quoteSymbol)!
-      const xStock = byIsin.get(token.isin)
-      return toRow(token, holding, withXStockChange(quote, xStock && xstocks.prices.get(xStock.address)))
-    }),
-  ]
+  const priced = async (
+    token: Token<StockVersion>, holding: Held<StockVersion>['holding'], quote: Quote, failed: boolean,
+  ) => ({ token, holding, stock: token, splitSymbol: await splitSymbol(token), quote, failed })
+  const held = await Promise.all([
+    ...solana.map(({ token, holding }) => priced(token, holding,
+      { ...xstocks.prices.get(token.address)!, per: 'share' }, xstocks.failed.has(token.address))),
+    ...evm.map(({ token, holding }) => token.issuer === 'coinbase'
+      ? priced(token, holding, coinbase.prices.get(token.address)!, coinbase.failed.has(token.address))
+      : priced(token, holding, backed.prices.get(token.quoteSymbol)!, backed.failed.has(token.quoteSymbol))),
+  ])
+  const quotes = await withBackup(held)
+  return held.map(({ token, holding }, i) => toRow(token, holding, quotes[i].quote))
 }
 
 /** The answer of this route. Exported for `yarn e2e:record`. */

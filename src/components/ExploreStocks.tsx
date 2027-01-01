@@ -9,7 +9,7 @@ import FailedSources from './FailedSources'
 import MallowTable from './MallowTable'
 import Placeholder, { LoadingStatus, TablePlaceholder } from './Placeholder'
 import SearchBar, { SearchBarPlaceholder } from './SearchBar'
-import { changeColor, IssuerPriceMark, StockChange, StockName, stockOrigin, StockPriceNotes, useBrokenLogos } from './StockCells'
+import { changeColor, PriceMark, StockChange, StockName, stockOrigin, StockPriceNotes, useBrokenLogos } from './StockCells'
 
 /** USD: Explore has no currency switch. */
 const usd = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' })
@@ -57,7 +57,7 @@ const ExploreStocks = () => {
           const { isLoading, price, priceSource } = quoteOf(info.row.original)
           if (isLoading) return <Placeholder className='h-4 w-14' />
           return <>
-            {priceSource === 'issuer' && <IssuerPriceMark />}
+            <PriceMark priceSource={priceSource} />
             {price === null ? '—' : usd.format(price)}
           </>
         },
@@ -66,10 +66,10 @@ const ExploreStocks = () => {
         id: 'change',
         header: () => <span>24h</span>,
         cell: info => {
-          const { isLoading, change24h, changeFromXStock } = quoteOf(info.row.original)
+          const { isLoading, change24h, changeFromBackup } = quoteOf(info.row.original)
           return <div className={`text-right ${changeColor(change24h)}`}>
             {isLoading ? <Placeholder className='h-4 w-12' />
-              : <StockChange change24h={change24h} changeFromXStock={changeFromXStock} />}
+              : <StockChange change24h={change24h} changeFromBackup={changeFromBackup} />}
           </div>
         },
       }),
@@ -103,10 +103,7 @@ const ExploreStocks = () => {
       {visible.length < matches.length && <div className='p-2'>
         <ActionButton variant='secondary' text='Show more' callback={() => setShown({ search, pages: shown.pages + 1 })} />
       </div>}
-      <StockPriceNotes hasMark={visible.some(stock => {
-        const { priceSource, changeFromXStock } = quoteOf(stock)
-        return priceSource === 'issuer' || changeFromXStock
-      })} />
+      <StockPriceNotes quotes={visible.map(quoteOf)} />
     </>}
   </div>
 }
