@@ -3,11 +3,12 @@ import mallowConfig from '@/mallow.config'
 import { readUiMultipliers, sharesPerToken } from '@/lib/server/evmStockBalances'
 import { featureOff } from '@/lib/server/features'
 import { rateLimited } from '@/lib/server/rateLimit'
+import { hasBackup, withBackup, type Quoted } from '@/lib/server/stockBackup'
 import { getStockLists, getXStocksByIsin } from '@/lib/server/stockList'
 import { getCoinbaseStockPrices, getStockPrices, NO_PRICE } from '@/lib/server/stockPrices'
 import { BadRequestError, parseAddress, parseArray, parseSolanaAddress } from '@/lib/server/validate'
 import {
-  STOCK_PAGE_SIZE, stockKey, valueHolding, withXStockChange, type CoinbaseStockVersion, type StockIssuer,
+  STOCK_PAGE_SIZE, stockKey, valueHolding, type CoinbaseStockVersion, type Quote, type Stock, type StockIssuer,
   type StockPrice, type StockPricesResponse, type StockToken, type XStockVersion,
 } from '@/lib/stocks'
 
@@ -25,35 +26,41 @@ function parseToken(value: unknown): StockToken {
   throw new BadRequestError('Invalid token chain')
 }
 
-type Priced = Record<string, { price: StockPrice; failed: boolean }>
+/** A listed token, with what names its share. */
+type Listed<V> = V & Pick<Stock, 'isin' | 'ticker' | 'name'>
+type Asked<V> = { key: string; version: Listed<V> }
+type Priced = Quoted & { key: string }
 
-/** xStocks: their sources price per share (ADR 0017). `changeOnly`: see getStockPrices. */
-async function priceXStocks(tokens: { key: string; version: XStockVersion }[], changeOnly: XStockVersion[]) {
-  const { prices, failed } = await getStockPrices(tokens.map(({ version }) => version), { changeOnly })
-  const priced: Priced = Object.fromEntries(tokens.map(({ key, version: { address } }) =>
-    [key, { price: prices.get(address)!, failed: failed.has(address) }]))
-  return { priced, prices }
+/** xStocks: their sources price per share (ADR 0017). */
+async function priceXStocks(tokens: Asked<XStockVersion>[]): Promise<Priced[]> {
+  const { prices, failed } = await getStockPrices(tokens.map(({ version }) => version), { hasBackup })
+  return tokens.map(({ key, version }) => ({
+    key, stock: version, splitSymbol: version.symbol,
+    quote: { ...prices.get(version.address)!, per: 'share' }, failed: failed.has(version.address),
+  }))
 }
 
 /**
  * Coinbase: its sources price per token, so a price per share needs the token's multiplier (ADR 0019). Without it there
- * is no price, never the price of a token.
+ * is no price of the token's own, never the price of a token.
  */
-async function priceCoinbase(tokens: { key: string; version: CoinbaseStockVersion }[]): Promise<Priced> {
-  const { prices, failed } = await getCoinbaseStockPrices(tokens.map(({ version }) => version))
+async function priceCoinbase(tokens: Asked<CoinbaseStockVersion>[], byIsin: Map<string, XStockVersion>): Promise<Priced[]> {
+  const { prices, failed } = await getCoinbaseStockPrices(tokens.map(({ version }) => version), { hasBackup })
   const priced = tokens.filter(({ version }) => prices.get(version.address)!.price !== null)
   const multipliers = await readUiMultipliers(
     mallowConfig.stockIssuers.coinbase.chainId, priced.map(({ version }) => version.address))
   const multiplierOf = new Map(priced.map(({ version }, i) => [version.address, multipliers[i]]))
-  return Object.fromEntries(tokens.map(({ key, version: { address } }) => {
-    const { per, ...quote } = prices.get(address)!
-    if (quote.price === null) return [key, { price: quote, failed: failed.has(address) }]
-    const multiplier = multiplierOf.get(address)
-    if (!multiplier) return [key, { price: NO_PRICE, failed: true }]
+  return tokens.map(({ key, version }) => {
+    const asked = { key, stock: version, splitSymbol: byIsin.get(version.isin)?.symbol }
+    const own = prices.get(version.address)!
+    const noPrice: Quote = { ...NO_PRICE, per: 'share' }
+    if (own.price === null) return { ...asked, quote: noPrice, failed: failed.has(version.address) }
+    const multiplier = multiplierOf.get(version.address)
+    if (!multiplier) return { ...asked, quote: noPrice, failed: true }
     // One token holds `multiplier` shares.
-    const { price } = valueHolding({ tokens: 1, shares: sharesPerToken(multiplier) }, { ...quote, per })
-    return [key, { price: { ...quote, price }, failed: false }]
-  }))
+    const { price } = valueHolding({ tokens: 1, shares: sharesPerToken(multiplier) }, own)
+    return { ...asked, quote: { ...own, price, per: 'share' }, failed: false }
+  })
 }
 
 /**
@@ -65,18 +72,19 @@ export async function readStockPrices(asked: StockToken[]): Promise<StockPricesR
   const lists = await getStockLists(issuers)
   if (issuers.length && lists.failed.length === issuers.length) throw new NoStockListError()
 
-  const mints = new Map<SolanaAddress, XStockVersion>()
-  // By lowercase address: EVM ones ignore case. With the ISIN of the share.
-  const contracts = new Map<string, { isin: string; version: CoinbaseStockVersion }>()
-  for (const { isin, versions } of lists.stocks) {
+  const mints = new Map<SolanaAddress, Listed<XStockVersion>>()
+  // By lowercase address: EVM ones ignore case.
+  const contracts = new Map<string, Listed<CoinbaseStockVersion>>()
+  for (const { isin, ticker, name, versions } of lists.stocks) {
+    const share = { isin, ticker, name }
     for (const version of versions) {
-      if (version.issuer === 'xstocks') mints.set(version.address, version)
-      else if (version.issuer === 'coinbase') contracts.set(version.address.toLowerCase(), { isin, version })
+      if (version.issuer === 'xstocks') mints.set(version.address, { ...version, ...share })
+      else if (version.issuer === 'coinbase') contracts.set(version.address.toLowerCase(), { ...version, ...share })
     }
   }
 
-  const xstocks: { key: string; version: XStockVersion }[] = []
-  const coinbase: { key: string; isin: string; version: CoinbaseStockVersion }[] = []
+  const xstocks: Asked<XStockVersion>[] = []
+  const coinbase: Asked<CoinbaseStockVersion>[] = []
   const unread: string[] = [] // their list couldn't be read
   for (const token of asked) {
     const key = stockKey(token)
@@ -89,31 +97,25 @@ export async function readStockPrices(asked: StockToken[]): Promise<StockPricesR
       if (!version) throw new BadRequestError('Not a listed stock')
       xstocks.push({ key, version })
     } else {
-      const listed = contracts.get(token.address.toLowerCase())
-      if (!listed) throw new BadRequestError('Not a listed stock')
-      coinbase.push({ key, ...listed })
+      const version = contracts.get(token.address.toLowerCase())
+      if (!version) throw new BadRequestError('Not a listed stock')
+      coinbase.push({ key, version })
     }
   }
 
-  // ADR 0025: a Coinbase token without a 24h change takes the one of the xStock of the same share.
+  // A split of a Coinbase stock is announced for the xStock of the same share (ADR 0026).
   const byIsin = coinbase.length ? await getXStocksByIsin() : new Map<string, XStockVersion>()
-  const [solana, basePrices] = await Promise.all([
-    priceXStocks(xstocks, coinbase.flatMap(({ isin }) => byIsin.get(isin) ?? [])),
-    priceCoinbase(coinbase),
-  ])
-  for (const { key, isin } of coinbase) {
-    const xStock = byIsin.get(isin)
-    basePrices[key].price = withXStockChange(basePrices[key].price, xStock && solana.prices.get(xStock.address))
-  }
-  const priced: Priced = {
-    ...solana.priced,
-    ...basePrices,
-    ...Object.fromEntries(unread.map(key => [key, { price: NO_PRICE, failed: true }])),
-  }
-  return {
-    prices: Object.fromEntries(Object.entries(priced).map(([key, { price }]) => [key, price])),
-    failed: asked.map(stockKey).filter(key => priced[key].failed),
-  }
+  const own = (await Promise.all([priceXStocks(xstocks), priceCoinbase(coinbase, byIsin)])).flat()
+  const quotes = await withBackup(own)
+
+  const prices: Record<string, StockPrice> = Object.fromEntries(unread.map(key => [key, NO_PRICE]))
+  const failed = new Set(unread)
+  own.forEach(({ key }, i) => {
+    const { price, priceSource, change24h, changeFromBackup } = quotes[i].quote
+    prices[key] = { price, priceSource, change24h, changeFromBackup }
+    if (quotes[i].failed) failed.add(key)
+  })
+  return { prices, failed: asked.map(stockKey).filter(key => failed.has(key)) }
 }
 
 /**

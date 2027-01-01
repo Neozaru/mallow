@@ -164,7 +164,7 @@ export async function getStockLists(issuers: StockIssuer[]): Promise<{ stocks: S
   return { stocks: mergeStockLists(lists.flatMap(list => list.status === 'fulfilled' ? [list.value] : [])), failed }
 }
 
-/** ISIN → the xStock of that share (ADR 0025). Empty when the xStocks list has never been read. */
+/** ISIN → the xStock of that share, whose splits are announced (ADR 0026). Empty when the xStocks list has never been read. */
 export async function getXStocksByIsin(): Promise<Map<string, XStockVersion>> {
   const { stocks } = await getStockLists(['xstocks'])
   return new Map(stocks.flatMap(({ isin, versions }) => versions.flatMap(

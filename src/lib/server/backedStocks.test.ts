@@ -7,6 +7,7 @@ import { BACKED_STOCKS } from './backedStocks'
 import { clearBalancesCache } from './balancesCache'
 import { resetRateLimits } from './rateLimit'
 import { clearStockListCache } from './stockList'
+import { resetCoinGecko } from './coingeckoStocks'
 import { clearStockPriceCache } from './stockPrices'
 
 const chain = vi.hoisted(() => ({
@@ -45,12 +46,14 @@ const QUOTES: Record<string, number | null> = { bCOIN: 96.11, bNVDA: 139.65 }
 
 let failing: string[] = [] // parts of URLs that answer 500
 let upcoming: object[] = []
+let gecko: object[] = [] // CoinGecko's stocks
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status })
 
 const fetchMock = vi.fn(async (url: string) => {
   if (failing.some(part => url.includes(part))) return json({}, 500)
   const { hostname, pathname } = new URL(url)
+  if (hostname === 'api.coingecko.com') return json(gecko)
   if (hostname === 'api.coinbase.com') {
     return json({ tokens: [{ contract_address: '0xb200000000000000000000C2e324d24d7eEcd1fb', symbol: 'AAPLc', name: 'Apple Inc.', isin: 'US0378331005', decimals: 8 }] })
   }
@@ -75,6 +78,8 @@ beforeEach(() => {
   fetchMock.mockClear()
   failing = []
   upcoming = []
+  gecko = []
+  resetCoinGecko()
   chain.balances = {
     [`${BASE}:${POOL}`]: { [WBCOIN]: BigInt('6580373480710374054') },
     [`${AVALANCHE}:${POOL}`]: { [BCOIN]: BigInt('3053900067008486966') },
@@ -151,70 +156,39 @@ describe('POST /api/stocks with bTokens', () => {
   })
 })
 
-describe('the 24h change of a bToken (ADR 0025)', () => {
-  const COINX = 'Xs7ZdzSHLU9ftNJsii5fCeJhoRWSC32SQGzGQtePxNu'
-  let jupiter: Record<string, object>
-  /** The same sources, with an xStocks list that has COINx under this ISIN, and Jupiter. */
-  const listing = (isin: string) => vi.fn(async (url: string) => {
-    if (failing.some(part => url.includes(part))) return json({}, 500)
-    const { hostname, pathname } = new URL(url)
-    if (hostname === 'api.jup.ag') return json(jupiter)
-    if (hostname === 'api.xstocks.fi' && pathname.endsWith('/assets')) {
-      return json({
-        nodes: [{
-          name: 'Coinbase xStock', symbol: 'COINx', underlying: { symbol: 'COIN', isin },
-          deployments: [{ network: 'Solana', address: COINX }],
-        }],
-        page: { hasNextPage: false },
-      })
+describe('the backup price of a bToken (ADR 0026)', () => {
+  const geckoStock = (symbol: string, name: string, price: number) => ({
+    symbol, name, asset_type: 'stock',
+    tokenized_market_data: { current_price: price, price_change_percentage_24h: -2, last_updated: new Date().toISOString() },
+  })
+
+  it('values a bToken the issuer has no quote for, plain and wrapped, in shares', async () => {
+    gecko = [geckoStock('nvda', 'Nvidia', 135)]
+    chain.balances = { [`${BASE}:${POOL}`]: { [WBNVDA]: BigInt('2000000000000000000') } }
+    delete QUOTES.bNVDA
+    try {
+      const answer = await call([POOL])
+      const [row] = answer.body.stocks
+      expect(row).toMatchObject({ symbol: 'wbNVDA', price: 135, priceSource: 'coingecko', change24h: -0.02, changeFromBackup: true })
+      expect(row.value).toBeCloseTo(2.01789952685825109 * 135, 6) // convertToAssets, once
+      expect(answer.body.failures.prices).toEqual([])
+    } finally {
+      QUOTES.bNVDA = 139.65
     }
-    return fetchMock(url)
-  })
-  const calls = (source: typeof fetchMock, part: string) => source.mock.calls.filter(([url]) => url.includes(part)).length
-
-  beforeEach(() => {
-    jupiter = { [COINX]: { usdPrice: 95, priceChange24h: -2, liquidity: 500_000 } }
   })
 
-  it('is the one of the xStock with the same ISIN, marked, while the price stays the issuer\'s', async () => {
-    vi.stubGlobal('fetch', listing('US19260Q1076'))
+  it('gives CoinGecko\'s change, marked, while the price stays the issuer\'s', async () => {
+    gecko = [geckoStock('coin', 'Coinbase', 94)]
     const answer = await call([POOL])
-    expect(answer.body.stocks.map(s => [s.symbol, s.price, s.priceSource, s.change24h, s.changeFromXStock])).toEqual([
+    expect(answer.body.stocks.map(s => [s.symbol, s.price, s.priceSource, s.change24h, s.changeFromBackup])).toEqual([
       ['wbCOIN', 96.11, 'issuer', -0.02, true], ['bCOIN', 96.11, 'issuer', -0.02, true],
     ])
-    expect(answer.body.stocks[0].value).toBeCloseTo(6.580373480710374054 * 96.11, 6)
   })
 
-  it('is missing when the xStocks list has no share of that ISIN', async () => {
-    const source = listing('US0000000001')
-    vi.stubGlobal('fetch', source)
+  it('gives no backup close to a split of the xStock', async () => {
+    gecko = [geckoStock('coin', 'Coinbase', 94)]
+    upcoming = [{ caType: 'ForwardSplit', affectedTokens: [{ xstockSymbol: 'COINx', effectiveTimeUtc: new Date().toISOString() }] }]
     const answer = await call([POOL])
-    expect(answer.body.stocks.map(s => s.change24h)).toEqual([null, null])
-    expect(calls(source, 'api.jup.ag')).toBe(0)
-  })
-
-  it('is missing, without a warning or an issuer quote for the xStock, when Jupiter has no price for it', async () => {
-    jupiter = {}
-    const source = listing('US19260Q1076')
-    vi.stubGlobal('fetch', source)
-    for (let i = 0; i < 2; i++) {
-      const answer = await call([POOL])
-      expect(answer.body.stocks.map(s => [s.price, s.change24h])).toEqual([[96.11, null], [96.11, null]])
-      expect(answer.body.failures).toEqual({ lists: [], wallets: [], prices: [] })
-    }
-    expect(calls(source, 'api.jup.ag')).toBe(1) // that it has none is cached too
-    expect(calls(source, '/assets/COINx/price-data')).toBe(0)
-  })
-
-  it('is missing, without a warning, when the list or Jupiter cannot be read', async () => {
-    for (const down of ['api.jup.ag', '/public/assets?page=']) {
-      clearStockListCache()
-      clearStockPriceCache()
-      failing = [down]
-      vi.stubGlobal('fetch', listing('US19260Q1076'))
-      const answer = await call([POOL])
-      expect(answer.body.stocks.map(s => [s.price, s.change24h]), down).toEqual([[96.11, null], [96.11, null]])
-      expect(answer.body.failures).toEqual({ lists: [], wallets: [], prices: [] })
-    }
+    expect(answer.body.stocks.map(s => [s.price, s.change24h])).toEqual([[null, null], [null, null]])
   })
 })

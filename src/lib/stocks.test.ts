@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   exploreListing, failedStockSources, mergeStockLists, searchStocks, stocksStatus, stockTotals, valueHolding,
-  withXStockChange, type Stock, type StockPrice, type StocksResponse,
+  sameCompany, type Stock, type StocksResponse,
 } from './stocks'
 
 const wallet = 'B3q4P4XSmycvoHLaiEjchsGDafFPhKokvHvNRuW29N1y' as SolanaAddress
@@ -55,24 +55,15 @@ it('exploreListing: xStocks reversed, each Coinbase token after the same share, 
   expect(listed.map(s => s.symbol)).toEqual(['WMSx', 'AAPLx', 'AAPLc', 'NEWx', 'RKTc', 'LYFTc'])
 })
 
-describe('withXStockChange', () => {
-  const issuer: StockPrice = { price: 94.68, priceSource: 'issuer', change24h: null }
-  const xStock: StockPrice = { price: 95, priceSource: 'jupiter', change24h: -0.02 }
-
-  it('gives a price without a change the xStock\'s, says so, and keeps the price', () => {
-    expect(withXStockChange(issuer, xStock)).toEqual({ ...issuer, change24h: -0.02, changeFromXStock: true })
-    // 0 is a change the xStock has, not a missing one.
-    expect(withXStockChange(issuer, { ...xStock, change24h: 0 })).toMatchObject({ change24h: 0, changeFromXStock: true })
-  })
-
-  it('changes nothing with its own change, without a price, or without an xStock change', () => {
-    const own: StockPrice = { price: 88, priceSource: 'defillama', change24h: 0.06 }
-    expect(withXStockChange(own, xStock)).toBe(own)
-    const none: StockPrice = { price: null, priceSource: null, change24h: null }
-    expect(withXStockChange(none, xStock)).toBe(none)
-    expect(withXStockChange(issuer, undefined)).toBe(issuer)
-    expect(withXStockChange(issuer, { ...xStock, change24h: null })).toBe(issuer)
-  })
+it('sameCompany: one name starts the other, legal and share class words aside (ADR 0026)', () => {
+  for (const [ours, theirs] of [
+    ['Coinbase Global', 'Coinbase'], ['Apple Inc.', 'Apple'], ['Alphabet', 'Alphabet Class A'], ['Amazon.com, Inc.', 'Amazon'],
+    ['Sandisk Corporation', 'SanDisk'], ['McDonald\'s', 'McDonalds'], ['The Coca-Cola Company', 'Coca Cola'],
+  ]) expect(sameCompany(ours, theirs), ours).toBe(true)
+  // Another company under the same ticker, or a name written otherwise: no match.
+  for (const [ours, theirs] of [
+    ['MicroStrategy', 'Strategy'], ['Apple', 'Appleton Papers'], ['Global Coinbase', 'Coinbase'], ['Inc.', 'Apple'], ['', ''],
+  ]) expect(sameCompany(ours, theirs), ours).toBe(false)
 })
 
 describe('stockTotals', () => {

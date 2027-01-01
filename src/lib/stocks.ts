@@ -43,23 +43,33 @@ export type Stock = { isin: string; ticker: string; name: string; versions: Stoc
 
 export type StockPrice = {
   price: number | null; // USD per share; in a `Quote`, per share or per token (`Quote.per`)
-  priceSource: 'jupiter' | 'issuer' | 'defillama' | 'dexscreener' | null;
+  /** `coingecko`: not this token's own price but the backup (ADR 0026). */
+  priceSource: 'jupiter' | 'issuer' | 'defillama' | 'dexscreener' | 'coingecko' | null;
   change24h: number | null; // of the price, decimal fraction (-0.01 = -1 %)
-  /** `change24h` is not this token's but the one of the xStock of the same share (ADR 0025). */
-  changeFromXStock?: boolean;
+  /** `change24h` is not this token's own but CoinGecko's for the same share (ADR 0026). */
+  changeFromBackup?: boolean;
 }
 
 /** A source's price, and what it is per (ADR 0019): xStocks' and bTokens' are per share, Coinbase's per token. */
 export type Quote = StockPrice & { per: 'token' | 'share' }
+/** Legal and share class words, which one source writes and another leaves out. */
+const NAME_NOISE = new Set([
+  'inc', 'incorporated', 'corp', 'corporation', 'co', 'company', 'ltd', 'limited', 'plc', 'sa', 'ag', 'nv', 'se',
+  'holdings', 'holding', 'group', 'the', 'com', 'class', 'a', 'b', 'c', 'common', 'ordinary', 'stock', 'shares', 'adr',
+])
+const nameWords = (name: string) =>
+  name.toLowerCase().replace(/['’]/g, '').split(/[^a-z0-9]+/).filter(word => word && !NAME_NOISE.has(word))
+
 /**
- * A quote with a price and no 24h change takes the change of `xStock`, the price of the xStock of the same share
- * (ADR 0025). Only Jupiter gives one, under ADR 0017's rules.
+ * Whether two sources name the same company under one ticker (ADR 0026): the words of one name start the other's,
+ * legal words aside ("Coinbase" and "Coinbase Global"). A name written otherwise doesn't match: no backup price is
+ * better than another company's.
  */
-export function withXStockChange<T extends StockPrice>(quote: T, xStock: StockPrice | undefined): T {
-  const change = xStock?.change24h ?? null
-  if (quote.price === null || quote.change24h !== null || change === null) return quote
-  return { ...quote, change24h: change, changeFromXStock: true }
+export function sameCompany(one: string, other: string): boolean {
+  const [short, long] = [nameWords(one), nameWords(other)].sort((a, b) => a.length - b.length)
+  return short.length > 0 && short.every((word, i) => word === long[i])
 }
+
 /** `tokens`: balance / 10^decimals. `shares`: with dividends and splits. */
 export type Holding = { tokens: number; shares: number }
 

@@ -1,0 +1,1 @@
+Stocks: a stock without its own price now shows CoinGecko's, marked with a *, prices seen recently show at once, and the total has no more orange warning box: only a * when something is really missing.

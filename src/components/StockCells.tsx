@@ -57,34 +57,45 @@ export function StockName({ stock: { name, symbol, ticker, logo }, origin, broke
   </div>
 }
 
-/** In front of a price or a change that isn't the market's for this token (ADR 0025). */
+/** In front of a price or a change that isn't the market's for this token (ADR 0025, 0026). */
 function NotMarketMark({ title }: { title: string }) {
   return <abbr title={title} className='text-grayTxt no-underline'>*</abbr>
 }
 
-export const IssuerPriceMark = () => <NotMarketMark title='issuer price' />
+/** In front of a price that is the issuer's quote, or the backup. */
+export function PriceMark({ priceSource }: Pick<StockPrice, 'priceSource'>) {
+  if (priceSource === 'issuer') return <NotMarketMark title='issuer price' />
+  if (priceSource === 'coingecko') return <NotMarketMark title='CoinGecko price' />
+  return null
+}
 
-/** A token's 24h change, marked when it is the one of the xStock of the same share. */
-export function StockChange({ change24h, changeFromXStock }: Pick<StockPrice, 'change24h' | 'changeFromXStock'>) {
+/** A token's 24h change, marked when it is the backup's. */
+export function StockChange({ change24h, changeFromBackup }: Pick<StockPrice, 'change24h' | 'changeFromBackup'>) {
   return <>
-    {changeFromXStock && <NotMarketMark title='change of the xStock of the same share' />}
+    {changeFromBackup && <NotMarketMark title='24h change from CoinGecko' />}
     {formatPercent(change24h)}
   </>
 }
 
 /**
- * Under a table of stocks: what its prices are. `hasMark`: a `*` is shown. `hasUncounted`: a row is left out of the 24h
+ * Under a table of stocks: what its prices are. `quotes`: the ones shown. `hasUncounted`: a row is left out of the 24h
  * total.
  */
-export function StockPriceNotes({ hasMark, hasUncounted = false }: { hasMark: boolean; hasUncounted?: boolean }) {
+export function StockPriceNotes({ quotes, hasUncounted = false }: { quotes: StockPrice[]; hasUncounted?: boolean }) {
+  const usesCoinGecko = quotes.some(quote => quote.priceSource === 'coingecko' || quote.changeFromBackup)
+  const hasMark = usesCoinGecko || quotes.some(quote => quote.priceSource === 'issuer')
   const notes = [
-    hasMark && '* not a market price of this token: the issuer\'s quote, or the change of the xStock of the same share.',
+    hasMark && '* not a market price of this token: the issuer\'s quote, or CoinGecko\'s price or 24h change of the stock.',
     hasUncounted && '—: not in the 24h total.',
   ].filter(Boolean)
   return <>
     {notes.length > 0 && <p className='px-3 pt-3 text-center text-sm text-grayTxt'>{notes.join(' ')}</p>}
     <p className='p-3 text-center text-sm text-grayTxt'>
       Prices can differ from the stock market, mostly when it is closed.
+      {/* The attribution CoinGecko's terms ask for. */}
+      {usesCoinGecko && <> <a href='https://www.coingecko.com/en/api' target='_blank' rel='noreferrer' className='underline'>
+        Powered by CoinGecko
+      </a></>}
     </p>
   </>
 }

@@ -1,5 +1,5 @@
 /**
- * USD price of a tokenized stock and its 24h change. Server only, read-only, no source needs a key.
+ * USD price of a tokenized stock and its 24h change. Server only, read-only, no source here needs a key.
  *
  * xStocks (ADR 0017): **per share**. Jupiter Price v3 (https://developers.jup.ag/docs/price), else the issuer's quote
  * (https://docs.xstocks.fi/apis/openapi). A DEX pool price is per raw token: never use one for them, their amount
@@ -11,8 +11,9 @@
  * Coinbase (ADR 0019): **per token**, so it is multiplied by tokens, never by shares. DefiLlama coins
  * (https://api-docs.defillama.com/llms.txt), else DexScreener (https://docs.dexscreener.com/api/reference).
  *
- * A bToken or a Coinbase token without a 24h change takes the one of the xStock of the same share (ADR 0025): the
- * routes ask for it here (`changeOnly`) and apply it, so a cached price stays its source's own.
+ * These are a token's own price. The backup for a token without one, or without a 24h change, is in `./stockBackup`
+ * (ADR 0026): a saved price stays its source's own. A saved price is served at once and read again behind the answer:
+ * only a token never priced, or not for long, waits for its source.
  */
 import { LRUCache } from 'lru-cache'
 import { base } from 'viem/chains'
@@ -21,7 +22,8 @@ import { fetchJson } from '@/adapters/fetchJson'
 import mallowConfig from '@/mallow.config'
 import type { BackedStockVersion, Quote, StockPrice } from '@/lib/stocks'
 import {
-  SHORT_CACHE_TTL_MS, STOCK_PRICE_CACHE_MAX_ENTRIES, STOCK_PRICE_CACHE_TTL_MS, STOCK_SOURCE_TIMEOUT_MS,
+  SHORT_CACHE_TTL_MS, SPLIT_CHECK_MAX_AGE_MS, SPLIT_CHECK_TTL_MS, STOCK_PRICE_CACHE_MAX_ENTRIES, STOCK_PRICE_CACHE_TTL_MS,
+  STOCK_PRICE_KEEP_MS, STOCK_PRICE_MAX_AGE_MS, STOCK_SOURCE_TIMEOUT_MS,
 } from './limits'
 
 export const JUPITER_PRICE_URL = 'https://api.jup.ag/price/v3'
@@ -48,12 +50,14 @@ export type JupiterEntry = {
   scaledUiConfig?: { newMultiplierEffectiveAt?: unknown };
 }
 
+/** When the token's multiplier changes, as Jupiter says. NaN without a date. */
+const multiplierAt = (entry: JupiterEntry | undefined) => Date.parse(String(entry?.scaledUiConfig?.newMultiplierEffectiveAt))
+
 /** Jupiter's answer for one mint, or null when it has no price we can use. */
 export function jupiterPrice(entry: JupiterEntry | undefined, now = Date.now()): StockPrice | null {
   if (!entry || !isPrice(entry.usdPrice)) return null
   if (typeof entry.liquidity !== 'number' || !(entry.liquidity >= MIN_LIQUIDITY_USD)) return null
-  const effectiveAt = Date.parse(String(entry.scaledUiConfig?.newMultiplierEffectiveAt))
-  const sinceMultiplier = now - effectiveAt // NaN without a date
+  const sinceMultiplier = now - multiplierAt(entry)
   const hidden = sinceMultiplier >= 0 && sinceMultiplier < CHANGE_HIDDEN_AFTER_MULTIPLIER_MS
   const percent = entry.priceChange24h
   const change = !hidden && typeof percent === 'number' && Number.isFinite(percent) && percent > -100 ? percent / 100 : null
@@ -88,22 +92,52 @@ export function hasSplitAround(body: CorporateActions, symbol: string, now = Dat
   })
 }
 
+/** Whether a split is close, by the symbol the corporate actions name. `split` undefined: the read failed. */
+const splits = new LRUCache<string, { split?: boolean; at: number }>({
+  max: STOCK_PRICE_CACHE_MAX_ENTRIES, ttl: SPLIT_CHECK_MAX_AGE_MS, ttlResolution: 0,
+})
+
+async function readSplit(symbol: string, signal = AbortSignal.timeout(STOCK_SOURCE_TIMEOUT_MS)): Promise<boolean> {
+  const url = `${mallowConfig.stockIssuers.xstocks.apiUrl}/corporate-actions/upcoming?symbol=${encodeURIComponent(symbol)}`
+    + '&pageSize=100&sortBy=createdTimeUtc&sortOrder=desc'
+  const split = hasSplitAround(await fetchJson<CorporateActions>(url, { signal }), symbol)
+  splits.set(symbol, { split, at: Date.now() })
+  return split
+}
+
+/**
+ * Whether a split of this token is close, for a backup price (ADR 0026). undefined: it couldn't be checked. An answer
+ * already read is given at once, and read again behind it after an hour.
+ */
+export async function splitNear(symbol: string): Promise<boolean | undefined> {
+  const known = splits.get(symbol)
+  const failed = (error: unknown) => {
+    console.error(`stock prices: split check failed for ${symbol}:`, (error as Error).message.slice(0, 200))
+    return undefined
+  }
+  if (!known) {
+    return readSplit(symbol).catch(error => {
+      splits.set(symbol, { at: Date.now() }, { ttl: SHORT_CACHE_TTL_MS })
+      return failed(error)
+    })
+  }
+  if (known.split !== undefined && Date.now() - known.at >= SPLIT_CHECK_TTL_MS) void readSplit(symbol).catch(failed)
+  return known.split
+}
+
 /**
  * The issuer's indicative USD price per share. null: it has none, or a split is too close. Throws when a read fails.
  * `splitSymbol`: the token the issuer's corporate actions name, when it isn't the priced one.
  */
 export async function fetchIssuerPrice(symbol: string, splitSymbol = symbol): Promise<number | null> {
   const api = mallowConfig.stockIssuers.xstocks.apiUrl
-  const encoded = encodeURIComponent(symbol)
   const signal = AbortSignal.timeout(STOCK_SOURCE_TIMEOUT_MS)
-  const [actions, data] = await Promise.all([
-    fetchJson<CorporateActions>(
-      `${api}/corporate-actions/upcoming?symbol=${encodeURIComponent(splitSymbol)}&pageSize=100&sortBy=createdTimeUtc&sortOrder=desc`,
-      { signal }),
-    fetchJson<{ quote?: unknown }>(`${api}/assets/${encoded}/price-data`, { signal }),
+  const [split, data] = await Promise.all([
+    readSplit(splitSymbol, signal),
+    fetchJson<{ quote?: unknown }>(`${api}/assets/${encodeURIComponent(symbol)}/price-data`, { signal }),
   ])
   assertShape(data && (data.quote === null || typeof data.quote === 'number'), `${symbol}: price-data quote`)
-  return !hasSplitAround(actions, splitSymbol) && isPrice(data.quote) ? data.quote : null
+  return !split && isPrice(data.quote) ? data.quote : null
 }
 
 export const DEFILLAMA_COINS_URL = 'https://coins.llama.fi'
@@ -172,66 +206,102 @@ export async function fetchDexScreenerPairs(chain: string, addresses: string[]):
   return body
 }
 
-type Token = { address: SolanaAddress; symbol: string }
+/**
+ * `failed`: there is no price because a read failed. `at`: when the price was read. `splitsAt`: when the token's
+ * multiplier changes, if known.
+ */
+type SavedPrice = { price: StockPrice; failed: boolean; at: number; freshUntil: number; splitsAt?: number }
 
-/** `failed`: there is no price because a read failed. */
-type CachedPrice = { price: StockPrice; failed: boolean }
-
-const cache = new LRUCache<string, CachedPrice>({
-  max: STOCK_PRICE_CACHE_MAX_ENTRIES,
-  ttl: STOCK_PRICE_CACHE_TTL_MS,
-  ttlResolution: 0, // and no allowStale: an old price is never served instead of a failed call
+const cache = new LRUCache<string, SavedPrice>({
+  max: STOCK_PRICE_CACHE_MAX_ENTRIES, ttl: STOCK_PRICE_KEEP_MS, ttlResolution: 0,
 })
+/** The reads running behind an answer, by token. */
+const behind = new Map<string, Promise<void>>()
 
 /** For tests. */
 export function clearStockPriceCache() {
   cache.clear()
+  splits.clear()
+  behind.clear()
 }
 
-/** The cached prices of these tokens, the ones still to read, and where to keep them. */
-function priceBatch<A extends string, T extends { address: A }>(tokens: T[], keyOf: (token: T) => string, force: boolean) {
+/** Resolves when the reads running behind answers are done. For tests. */
+export const stockPriceReadsDone = () => Promise.all(behind.values())
+
+/** Young enough, and no multiplier change since it was read: a saved price is never carried across a split. */
+const isUsable = ({ at, splitsAt = NaN }: SavedPrice, now: number) =>
+  now - at < STOCK_PRICE_MAX_AGE_MS && !(splitsAt > at && splitsAt <= now)
+
+/** `force`: read every source now. `hasBackup`: a token whose price has expired needn't wait when it has one. */
+type Options<T> = { force?: boolean; hasBackup?: (token: T) => boolean }
+/** `split`: one is close, so no saved price stands in. */
+type Save<T> = (token: T, price: StockPrice, readFailed: boolean, more?: { splitsAt?: number; split?: boolean }) => SavedPrice
+
+/**
+ * The prices of these tokens: saved ones at once, read again behind the answer when old; the others read now, by
+ * `read`. A failing source leaves the saved price in place.
+ */
+async function fromSaved<A extends string, T extends { address: A }>(
+  tokens: T[], keyOf: (token: T) => string, { force = false, hasBackup }: Options<T>,
+  read: (tokens: T[], save: Save<T>) => Promise<void>,
+) {
   const prices = new Map<A, StockPrice>()
   const failed = new Set<A>()
-  const keep = (address: A, entry: CachedPrice) => {
+  const keep = (address: A, entry: Pick<SavedPrice, 'price' | 'failed'>) => {
     prices.set(address, entry.price)
     if (entry.failed) failed.add(address)
   }
-  const missing = tokens.filter(token => {
-    const cached = force ? undefined : cache.get(keyOf(token))
-    if (cached) keep(token.address, cached)
-    return !cached
-  })
-  // After a failed call the result is only kept for a short time, to try again soon.
-  const store = (token: T, price: StockPrice, readFailed: boolean) => {
-    const entry = { price, failed: readFailed && price.price === null }
-    cache.set(keyOf(token), entry, { ttl: readFailed ? SHORT_CACHE_TTL_MS : STOCK_PRICE_CACHE_TTL_MS })
-    keep(token.address, entry)
+  const save: Save<T> = (token, price, readFailed, { splitsAt, split } = {}) => {
+    const key = keyOf(token)
+    const now = Date.now()
+    const saved = cache.get(key)
+    // After a failed call the result is only fresh for a short time, to try again soon.
+    const freshUntil = now + (readFailed ? SHORT_CACHE_TTL_MS : STOCK_PRICE_CACHE_TTL_MS)
+    const noPrice = price.price === null
+    const entry: SavedPrice = readFailed && noPrice && !split && saved && saved.price.price !== null && isUsable(saved, now)
+      ? { ...saved, freshUntil }
+      : { price, failed: readFailed && noPrice, at: now, freshUntil, splitsAt }
+    cache.set(key, entry)
+    return entry
   }
-  return { prices, failed, missing, store }
+
+  const now = Date.now()
+  const unread: T[] = []
+  const old: T[] = []
+  for (const token of tokens) {
+    const saved = force ? undefined : cache.get(keyOf(token))
+    // A failed read without a price is tried again: that token was never priced.
+    if (saved && isUsable(saved, now) && !(saved.failed && now >= saved.freshUntil)) {
+      keep(token.address, saved)
+      if (now >= saved.freshUntil) old.push(token)
+    } else if (saved && hasBackup?.(token)) {
+      keep(token.address, { price: NO_PRICE, failed: false })
+      old.push(token)
+    } else unread.push(token)
+  }
+
+  const again = old.filter(token => !behind.has(keyOf(token)))
+  if (again.length) {
+    const reading = read(again, save)
+      .catch(error => console.error('stock prices: refresh failed:', (error as Error).message.slice(0, 200)))
+      .finally(() => again.forEach(token => behind.delete(keyOf(token))))
+    again.forEach(token => behind.set(keyOf(token), reading))
+  }
+  await read(unread, (token, ...args) => {
+    const entry = save(token, ...args)
+    keep(token.address, entry)
+    return entry
+  })
+  return { prices, failed }
 }
 
-/** That Jupiter has no price for an xStock read only for its change. Not its price: the issuer wasn't asked. */
-const noChangeKey = (token: Token) => `no-change:${token.address}`
+type Token = { address: SolanaAddress; symbol: string }
 
-/**
- * mint → USD price **per share** of xStocks. Never throws: a token without a price has `price: null`, and is in `failed`
- * when that is because a read failed. `force` refetches.
- * `changeOnly`: xStocks wanted only for their 24h change (ADR 0025). They are read in the same Jupiter calls, without
- * the issuer's quote: one Jupiter can't price has no entry.
- */
-export async function getStockPrices(
-  tokens: Token[],
-  { force = false, changeOnly = [] }: { force?: boolean; changeOnly?: Token[] } = {}
-) {
-  const asked = new Set(tokens.map(token => token.address))
-  const extra = new Map(changeOnly.filter(token => !asked.has(token.address)).map(token => [token.address, token]))
-  const { prices, failed, missing, store } =
-    priceBatch<SolanaAddress, Token>([...tokens, ...extra.values()], token => `solana:${token.address}`, force)
-  const unread = missing.filter(token => asked.has(token.address) || force || !cache.has(noChangeKey(token)))
-
-  const fallbacks: { token: Token; jupiterFailed: boolean }[] = []
-  for (let i = 0; i < unread.length; i += JUPITER_BATCH) {
-    const batch = unread.slice(i, i + JUPITER_BATCH)
+/** Jupiter for these xStocks, then the issuer for the ones it can't price. */
+async function readXStockPrices<T extends Token>(tokens: T[], save: Save<T>) {
+  const fallbacks: { token: T; jupiterFailed: boolean; splitsAt: number }[] = []
+  for (let i = 0; i < tokens.length; i += JUPITER_BATCH) {
+    const batch = tokens.slice(i, i + JUPITER_BATCH)
     let answer: Record<string, JupiterEntry> = {}
     let jupiterFailed = false
     try {
@@ -242,43 +312,43 @@ export async function getStockPrices(
     }
     for (const token of batch) {
       const price = jupiterPrice(answer[token.address])
-      if (price) store(token, price, false)
-      else if (asked.has(token.address)) fallbacks.push({ token, jupiterFailed })
-      else {
-        cache.set(noChangeKey(token), { price: NO_PRICE, failed: false },
-          { ttl: jupiterFailed ? SHORT_CACHE_TTL_MS : STOCK_PRICE_CACHE_TTL_MS })
-      }
+      const splitsAt = multiplierAt(answer[token.address])
+      if (price) save(token, price, false, { splitsAt })
+      else fallbacks.push({ token, jupiterFailed, splitsAt })
     }
   }
 
   for (let i = 0; i < fallbacks.length; i += ISSUER_CONCURRENCY) {
-    await Promise.all(fallbacks.slice(i, i + ISSUER_CONCURRENCY).map(async ({ token, jupiterFailed }) => {
+    await Promise.all(fallbacks.slice(i, i + ISSUER_CONCURRENCY).map(async ({ token, jupiterFailed, splitsAt }) => {
       try {
         const quote = await fetchIssuerPrice(token.symbol)
-        store(token, quote === null ? NO_PRICE : { price: quote, priceSource: 'issuer', change24h: null }, jupiterFailed)
+        save(token, quote === null ? NO_PRICE : { price: quote, priceSource: 'issuer', change24h: null }, jupiterFailed,
+          { splitsAt, split: splits.get(token.symbol)?.split })
       } catch (error) {
         console.error(`stock prices: issuer failed for ${token.symbol}:`, (error as Error).message.slice(0, 200))
-        store(token, NO_PRICE, true)
+        save(token, NO_PRICE, true, { split: splits.get(token.symbol)?.split })
       }
     }))
   }
-  return { prices, failed }
+}
+
+/**
+ * mint → USD price **per share** of xStocks. Never throws: a token without a price has `price: null`, and is in `failed`
+ * when that is because a read failed.
+ */
+export function getStockPrices<T extends Token>(tokens: T[], options: Options<T> = {}) {
+  return fromSaved<SolanaAddress, T>(tokens, token => `solana:${token.address}`, options, readXStockPrices)
 }
 
 type EvmToken = { chainId: number; address: EvmAddressInternal; decimals: number }
 
-/**
- * address → USD price **per token** of Coinbase stocks (ADR 0019). Never throws: a token without a price has
- * `price: null`, and is in `failed` when that is because a read failed. `force` refetches.
- */
-export async function getCoinbaseStockPrices(tokens: EvmToken[], { force = false }: { force?: boolean } = {}) {
-  const idOf = ({ chainId, address }: EvmToken) => `${PRICE_CHAINS[chainId]}:${address}`
-  const { prices, failed, missing, store } = priceBatch<EvmAddressInternal, EvmToken>(
-    tokens, token => `${token.chainId}:${token.address.toLowerCase()}`, force)
+const idOf = ({ chainId, address }: EvmToken) => `${PRICE_CHAINS[chainId]}:${address}`
 
-  const fallbacks: { token: EvmToken; llamaFailed: boolean }[] = []
-  for (let i = 0; i < missing.length; i += DEFILLAMA_BATCH) {
-    const batch = missing.slice(i, i + DEFILLAMA_BATCH)
+/** DefiLlama for these Coinbase tokens, then DexScreener for the ones it can't price. */
+async function readCoinbasePrices<T extends EvmToken>(tokens: T[], save: Save<T>) {
+  const fallbacks: { token: T; llamaFailed: boolean }[] = []
+  for (let i = 0; i < tokens.length; i += DEFILLAMA_BATCH) {
+    const batch = tokens.slice(i, i + DEFILLAMA_BATCH)
     let answer = new Map<string, DefiLlamaEntry>()
     let llamaFailed = false
     try {
@@ -287,7 +357,7 @@ export async function getCoinbaseStockPrices(tokens: EvmToken[], { force = false
       llamaFailed = true
       console.error('stock prices: DefiLlama failed:', (error as Error).message.slice(0, 80))
     }
-    const priced: { token: EvmToken; price: number }[] = []
+    const priced: { token: T; price: number }[] = []
     for (const token of batch) {
       const price = defiLlamaPrice(answer.get(idOf(token).toLowerCase()), token.decimals)
       if (price === null) fallbacks.push({ token, llamaFailed })
@@ -305,7 +375,7 @@ export async function getCoinbaseStockPrices(tokens: EvmToken[], { force = false
     }
     for (const { token, price } of priced) {
       const change24h = fraction(changes.get(idOf(token).toLowerCase()))
-      store(token, { price, priceSource: 'defillama', change24h }, changesFailed)
+      save(token, { price, priceSource: 'defillama', change24h }, changesFailed)
     }
   }
 
@@ -320,37 +390,50 @@ export async function getCoinbaseStockPrices(tokens: EvmToken[], { force = false
     }
     for (const { token, llamaFailed } of batch) {
       const price = pairs && dexScreenerPrice(pairs, token.address)
-      store(token, price ?? NO_PRICE, llamaFailed || !pairs)
+      save(token, price ?? NO_PRICE, llamaFailed || !pairs)
     }
   }
+}
 
+/**
+ * address → USD price **per token** of Coinbase stocks (ADR 0019). Never throws: a token without a price has
+ * `price: null`, and is in `failed` when that is because a read failed.
+ */
+export async function getCoinbaseStockPrices<T extends EvmToken>(tokens: T[], options: Options<T> = {}) {
+  const { prices, failed } = await fromSaved<EvmAddressInternal, T>(
+    tokens, token => `${token.chainId}:${token.address.toLowerCase()}`, options, readCoinbasePrices)
   const quotes = new Map([...prices].map(([address, price]): [EvmAddressInternal, Quote] => [address, { ...price, per: 'token' }]))
   return { prices: quotes, failed }
 }
 
-/**
- * bToken symbol → USD price **per share** (issue #116): the issuer's indicative quote, with no 24h change. Never throws:
- * a token without a price has `price: null`. `force` refetches.
- */
-export async function getBackedStockPrices(
-  tokens: Pick<BackedStockVersion, 'quoteSymbol' | 'replacedBy'>[],
-  { force = false }: { force?: boolean } = {}
-) {
-  // One price per product, whatever the chain, wrapped or not: here its symbol stands for an address.
-  const products = [...new Map(tokens.map(({ quoteSymbol, replacedBy }) =>
-    [quoteSymbol, { address: quoteSymbol, splitSymbol: replacedBy ?? quoteSymbol }])).values()]
-  const { prices, missing, store } =
-    priceBatch<string, typeof products[number]>(products, token => `backed:${token.address}`, force)
+type Product<T> = { address: string; splitSymbol: string; token: T }
 
-  await Promise.all(missing.map(async token => {
+async function readBackedPrices<T>(products: Product<T>[], save: Save<Product<T>>) {
+  await Promise.all(products.map(async product => {
+    const { address: symbol, splitSymbol } = product
     try {
-      const quote = await fetchIssuerPrice(token.address, token.splitSymbol)
-      store(token, quote === null ? NO_PRICE : { price: quote, priceSource: 'issuer', change24h: null }, false)
+      const quote = await fetchIssuerPrice(symbol, splitSymbol)
+      save(product, quote === null ? NO_PRICE : { price: quote, priceSource: 'issuer', change24h: null }, false)
     } catch (error) {
-      console.error(`stock prices: issuer failed for ${token.address}:`, (error as Error).message.slice(0, 200))
-      store(token, NO_PRICE, true)
+      console.error(`stock prices: issuer failed for ${symbol}:`, (error as Error).message.slice(0, 200))
+      save(product, NO_PRICE, true, { split: splits.get(splitSymbol)?.split })
     }
   }))
+}
 
-  return new Map([...prices].map(([symbol, price]): [string, Quote] => [symbol, { ...price, per: 'share' }]))
+/**
+ * bToken symbol → USD price **per share** (issue #116): the issuer's indicative quote, with no 24h change. Never throws:
+ * a token without a price has `price: null`.
+ */
+export async function getBackedStockPrices<T extends Pick<BackedStockVersion, 'quoteSymbol' | 'replacedBy'>>(
+  tokens: T[], { force, hasBackup }: Options<T> = {}
+) {
+  // One price per product, whatever the chain, wrapped or not: here its symbol stands for an address.
+  const products = [...new Map(tokens.map(token =>
+    [token.quoteSymbol, { address: token.quoteSymbol, splitSymbol: token.replacedBy ?? token.quoteSymbol, token }])).values()]
+  const { prices, failed } = await fromSaved<string, Product<T>>(products, product => `backed:${product.address}`,
+    { force, hasBackup: hasBackup && (product => hasBackup(product.token)) }, readBackedPrices)
+
+  const quotes = new Map([...prices].map(([symbol, price]): [string, Quote] => [symbol, { ...price, per: 'share' }]))
+  return { prices: quotes, failed }
 }
