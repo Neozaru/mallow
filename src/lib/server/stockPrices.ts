@@ -233,7 +233,7 @@ const isUsable = ({ at, splitsAt = NaN }: SavedPrice, now: number) =>
   now - at < STOCK_PRICE_MAX_AGE_MS && !(splitsAt > at && splitsAt <= now)
 
 /** `force`: read every source now. `hasBackup`: a token whose price has expired needn't wait when it has one. */
-type Options<T> = { force?: boolean; hasBackup?: (token: T) => boolean }
+type Options<T> = { force?: boolean; hasBackup?: (token: T) => Promise<boolean> }
 /** `split`: one is close, so no saved price stands in. */
 type Save<T> = (token: T, price: StockPrice, readFailed: boolean, more?: { splitsAt?: number; split?: boolean }) => SavedPrice
 
@@ -268,13 +268,18 @@ async function fromSaved<A extends string, T extends { address: A }>(
   const now = Date.now()
   const unread: T[] = []
   const old: T[] = []
-  for (const token of tokens) {
+  // Asked together: a split may have to be read.
+  const looked = await Promise.all(tokens.map(async token => {
     const saved = force ? undefined : cache.get(keyOf(token))
     // A failed read without a price is tried again: that token was never priced.
-    if (saved && isUsable(saved, now) && !(saved.failed && now >= saved.freshUntil)) {
-      keep(token.address, saved)
-      if (now >= saved.freshUntil) old.push(token)
-    } else if (saved && hasBackup?.(token)) {
+    const usable = saved && isUsable(saved, now) && !(saved.failed && now >= saved.freshUntil) ? saved : undefined
+    return { token, usable, backedUp: !usable && !!saved && !!await hasBackup?.(token) }
+  }))
+  for (const { token, usable, backedUp } of looked) {
+    if (usable) {
+      keep(token.address, usable)
+      if (now >= usable.freshUntil) old.push(token)
+    } else if (backedUp) {
       keep(token.address, { price: NO_PRICE, failed: false })
       old.push(token)
     } else unread.push(token)

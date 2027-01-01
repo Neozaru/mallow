@@ -431,6 +431,21 @@ describe('the backup price (ADR 0026)', () => {
     await stockPriceReadsDone()
     expect(row(await call([WALLET]), 'AAPLx').priceSource).toBe('jupiter')
   })
+
+  it.each([
+    ['a split is close', () => { upcoming = [{ caType: 'ForwardSplit', effectiveTimeUtc: '2026-12-30T00:00:00Z' }] }],
+    ['splits cannot be checked', () => { failing = ['corporate-actions'] }],
+  ])('reads the source of an expired price when %s, as the backup is refused', async (_, refuse) => {
+    gecko = [geckoStock('aapl', 'Apple', 340)]
+    await call([WALLET])
+    await loadCoinGecko(['aapl'])
+    vi.advanceTimersByTime(STOCK_PRICE_MAX_AGE_MS + 1)
+    refuse()
+    expect(row(await call([WALLET]), 'AAPLx')).toMatchObject({ price: 343.5559888949208, priceSource: 'jupiter' })
+    // The same in Explore.
+    vi.advanceTimersByTime(STOCK_PRICE_MAX_AGE_MS + 1)
+    expect((await getPrices([AAPLX])).body.prices[key(AAPLX)].priceSource).toBe('jupiter')
+  })
 })
 
 async function callRoute<T>(route: typeof listHandler, method: string, body?: unknown, ip = '1.2.3.4') {

@@ -28,7 +28,8 @@ and a 24h change of the **tokenized** stock, combined over its issuers, not the 
 - **Ticker and name** must both match. Names match when one's words start the other's, legal words aside. Six popular
   ones are written otherwise (AMD, GLD, MSTR, QQQ, SPY, TQQQ): both names are listed in `coingeckoStocks.ts`.
 - **Splits:** no backup price or change within 2 days of a split in the issuer's corporate actions, or when they can't
-  be checked. A Coinbase stock is checked through the xStock of the same ISIN.
+  be checked. A Coinbase stock is checked through the xStock of the same ISIN: while the xStocks list has never been
+  read, it has no backup.
 - **Memory only**, dropped after 24 h without a refresh. Never PostgreSQL.
 
 ## Refresh and budget
@@ -53,6 +54,9 @@ Each server that has the key spends its own budget: with one key on staging and 
 | 60 s to 1 h | serves it at once, reads the source behind |
 | over 1 h, with a CoinGecko price | serves CoinGecko's `*` at once, reads the source behind |
 | over 1 h without one, or never read | reads the source first |
+
+"With a CoinGecko price" means one that may be shown: near a split, or when splits can't be checked, the source is read
+first.
 
 - **1 h:** an unmarked price shouldn't be much older than that.
 - A source that fails leaves the saved price, up to the same 1 h. One that answers "no price" removes it.

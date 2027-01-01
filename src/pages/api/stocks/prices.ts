@@ -3,7 +3,7 @@ import mallowConfig from '@/mallow.config'
 import { readUiMultipliers, sharesPerToken } from '@/lib/server/evmStockBalances'
 import { featureOff } from '@/lib/server/features'
 import { rateLimited } from '@/lib/server/rateLimit'
-import { hasBackup, withBackup, type Quoted } from '@/lib/server/stockBackup'
+import { hasBackup, splitSymbolOf, withBackup, type Quoted } from '@/lib/server/stockBackup'
 import { getStockLists, getXStocksByIsin } from '@/lib/server/stockList'
 import { getCoinbaseStockPrices, getStockPrices, NO_PRICE } from '@/lib/server/stockPrices'
 import { BadRequestError, parseAddress, parseArray, parseSolanaAddress } from '@/lib/server/validate'
@@ -33,7 +33,8 @@ type Priced = Quoted & { key: string }
 
 /** xStocks: their sources price per share (ADR 0017). */
 async function priceXStocks(tokens: Asked<XStockVersion>[]): Promise<Priced[]> {
-  const { prices, failed } = await getStockPrices(tokens.map(({ version }) => version), { hasBackup })
+  const { prices, failed } = await getStockPrices(
+    tokens.map(({ version }) => version), { hasBackup: version => hasBackup(version, version.symbol) })
   return tokens.map(({ key, version }) => ({
     key, stock: version, splitSymbol: version.symbol,
     quote: { ...prices.get(version.address)!, per: 'share' }, failed: failed.has(version.address),
@@ -44,14 +45,18 @@ async function priceXStocks(tokens: Asked<XStockVersion>[]): Promise<Priced[]> {
  * Coinbase: its sources price per token, so a price per share needs the token's multiplier (ADR 0019). Without it there
  * is no price of the token's own, never the price of a token.
  */
-async function priceCoinbase(tokens: Asked<CoinbaseStockVersion>[], byIsin: Map<string, XStockVersion>): Promise<Priced[]> {
-  const { prices, failed } = await getCoinbaseStockPrices(tokens.map(({ version }) => version), { hasBackup })
+async function priceCoinbase(
+  tokens: Asked<CoinbaseStockVersion>[], byIsin: Map<string, XStockVersion> | null,
+): Promise<Priced[]> {
+  const { prices, failed } = await getCoinbaseStockPrices(
+    tokens.map(({ version }) => version),
+    { hasBackup: version => hasBackup(version, splitSymbolOf(byIsin, version.isin)) })
   const priced = tokens.filter(({ version }) => prices.get(version.address)!.price !== null)
   const multipliers = await readUiMultipliers(
     mallowConfig.stockIssuers.coinbase.chainId, priced.map(({ version }) => version.address))
   const multiplierOf = new Map(priced.map(({ version }, i) => [version.address, multipliers[i]]))
   return tokens.map(({ key, version }) => {
-    const asked = { key, stock: version, splitSymbol: byIsin.get(version.isin)?.symbol }
+    const asked = { key, stock: version, splitSymbol: splitSymbolOf(byIsin, version.isin) }
     const own = prices.get(version.address)!
     const noPrice: Quote = { ...NO_PRICE, per: 'share' }
     if (own.price === null) return { ...asked, quote: noPrice, failed: failed.has(version.address) }
@@ -104,7 +109,7 @@ export async function readStockPrices(asked: StockToken[]): Promise<StockPricesR
   }
 
   // A split of a Coinbase stock is announced for the xStock of the same share (ADR 0026).
-  const byIsin = coinbase.length ? await getXStocksByIsin() : new Map<string, XStockVersion>()
+  const byIsin = coinbase.length ? await getXStocksByIsin() : null
   const own = (await Promise.all([priceXStocks(xstocks), priceCoinbase(coinbase, byIsin)])).flat()
   const quotes = await withBackup(own)
 

@@ -341,6 +341,15 @@ describe('POST /api/stocks with EVM wallets', () => {
     expect(row(answer, 'AAPLc').amount).toBeCloseTo(350.36738837, 6)
     expect(answer.body.failures.prices).toEqual(['AAPLc'])
   })
+
+  it('takes no backup while the xStocks list, which says where to check splits, was never read (ADR 0026)', async () => {
+    failing = ['/assets?page=']
+    llama = {}
+    pairs = []
+    gecko = [geckoStock('sndk', 'SanDisk', 88, 6)]
+    expect(row(await call([SNDK_POOL]), 'SNDKc')).toMatchObject({ price: null, priceSource: null })
+    expect((await getPrices([onBase(SNDKC)])).body.prices[`8453:${SNDKC}`].price).toBeNull()
+  })
 })
 
 async function callRoute<T>(route: typeof listHandler, method: string, body?: unknown) {
