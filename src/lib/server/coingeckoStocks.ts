@@ -11,7 +11,7 @@
  * when a visitor needs its backup price.
  */
 import { LRUCache } from 'lru-cache'
-import { assertShape } from '@/adapters/errors'
+import { assertShape, type AdapterError } from '@/adapters/errors'
 import { fetchJson } from '@/adapters/fetchJson'
 import { sameCompany, type StockPrice } from '@/lib/stocks'
 import { isFeatureOn } from './features'
@@ -129,12 +129,14 @@ async function readNow(tickers: string[]): Promise<void> {
     }
     state.failures = 0
   } catch (error) {
-    const message = (error as Error).message
+    const { message, source } = error as AdapterError
     // Slower after each failure, from the interval itself after a 429.
     const first = message.includes('HTTP 429') ? intervalMs() : SHORT_CACHE_TTL_MS
     state.blockedUntil = Date.now() + Math.min(first * 2 ** state.failures++, COINGECKO_MAX_BACKOFF_MS)
     const key = apiKey()
-    console.error('stock prices: CoinGecko failed:', (key ? message.replaceAll(key, '***') : message).slice(0, 120))
+    // Without the URL: its tickers would push the HTTP status out of the line.
+    const reason = source ? message.replace(` ${source}`, '') : message
+    console.error('stock prices: CoinGecko failed:', (key ? reason.replaceAll(key, '***') : reason).slice(0, 120))
   }
 }
 

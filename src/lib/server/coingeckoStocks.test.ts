@@ -123,7 +123,9 @@ describe('CoinGecko stocks', () => {
     status = 200
     await vi.advanceTimersByTimeAsync(COINGECKO_REFRESH_INTERVAL_MS)
     expect(fetchMock).toHaveBeenCalledTimes(5)
-    expect(JSON.stringify(vi.mocked(console.error).mock.calls)).not.toContain('secret-key')
+    const logged = JSON.stringify(vi.mocked(console.error).mock.calls)
+    expect(logged).toContain('HTTP 429') // not cut off after a long URL
+    expect(logged).not.toContain('secret-key')
   })
 
   it('takes the interval from COINGECKO_REFRESH_MINUTES', async () => {
