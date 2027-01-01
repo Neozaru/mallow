@@ -53,7 +53,7 @@ const SourcesDialog = ({ settings, onClose, onAdd, onReplace, onChange }: Source
   }
 
   return (
-    <Modal title='Sources' onClose={onClose}>
+    <Modal title='Watchlist'onClose={onClose}>
       <div className='pb-4'>
         <ActionButton text='+ Add' callback={onAdd} />
       </div>

@@ -32,6 +32,9 @@ type Shot = {
   open?:(page: Page) => Promise<void>; // for what only shows after a click: a dialog, a warning
 }
 
+// The base build may still call the Watchlist button "Sources" (docs/cleanup.md).
+const openWatchlist = (page: Page) => page.getByRole('button', { name: /^(Watchlist|Sources)/ }).click()
+
 // A change that shows only in a dialog or a warning needs its own line here, with `open`.
 const shots: Shot[] = [
   { name: 'dashboard', path: `/dashboard/${testAddresses[0]}`, table: true },
@@ -46,20 +49,20 @@ const shots: Shot[] = [
   },
   {
     name: 'add-dialog', path: '/dashboard', addresses: layoutAddresses, table: true,
-    // "+ Add" is in the Sources dialog. The base build may still have it on the page.
+    // "+ Add" is in the Watchlist dialog. The base build may still have it on the page.
     open: async page => {
       const add = page.getByRole('button', { name: '+ Add' })
-      if (!await add.isVisible()) await page.getByRole('button', { name: /^Sources/ }).click()
+      if (!await add.isVisible()) await openWatchlist(page)
       await add.click()
     },
   },
   {
     name: 'sources-dialog', path: '/dashboard', addresses: layoutAddresses, table: true,
-    open: page => page.getByRole('button', { name: /^Sources/ }).click(),
+    open: openWatchlist,
   },
   {
     name: 'sources-dialog-connected', path: '/dashboard', addresses: layoutAddresses, wallet: layoutAddresses[0], table: true,
-    open: page => page.getByRole('button', { name: /^Sources/ }).click(),
+    open: openWatchlist,
   },
   { name: 'explore', path: '/explore', table: true },
   { name: 'explore-old-data', path: '/explore', table: true, old: 'aave-v3' },

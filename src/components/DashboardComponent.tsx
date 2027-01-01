@@ -125,7 +125,7 @@ const PortfolioView = ({ settings, onSources, checkAnother }: PortfolioViewProps
   // Small to look at, but 44px high to tap.
   const sourcesButton = <button type='button' className='group flex min-h-11 flex-none cursor-pointer items-center' onClick={onSources}>
     <span className='rounded border border-[#B89F7D] px-2 py-1 text-sm group-hover:border-primary'>
-      Sources ({SettingsService.countSources(settings)})
+      Watchlist ({SettingsService.countSources(settings)})
     </span>
   </button>
 
@@ -203,7 +203,7 @@ function DashboardComponent() {
     closeDialog()
   }, [reload, closeDialog])
 
-  // "+ Add" is in the Sources dialog: that is where it leads back.
+  // "+ Add" is in the Watchlist dialog: that is where it leads back.
   const onAdded = useCallback((exchange?: ExchangeId) => {
     reload(exchange ? [exchange] : [])
     showSources()

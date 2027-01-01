@@ -29,8 +29,8 @@ test.afterEach(async ({}, testInfo) => {
 
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
 const header = (page: Page) => page.getByTestId('header')
-// The saved portfolio has no title: only its view has the Sources button.
-const portfolioView = (page: Page) => page.getByRole('button', { name: /^Sources \(\d+\)$/ })
+// The saved portfolio has no title: only its view has the Watchlist button.
+const portfolioView = (page: Page) => page.getByRole('button', { name: /^Watchlist \(\d+\)$/ })
 const dialog = (page: Page) => page.getByRole('dialog')
 // Exact: Next's hidden route announcer can repeat the title, badge included.
 const notSaved = (page: Page) => header(page).getByText('not saved', { exact: true })
@@ -73,15 +73,15 @@ async function watchAnother(page: Page, label: string) {
   await expect(page.getByLabel(label)).toBeInViewport()
 }
 
-/** "+ Add" is in the Sources dialog. */
+/** "+ Add" is in the Watchlist dialog. */
 async function openAdd(page: Page) {
   await portfolioView(page).click()
   await button(page, '+ Add').click()
 }
 
-/** Once something is added, the Sources dialog is back, with `count` sources in its list. */
+/** Once something is added, the Watchlist dialog is back, with `count` sources in its list. */
 async function expectAdded(page: Page, count: number) {
-  await expect(page.getByRole('dialog', { name: 'Sources' })).toBeVisible()
+  await expect(page.getByRole('dialog', { name: 'Watchlist' })).toBeVisible()
   await expect(dialog(page).getByTestId('source')).toHaveCount(count)
 }
 
@@ -203,7 +203,7 @@ test('First visit: check an address, save it, reload', async ({ page }) => {
   await button(page, 'Save to my portfolio').click()
   await expect(page).toHaveURL(/\/dashboard$/)
   await page.reload()
-  await expect(button(page, 'Sources (1)')).toBeVisible()
+  await expect(button(page, 'Watchlist (1)')).toBeVisible()
   await expect(page.getByText('My portfolio'), 'the saved portfolio has no title').toHaveCount(0)
   await waitUntilLoaded(page, TIMEOUT)
   await expectPositionsOf(page, testAddresses[0])
@@ -271,8 +271,8 @@ test('After a refresh, the Dashboard stays at its top', async ({ page }) => {
 test('Add and remove a wallet', async ({ page }) => {
   await watchAddresses(page, [testAddresses[0]])
   await page.goto('/dashboard')
-  await expect(button(page, '+ Add'), '"+ Add" is only in the Sources dialog').toHaveCount(0)
-  // Closing Add leads back to Sources.
+  await expect(button(page, '+ Add'), '"+ Add" is only in the Watchlist dialog').toHaveCount(0)
+  // Closing Add leads back to the Watchlist.
   await openAdd(page)
   await button(page, 'Close').click()
   await expectAdded(page, 1)
@@ -288,7 +288,7 @@ test('Add and remove a wallet', async ({ page }) => {
   await waitUntilLoaded(page, TIMEOUT)
   await expectPositionsOf(page, testAddresses[1])
 
-  await button(page, 'Sources (2)').click()
+  await button(page, 'Watchlist (2)').click()
   await expect(dialog(page)).toContainText('Saved only in this browser')
   await expectNoHorizontalScroll(page)
   await button(page, `Remove wallet ${testAddresses[1]}`).click()
@@ -324,7 +324,7 @@ test('A connected wallet is shown, and saved only on demand', async ({ page, isM
   await button(page, 'Connect wallet').click()
   await pickTestWallet(page)
   await button(page, 'Save to my portfolio').click()
-  await expect(button(page, 'Sources (1)')).toBeVisible()
+  await expect(button(page, 'Watchlist (1)')).toBeVisible()
 })
 
 test('Add a wallet by connecting it', async ({ page, isMobile }) => {
@@ -336,7 +336,7 @@ test('Add a wallet by connecting it', async ({ page, isMobile }) => {
   await button(page, 'Wallet').click()
   await button(page, 'Connect wallet').click()
   await pickTestWallet(page)
-  await expect(button(page, 'Sources (2)')).toBeVisible()
+  await expect(button(page, 'Watchlist (2)')).toBeVisible()
   await expectAdded(page, 2)
 })
 
@@ -346,7 +346,7 @@ test('Add, replace and remove an exchange', async ({ page }) => {
   await page.goto('/dashboard')
   await addBinance(page, 'first-key', 'first-secret')
   // The exchange alone, so that the total is its balance.
-  await button(page, 'Sources (2)').click()
+  await button(page, 'Watchlist (2)').click()
   await button(page, `Remove wallet ${testAddresses[0]}`).click()
   await button(page, 'Close').click()
   await expect(page.getByTestId('total-balance')).toHaveText('$1,234', { timeout: TIMEOUT })
@@ -354,12 +354,12 @@ test('Add, replace and remove an exchange', async ({ page }) => {
   await openAdd(page)
   await button(page, 'Exchange').click()
   await expect(button(page, 'Binance · Already added')).toBeDisabled()
-  await button(page, 'Close').click() // back to Sources
+  await button(page, 'Close').click() // back to the Watchlist
   await button(page, 'Close').click()
 
   // New keys: what was read with the old ones is read again.
   await mockBinance(page, '4321')
-  await button(page, 'Sources (1)').click()
+  await button(page, 'Watchlist (1)').click()
   await button(page, 'Replace Binance keys').click()
   await expect(page.getByLabel('Binance API Key')).toHaveValue('')
   await page.getByLabel('Binance API Key').fill('second-key')
@@ -378,7 +378,7 @@ test('Add, replace and remove an exchange', async ({ page }) => {
   await expect(page.getByTestId('table-row').filter({ hasText: 'Binance' })).toHaveCount(1)
   await button(page, 'Remove Binance').click()
   await button(page, 'Close').click()
-  await expect(button(page, 'Sources (1)')).toBeVisible()
+  await expect(button(page, 'Watchlist (1)')).toBeVisible()
   await expect(page.getByTestId('table-row').filter({ hasText: 'Binance' })).toHaveCount(0)
   expect((await readSettings(page)).apiKeys).toMatchObject({ binanceApiKey: '', binanceApiSecret: '' })
 })
@@ -387,7 +387,7 @@ test('A connected wallet can be disconnected from a portfolio', async ({ page })
   await installWallet(page, testAddresses[1], { connected: true }) // connected, but not saved
   await watchAddresses(page, [testAddresses[0]])
   await page.goto('/dashboard')
-  await button(page, 'Sources (1)').click()
+  await button(page, 'Watchlist (1)').click()
   await expect(dialog(page)).toContainText('Connected wallet')
   await expectNoHorizontalScroll(page)
   const saved = await readSettings(page)
@@ -520,7 +520,7 @@ test('Add and remove a manual position with a decimal amount', async ({ page }) 
   }])
   await expectNoBrokenText(page)
 
-  await button(page, 'Sources (1)').click()
+  await button(page, 'Watchlist (1)').click()
   await button(page, 'Remove RealT').click()
   await expect(page.getByText('Welcome to Mallow')).toBeVisible()
   expect((await readSettings(page)).manualPositions).toEqual([])
@@ -588,7 +588,7 @@ for (const path of ['/pro', '/settings']) {
     await page.goto(path)
     await expect(page).toHaveURL(/\/dashboard$/)
     await expect(portfolioView(page)).toBeVisible()
-    await expect(button(page, 'Sources (2)')).toBeVisible()
+    await expect(button(page, 'Watchlist (2)')).toBeVisible()
     await waitUntilLoaded(page, TIMEOUT)
     await expect(page.getByTestId('table-row').filter({ hasText: 'RealT' })).toHaveCount(1)
     await expectPositionsOf(page, testAddresses[0])
@@ -608,14 +608,14 @@ test('Saved exchange keys never appear on the page', async ({ page }) => {
   await page.goto('/dashboard')
   await expect(page.getByTestId('failed-sources')).toContainText('Binance', { timeout: TIMEOUT })
   await expectNoKey()
-  await button(page, 'Sources (7)').click()
+  await button(page, 'Watchlist (7)').click()
   await expect(dialog(page)).toContainText('Kraken')
   await expectNoKey()
   for (const name of ['Coinbase', 'Binance', 'Kraken', 'Bitstamp', 'OKX EEA']) {
     await button(page, `Replace ${name} keys`).click()
     await expectNoKey()
     await button(page, 'Close').click()
-    await button(page, 'Sources (7)').click()
+    await button(page, 'Watchlist (7)').click()
   }
 })
 
@@ -658,7 +658,7 @@ test('A Solana wallet: check it, save it, remove it', async ({ page }) => {
   await waitUntilLoaded(page, TIMEOUT)
   await expectSolanaSpot(page)
   expect((await readSettings(page)).onChainAccounts).toEqual([{ address: solanaWallet.address, chainType: 'solana' }])
-  await button(page, 'Sources (1)').click()
+  await button(page, 'Watchlist (1)').click()
   await button(page, `Remove wallet ${solanaWallet.address}`).click()
   await expect(page.getByText('Welcome to Mallow')).toBeVisible()
 })
@@ -826,9 +826,9 @@ test('Stocks tab: each stock, its own total, and the currency of both tabs', asy
   await expect(page.getByTestId('stocks-total')).toHaveText(usd(sum))
   await expect(page.getByTestId('stocks-change'))
     .toHaveText(`${signOf(change)}${usd(change)} (${signOf(change)}${Math.abs(change / before * 100).toFixed(2)}%) 24h`)
-  // Same wallets, same Sources button.
+  // Same wallets, same Watchlist button.
   await expect(button(page, '+ Add')).toHaveCount(0)
-  await expect(button(page, `Sources (${stockAddresses.length})`)).toBeVisible()
+  await expect(button(page, `Watchlist (${stockAddresses.length})`)).toBeVisible()
   await expect(page.getByTestId('failed-stocks')).toHaveCount(0)
   await expectNoBrokenText(page)
   await expectNoHorizontalScroll(page)
@@ -848,8 +848,8 @@ test('Stocks tab: each stock, its own total, and the currency of both tabs', asy
   await expect(tab(page, 'Stable')).toHaveAttribute('aria-selected', 'true')
 })
 
-// Issue #164: the Sources button is at the top right, on the row of the total.
-test('The Sources button keeps its place in both tabs, also on a screen 320px wide', async ({ page, isMobile }) => {
+// Issue #164: the Watchlist button is at the top right, on the row of the total.
+test('The Watchlist button keeps its place in both tabs, also on a screen 320px wide', async ({ page, isMobile }) => {
   if (isMobile) await page.setViewportSize({ width: 320, height: 640 })
   await watchAddresses(page, stockAddresses)
   // Ten manual positions on top of the wallets: a total of six digits or more, and a source count of two.
@@ -865,7 +865,7 @@ test('The Sources button keeps its place in both tabs, also on a screen 320px wi
   await waitUntilLoaded(page, TIMEOUT)
   expect(parseNumber(await page.getByTestId('total-balance').innerText())).toBeGreaterThan(100_000)
 
-  const sources = button(page, `Sources (${stockAddresses.length + 10})`)
+  const sources = button(page, `Watchlist (${stockAddresses.length + 10})`)
   const place = (await sources.boundingBox())!
   expect(place.height, 'high enough to tap').toBeGreaterThanOrEqual(44)
   const onItsRow = async (totalTestId: string) => {
@@ -1077,9 +1077,9 @@ test('While the Dashboard loads, placeholders show where the content will appear
   await page.goto('/dashboard')
 
   await expectPlaceholders(page)
-  // The Sources button is already there: its count is the only number.
-  await expect(button(page, `Sources (${layoutAddresses.length})`)).toBeVisible()
-  expect((await header(page).innerText()).replace(/Sources \(\d+\)/, ''), 'no number before the data').not.toMatch(/\d/)
+  // The Watchlist button is already there: its count is the only number.
+  await expect(button(page, `Watchlist (${layoutAddresses.length})`)).toBeVisible()
+  expect((await header(page).innerText()).replace(/Watchlist \(\d+\)/, ''), 'no number before the data').not.toMatch(/\d/)
   await expect(page.getByTestId('table-row')).toHaveCount(0)
   await expect(tab(page, 'Stocks')).toBeDisabled()
   await expect(tab(page, 'Stocks')).toHaveAttribute('aria-busy', 'true')
@@ -1547,7 +1547,7 @@ test.describe('With a database, the portfolio is saved on the server', () => {
       onChainAccounts: [{ address: testAddresses[0], chainType: 'evm' }, { address: testAddresses[1], chainType: 'evm' }],
     }
     await page.goto('/dashboard')
-    await button(page, 'Sources (2)').click()
+    await button(page, 'Watchlist (2)').click()
     await expect(dialog(page)).toContainText(SERVER_SENTENCE)
     await expectNoHorizontalScroll(page)
 
@@ -1583,7 +1583,7 @@ test.describe('With a database, the portfolio is saved on the server', () => {
     await dialog(page).getByLabel('Wallet address').fill(testAddresses[1])
     await button(page, 'Add').click()
     await page.reload()
-    await expect(button(page, 'Sources (2)')).toBeVisible()
+    await expect(button(page, 'Watchlist (2)')).toBeVisible()
 
     expect(errors.filter(error => !error.endsWith('/api/portfolio: HTTP 503'))).toEqual([])
     errors.length = 0
@@ -1595,7 +1595,7 @@ test('Without a database, the browser asks for no saved portfolio', async ({ pag
   page.on('request', request => { if (request.url().includes('/api/portfolio')) asked.push(request.method()) })
   await watchAddresses(page, [testAddresses[0]])
   await page.goto('/dashboard')
-  await button(page, 'Sources (1)').click()
+  await button(page, 'Watchlist (1)').click()
   await expect(dialog(page)).toContainText('Saved only in this browser.')
   expect(asked).toEqual([])
 })
@@ -1609,7 +1609,7 @@ test.describe('With FEATURE_REMOTE_SETTINGS=off', () => {
     page.on('request', sent => { if (sent.url().includes('/api/portfolio')) asked.push(sent.method()) })
     await watchAddresses(page, [testAddresses[0]])
     await page.goto('/dashboard')
-    await button(page, 'Sources (1)').click()
+    await button(page, 'Watchlist (1)').click()
     await expect(dialog(page)).toContainText('Saved only in this browser.')
     expect(asked).toEqual([])
     expect((await request.get('/api/portfolio')).status()).toBe(404)
