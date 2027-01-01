@@ -766,8 +766,10 @@ const originOf = ({ issuer, chainId }: { issuer: keyof typeof issuerNames; chain
 const sumOf = (values: number[]) => values.reduce((acc, value) => acc + value, 0)
 const usd = (value: number) => `$${Math.round(Math.abs(value)).toLocaleString('en-US')}`
 const signOf = (value: number) => value < 0 ? '−' : '+'
-/** The note under a table of stocks: what `*` means (ADR 0025). */
+/** The note under a table of stocks: what `*` means (ADR 0025, 0026). */
 const MARK_NOTE = '* not a market price of this token'
+/** A price with a `*`: the issuer's quote, or the backup. */
+const isMarkedPrice = (priceSource: string | null) => priceSource === 'issuer' || priceSource === 'coingecko'
 
 /** The lines of each cell of a stock's row. The Account one is only there on wider screens, in the portfolio view. */
 async function readStockRow(row: Locator) {
@@ -808,8 +810,8 @@ test('Stocks tab: each stock, its own total, and the currency of both tabs', asy
     expect(price).toHaveLength(2)
     expect(parseNumber(price[1])).toBeCloseTo(stock.amount, 1)
     expect(total).toEqual([usd(stock.value), stock.change === null ? '—'
-      : `${stock.changeFromXStock ? '*' : ''}${signOf(stock.change)}${Math.abs(stock.change24h! * 100).toFixed(2)}%`])
-    expect(price[0].startsWith('*')).toBe(stock.priceSource === 'issuer')
+      : `${stock.changeFromBackup ? '*' : ''}${signOf(stock.change)}${Math.abs(stock.change24h! * 100).toFixed(2)}%`])
+    expect(price[0].startsWith('*')).toBe(isMarkedPrice(stock.priceSource))
     // The issuer's logo, really drawn.
     const logo = rows.nth(i).locator('img')
     await expect(logo).toHaveAttribute('src', stock.logo!)
@@ -819,6 +821,9 @@ test('Stocks tab: each stock, its own total, and the currency of both tabs', asy
   // bTokens only have the issuer's price.
   await expect(page.getByText(MARK_NOTE)).toBeVisible()
   await expect(page.getByText('not counted')).toHaveCount(0)
+  // The attribution CoinGecko asks for, where its prices are used (ADR 0026).
+  const backedUp = recordedStocks.some(s => s.priceSource === 'coingecko' || s.changeFromBackup)
+  await expect(page.getByRole('link', { name: 'Powered by CoinGecko' })).toHaveCount(backedUp ? 1 : 0)
   const sum = sumOf(recordedStocks.map(s => s.value))
   const withChange = recordedStocks.filter(s => s.change !== null)
   const change = sumOf(withChange.map(s => s.change!))
@@ -962,7 +967,7 @@ test('An EVM wallet opens the Stocks tab, and a failed issuer list is named', as
   await expect(page.getByTestId('stock-row')).toHaveCount(evm.length)
   await expect(page.getByTestId('failed-stocks')).toContainText(
     `xStocks list, wallet ${pool.slice(0, 6)}...${pool.slice(-4)} (Base)`)
-  await expect(page.getByTestId('stocks-total')).toHaveText(usd(sumOf(evm.map(s => s.value))))
+  await expect(page.getByTestId('stocks-total')).toHaveText(`*${usd(sumOf(evm.map(s => s.value)))}`)
   await expectNoHorizontalScroll(page)
 })
 
@@ -1018,8 +1023,8 @@ test('A failed stock read or price is shown, never taken for no stock or $0', as
     json: {
       ...recorded.stocks.answer,
       stocks: recorded.stocks.answer.stocks.map(stock => stock.symbol === unpriced.symbol
-        ? { ...stock, price: null, priceSource: null, change24h: null, changeFromXStock: false, value: null }
-        : { ...stock, priceSource: 'issuer', change24h: null, changeFromXStock: false }),
+        ? { ...stock, price: null, priceSource: null, change24h: null, changeFromBackup: false, value: null }
+        : { ...stock, priceSource: 'issuer', change24h: null, changeFromBackup: false }),
       failures: { lists: [], wallets: [], prices: [unpriced.symbol] },
     },
   }))
@@ -1034,8 +1039,10 @@ test('A failed stock read or price is shown, never taken for no stock or $0', as
   expect(total).toEqual([usd(priced.value), '—'])
   await expect(page.getByText(MARK_NOTE)).toBeVisible()
   await expect(page.getByText('—: not in the 24h total.')).toBeVisible()
-  // Every row but the unpriced one: the others have the issuer's price here.
-  await expect(page.getByTestId('stocks-total')).toHaveText(usd(sumOf(recordedStocks.map(s => s.value)) - unpriced.value))
+  // Every row but the unpriced one: the others have the issuer's price here. Something is left out: `*`, and no box
+  // (issue #167).
+  await expect(page.getByTestId('stocks-total')).toHaveText(`*${usd(sumOf(recordedStocks.map(s => s.value)) - unpriced.value)}`)
+  await expect(page.getByText('Partial total')).toHaveCount(0)
   await expect(page.getByTestId('stocks-header')).not.toContainText('not counted')
   await expectNoBrokenText(page)
   await expectNoHorizontalScroll(page)
@@ -1338,11 +1345,11 @@ const { stocks: catalog, prices: catalogPrices } = recorded.stockCatalog
 
 /** What a row of Explore's Stocks tab reads: name, symbol and origin, price, 24h change. */
 function expectedStockCells(stock: typeof catalog[number]) {
-  const { price, priceSource, change24h, changeFromXStock } = catalogPrices[stockKey(stock)]
+  const { price, priceSource, change24h, changeFromBackup } = catalogPrices[stockKey(stock)]
   const usdPrice = price!.toLocaleString('en-US', { style: 'currency', currency: 'USD' })
   const change = change24h === null ? '—'
-    : `${changeFromXStock ? '*' : ''}${change24h ? signOf(change24h) : ''}${Math.abs(change24h * 100).toFixed(2)}%`
-  return [[stock.name, stock.symbol, originOf(stock)],[`${priceSource === 'issuer' ? '*' : ''}${usdPrice}`], [change]]
+    : `${changeFromBackup ? '*' : ''}${change24h ? signOf(change24h) : ''}${Math.abs(change24h * 100).toFixed(2)}%`
+  return [[stock.name, stock.symbol, originOf(stock)],[`${isMarkedPrice(priceSource) ? '*' : ''}${usdPrice}`], [change]]
 }
 
 const readStockCells = (page: Page) => page.getByTestId('stock-row')
@@ -1399,8 +1406,8 @@ test('Explore Stocks tab: search and "Show more", pricing only the rows shown', 
   await expect(button(page, 'Show more')).toHaveCount(0)
   expect(asked.slice(2), 'one request for each page added').toEqual([keys.slice(10, 20), keys.slice(20, 30)])
   if (catalog.some(stock => {
-    const { priceSource, changeFromXStock } = catalogPrices[stockKey(stock)]
-    return priceSource === 'issuer' || changeFromXStock
+    const { priceSource, changeFromBackup } = catalogPrices[stockKey(stock)]
+    return isMarkedPrice(priceSource) || changeFromBackup
   })) await expect(page.getByText(MARK_NOTE)).toBeVisible()
   await expect(page.getByText('Prices can differ from the stock market')).toBeVisible()
   await expect(page.getByTestId('failed-stocks')).toHaveCount(0)

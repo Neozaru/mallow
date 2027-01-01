@@ -45,6 +45,22 @@ const shots: Shot[] = [
     open: page => page.getByRole('tab', { name: 'Stocks' }).click(),
   },
   {
+    // A stock without any price: the total's `*` and the note under the table.
+    name: 'stocks-partial', path: '/dashboard', addresses: stockAddresses, table: true,
+    open: async page => {
+      const [first, ...others] = recorded.stocks.answer.stocks
+      await page.route('**/api/stocks', route => route.fulfill({
+        json: {
+          ...recorded.stocks.answer,
+          stocks: [...others, { ...first, price: null, priceSource: null, change24h: null, value: null }],
+          failures: { lists: [], wallets: [], prices: [first.symbol] },
+        },
+      }))
+      await page.reload()
+      await page.getByRole('tab', { name: 'Stocks' }).click()
+    },
+  },
+  {
     name: 'add-dialog', path: '/dashboard', addresses: layoutAddresses, table: true,
     // "+ Add" is in the Sources dialog. The base build may still have it on the page.
     open: async page => {
