@@ -34,8 +34,10 @@ function useMenuNavigation() {
   }, [target])
 
   // A tap on the page on screen cancels the one before; on a page still coming, it keeps its deadline.
-  const onNavigate = (id: string) => setTarget(current =>
-    `/${id}` !== pathname || current === pathname ? `/${id}` : undefined)
+  const onNavigate = (id: string) => {
+    const href = `/${id}`
+    setTarget(current => href !== pathname || current === href ? href : undefined)
+  }
 
   return { page, highlighted: target && target !== pathname ? target.slice(1) : page, onNavigate }
 }
