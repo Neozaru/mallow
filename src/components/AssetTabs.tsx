@@ -1,14 +1,14 @@
 import { tv } from 'tailwind-variants'
 import { pulse } from './Placeholder'
 
-// Both look like buttons; the selected one also differs by its weight, not only by its colors. Hover and press only
-// show on a tab that can be clicked.
+// Text tabs on a thin line. The selected one has a thicker line and is bold, not only whiter. Hover and press only show
+// on a tab that can be clicked.
 const tabStyle = tv({
-  base: 'flex-1 rounded p-2 text-base border cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white disabled:cursor-not-allowed disabled:opacity-40',
+  base: 'flex-1 min-h-11 -mb-px border-b-[3px] text-base cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-white disabled:cursor-not-allowed',
   variants: {
     selected: {
-      true: 'bg-[#8d54b2] border-primary font-bold text-white enabled:hover:bg-[#8049a3] enabled:active:bg-[#6d3f8b]',
-      false: 'bg-widgetBg border-[#8d54b2] font-medium text-white/80 enabled:hover:bg-[#8d54b2]/40 enabled:hover:text-white enabled:active:bg-[#8d54b2]/70 disabled:border-transparent',
+      true: 'border-white font-bold text-white',
+      false: 'border-transparent font-medium text-white/70 enabled:hover:text-white enabled:active:bg-white/10 disabled:text-white/40 aria-busy:text-white/60',
     },
   },
 })
@@ -24,9 +24,9 @@ type AssetTabsProps = {
   stocksLoading?: boolean;
 }
 
-/** The Stable / Stocks switch of the Dashboard and Explore. */
+/** The Stable / Stocks tabs of the Dashboard and Explore. */
 const AssetTabs = ({ selected, onSelect, stocksLabel = 'Stocks', stocksDisabled, stocksLoading }: AssetTabsProps) => (
-  <div role='tablist' className='flex gap-2 p-2'>
+  <div role='tablist' className='flex border-b border-white/20 px-2'>
     <button type='button' role='tab' aria-selected={selected === 'stable'} className={tabStyle({ selected: selected === 'stable' })}
       onClick={() => onSelect('stable')}>
       Stable

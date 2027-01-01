@@ -19,11 +19,9 @@
   -webkit-tap-highlight-color: transparent;
 }
 
-/* The same room around every icon: the highlight of the current one moves nothing. */
 .bottomBarIcon {
   display: flex;
   padding: 2px 16px;
-  border-radius: 9999px;
 }
 
 .bottomBarName {
@@ -39,20 +37,23 @@
 }
 
 .bottomBarItemCurrent {
-  color: theme('colors.primary');
+  color: white;
   font-weight: bold;
 }
 
-.bottomBarItemCurrent .bottomBarIcon {
-  background-color: theme('colors.primary / 25%');
+/* A stronger icon: the same outline again around its shapes, as wide for every icon whatever its viewBox. */
+.bottomBarItemCurrent .bottomBarIcon path {
+  stroke: currentColor;
+  stroke-width: 1px;
+  vector-effect: non-scaling-stroke;
 }
 
 .bottomBarItemDefault {
-  color: rgba(255, 255, 255, 0.6);
+  color: rgba(255, 255, 255, 0.5);
 }
 
-.bottomBarLink:active .bottomBarIcon {
-  background-color: theme('colors.primary / 45%');
+.bottomBarLink:active .bottomBarItem {
+  opacity: 0.7;
 }
 
 @media (max-width: 768px) {
