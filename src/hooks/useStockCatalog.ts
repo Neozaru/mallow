@@ -18,8 +18,11 @@ export function useStockList() {
   })
 }
 
-/** `failed`: no price because a read failed. A `null` price without it: the stock has none. */
-export type StockQuote = StockPrice & { isLoading: boolean; failed: boolean }
+/**
+ * `failed`: no price because a read failed. A `null` price without it: the stock has none. `volume24h`: USD of this
+ * token traded in the last 24 h, null when not known.
+ */
+export type StockQuote = StockPrice & { volume24h: number | null; isLoading: boolean; failed: boolean }
 
 const NO_PRICE: StockPrice = { price: null, priceSource: null, change24h: null }
 
@@ -45,6 +48,7 @@ export function useStockPrices(pages: ListedStock[][]): Map<string, StockQuote> 
       const key = stockKey(stock)
       return [key, {
         ...((!isError && data?.prices[key]) || NO_PRICE),
+        volume24h: (!isError && data?.volumes[key]) || null,
         isLoading: !isError && !data,
         failed: isError || !!data?.failed.includes(key),
       }]

@@ -29,7 +29,7 @@ export type Recorded = {
    * Explore's Stocks tab: GET /api/stocks/list cut to its first rows, and what POST /api/stocks/prices says of them,
    * by `chainId:address`.
    */
-  stockCatalog: { stocks: ListedStock[]; prices: Record<string, StockPrice> };
+  stockCatalog: { stocks: ListedStock[]; prices: Record<string, StockPrice>; volumes: Record<string, number> };
   /** POST /api/positions/<id>, for the adapters that have it. */
   positions: Record<string, Record<string, unknown>[]>;
   /** The parts of api.beefy.finance/vaults and /boosts that the page reads itself. */
@@ -148,11 +148,13 @@ export async function useRecordedData(page: Page): Promise<string[]> {
     }
     if (pathname === '/api/stocks/prices') {
       const { tokens, mints } = request.postDataJSON() as { tokens?: StockToken[]; mints?: string[] }
-      const { prices } = recorded.stockCatalog
+      const { prices, volumes } = recorded.stockCatalog
       // `mints`: what a build from before Coinbase stocks were in Explore asks for (the "before" screenshot).
       const asked = tokens ? tokens.map(token => [stockKey(token), stockKey(token)])
         : mints!.map(mint => [mint, `solana:${mint}`])
-      return route.fulfill({ json: { prices: Object.fromEntries(asked.map(([as, key]) => [as, prices[key]])), failed: [] } })
+      const byAsked = <T,>(values: Record<string, T>) =>
+        Object.fromEntries(asked.flatMap(([as, key]) => key in values ? [[as, values[key]]] : []))
+      return route.fulfill({ json: { prices: byAsked(prices), volumes: byAsked(volumes), failed: [] } })
     }
     if (pathname === '/api/stocks') {
       const { accounts } = request.postDataJSON() as { accounts: string[] }

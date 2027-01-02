@@ -1,7 +1,7 @@
 /** Parts of `yarn e2e:record` for tokenized stocks: live reads through the routes' own code. */
 import { chunk } from 'lodash'
 import { expect } from 'vitest'
-import { STOCK_PAGE_SIZE, type StockPrice, type StockToken } from '@/lib/stocks'
+import { STOCK_PAGE_SIZE, stockKey, type StockPrice, type StockToken } from '@/lib/stocks'
 import { readStockListing } from '@/pages/api/stocks/list'
 import { readStockPrices } from '@/pages/api/stocks/prices'
 import type { Recorded } from './recorded'
@@ -38,12 +38,19 @@ export async function recordStockCatalog(logos: Record<string, string>): Promise
   expect(listing.failed, 'a stock list is down').toEqual([])
   const stocks = listing.stocks.slice(0, RECORDED_STOCKS)
   const prices: Recorded['stockCatalog']['prices'] = {}
+  const volumes: Recorded['stockCatalog']['volumes'] = {}
   // A page at a time, as the route takes them.
   for (const page of chunk(stocks, STOCK_PAGE_SIZE)) {
     const answer = await readStockPrices(page.map(({ chainId, address }) => ({ chainId, address }) as StockToken))
     expect(answer.failed, 'a stock price source is down').toEqual([])
     for (const [key, price] of Object.entries(answer.prices)) prices[key] = withoutCoinGeckoData(price)
+    Object.assign(volumes, answer.volumes)
+  }
+  // A failed or slow volume read only leaves the token out of the answer: both sources must show on the first page.
+  for (const issuer of ['xstocks', 'coinbase']) {
+    expect(stocks.slice(0, STOCK_PAGE_SIZE).some(stock => stock.issuer === issuer && volumes[stockKey(stock)]),
+      `no ${issuer} volume: a source is down or slow`).toBe(true)
   }
   await recordStockLogos(stocks.slice(0, STOCK_PAGE_SIZE), logos)
-  return { stocks, prices }
+  return { stocks, prices, volumes }
 }

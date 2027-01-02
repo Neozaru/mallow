@@ -19,7 +19,7 @@ The repo folder is `stabledancer` (old name): don't rename anything.
   `/api/portfolio`: wallets and manual positions, **never the exchange API keys**, by the hash of a secret id that is
   never shown, put in a URL or logged). Anything else in it needs an ADR. The rest of the server state is in-memory: an adapter-result cache (10 min without a database), a
   balances cache (60 s), a tokenized stock list cache (6 h), saved stock prices (fresh 60 s, then served while read
-  again, up to 1 h, ADR 0026) and CoinGecko's backup stock prices (ADR 0026: memory only, never the database; with
+  again, up to 1 h, ADR 0026), Explore's stock 24h volumes (fresh 5 min, up to 1 h) and CoinGecko's backup stock prices (ADR 0026: memory only, never the database; with
   `COINGECKO_API_KEY` refreshed by the app about every 5 minutes) built on
   `lru-cache`, and a per-IP rate limit on the read routes built on `rate-limiter-flexible` (no hand-rolled
   Maps/counters). Their limits live in `src/lib/server/limits.ts`;
@@ -37,7 +37,8 @@ The repo folder is `stabledancer` (old name): don't rename anything.
   token). Coinbase: shares = `balanceOf × uiMultiplier() / 1e18`, and its sources price **per token**, so
   value = **tokens** × price (`valueHolding`, `src/lib/stocks.ts`): never count the multiplier twice. A stock without
   its own price or 24h change takes CoinGecko's (ADR 0026, `src/lib/server/stockBackup.ts`): **per share**, by ticker
-  and name, marked `*`. A missing price or failed read is reported, never `0`. Their sources are checked by
+  and name, marked `*`. A missing price or failed read is reported, never `0`. Explore's Volume is that token's on its
+  chain (`src/lib/server/stockVolumes.ts`), never the share's; unknown is `—`, never `$0`. Their sources are checked by
   `yarn test:adapters`.
 - **No secrets in the repo.** The only RPC env var is `ALCHEMY_API_KEY` (server-only, read with
   `process.env`; never `NEXT_PUBLIC_*`, which is sent to every visitor). `COINGECKO_API_KEY` (optional, ADR 0026) is

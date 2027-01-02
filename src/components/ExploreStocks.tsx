@@ -3,13 +3,15 @@ import { createColumnHelper, getCoreRowModel, useReactTable } from '@tanstack/re
 import { chunk } from 'lodash'
 import { useDebounce } from 'use-debounce'
 import { useStockList, useStockPrices } from '@/hooks/useStockCatalog'
-import { failedStockSources, searchStocks, STOCK_ISSUERS, STOCK_PAGE_SIZE, stockKey, type ListedStock } from '@/lib/stocks'
+import {
+  failedStockSources, formatVolume, searchStocks, STOCK_ISSUERS, STOCK_PAGE_SIZE, stockKey, type ListedStock,
+} from '@/lib/stocks'
 import ActionButton from './ActionButton'
 import FailedSources from './FailedSources'
 import MallowTable from './MallowTable'
 import Placeholder, { LoadingStatus, TablePlaceholder } from './Placeholder'
 import SearchBar, { SearchBarPlaceholder } from './SearchBar'
-import { changeColor, PriceMark, StockChange, StockName, stockOrigin, StockPriceNotes, useBrokenLogos } from './StockCells'
+import { StockName, stockOrigin, StockPriceCell, StockPriceNotes, useBrokenLogos } from './StockCells'
 
 /** USD: Explore has no currency switch. */
 const usd = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' })
@@ -18,7 +20,7 @@ const columnHelper = createColumnHelper<ListedStock>()
 
 /**
  * The Stocks tab of Explore (ADR 0018): every listed stock, priced only for the rows on screen. No sorting: a sort by
- * price or change would only sort that part of the list.
+ * price, change or volume would only sort that part of the list.
  */
 const ExploreStocks = () => {
   const { data, isPending } = useStockList()
@@ -54,22 +56,23 @@ const ExploreStocks = () => {
         id: 'price',
         header: () => <span>Price</span>,
         cell: info => {
-          const { isLoading, price, priceSource } = quoteOf(info.row.original)
-          if (isLoading) return <Placeholder className='h-4 w-14' />
-          return <>
-            <PriceMark priceSource={priceSource} />
-            {price === null ? '—' : usd.format(price)}
-          </>
+          const { isLoading, price, priceSource, change24h, changeFromBackup } = quoteOf(info.row.original)
+          // Two shapes: the price, and its 24h change below it.
+          if (isLoading) return <div className='flex flex-col items-start gap-1'>
+            <Placeholder className='h-4 w-14' />
+            <Placeholder className='h-3 w-10' />
+          </div>
+          return <StockPriceCell text={price === null ? '—' : usd.format(price)} priceSource={priceSource}
+            change24h={change24h} changeFromBackup={changeFromBackup} />
         },
       }),
       columnHelper.display({
-        id: 'change',
-        header: () => <span>24h</span>,
+        id: 'volume',
+        header: () => <span>Volume</span>,
         cell: info => {
-          const { isLoading, change24h, changeFromBackup } = quoteOf(info.row.original)
-          return <div className={`text-right ${changeColor(change24h)}`}>
-            {isLoading ? <Placeholder className='h-4 w-12' />
-              : <StockChange change24h={change24h} changeFromBackup={changeFromBackup} />}
+          const { isLoading, volume24h } = quoteOf(info.row.original)
+          return <div className='text-right'>
+            {isLoading ? <Placeholder className='h-4 w-12' /> : formatVolume(volume24h)}
           </div>
         },
       }),
@@ -81,7 +84,7 @@ const ExploreStocks = () => {
     return <LoadingStatus>
       <div className='pt-[10px]'>
         <SearchBarPlaceholder />
-        <TablePlaceholder name='Stock' nameLines={3} columns={[{ header: 'Price', lines: 1 }, { header: '24h', lines: 1, alignRight: true }]} />
+        <TablePlaceholder name='Stock' nameLines={3} columns={[{ header: 'Price', lines: 2 }, { header: 'Volume', lines: 1, alignRight: true }]} />
       </div>
     </LoadingStatus>
   }

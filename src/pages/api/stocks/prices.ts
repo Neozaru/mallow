@@ -6,6 +6,7 @@ import { rateLimited } from '@/lib/server/rateLimit'
 import { hasBackup, splitSymbolOf, withBackup, type Quoted } from '@/lib/server/stockBackup'
 import { getStockLists, getXStocksByIsin } from '@/lib/server/stockList'
 import { getCoinbaseStockPrices, getStockPrices, NO_PRICE } from '@/lib/server/stockPrices'
+import { getStockVolumes } from '@/lib/server/stockVolumes'
 import { BadRequestError, parseAddress, parseArray, parseSolanaAddress } from '@/lib/server/validate'
 import {
   STOCK_PAGE_SIZE, stockKey, valueHolding, type CoinbaseStockVersion, type Quote, type Stock, type StockIssuer,
@@ -110,7 +111,16 @@ export async function readStockPrices(asked: StockToken[]): Promise<StockPricesR
 
   // A split of a Coinbase stock is announced for the xStock of the same share (ADR 0026).
   const byIsin = coinbase.length ? await getXStocksByIsin() : null
-  const own = (await Promise.all([priceXStocks(xstocks), priceCoinbase(coinbase, byIsin)])).flat()
+  const listed = [...xstocks, ...coinbase]
+  // The xStocks from the first one asked on, in Explore's order (the issuer's list reversed).
+  const order = [...mints.values()].reverse()
+  const next = xstocks.length ? order.slice(order.indexOf(xstocks[0].version)) : []
+  // Read side by side: the volume never fails the answer, and barely delays it.
+  const [priced, volumeList] = await Promise.all([
+    Promise.all([priceXStocks(xstocks), priceCoinbase(coinbase, byIsin)]),
+    getStockVolumes(listed.map(({ version }) => version), next),
+  ])
+  const own = priced.flat()
   const quotes = await withBackup(own)
 
   const prices: Record<string, StockPrice> = Object.fromEntries(unread.map(key => [key, NO_PRICE]))
@@ -120,12 +130,16 @@ export async function readStockPrices(asked: StockToken[]): Promise<StockPricesR
     prices[key] = { price, priceSource, change24h, changeFromBackup }
     if (quotes[i].failed) failed.add(key)
   })
-  return { prices, failed: asked.map(stockKey).filter(key => failed.has(key)) }
+  const volumes = Object.fromEntries(listed.flatMap(({ key }, i) => {
+    const volume = volumeList[i]
+    return volume === null ? [] : [[key, volume]]
+  }))
+  return { prices, failed: asked.map(stockKey).filter(key => failed.has(key)), volumes }
 }
 
 /**
  * POST { tokens: { chainId, address }[] } (at most 10) → the USD price per share and 24h change of these stocks, by
- * `chainId:address` (ADR 0018, 0019).
+ * `chainId:address` (ADR 0018, 0019), and the USD volume of each token in the last 24 h (issue #173).
  */
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
   if (featureOff(res, 'stocks')) return

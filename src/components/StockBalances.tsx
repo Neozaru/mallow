@@ -8,7 +8,7 @@ import EthereumAddress from './EthereumAddress'
 import MallowTable from './MallowTable'
 import Placeholder, { LoadingStatus, TablePlaceholder } from './Placeholder'
 import {
-  changeColor, formatPercent, PriceMark, sign, StockChange, StockName, stockOrigin, StockPriceNotes, useBrokenLogos,
+  changeColor, formatPercent, sign, StockName, stockOrigin, StockPriceCell, StockPriceNotes, useBrokenLogos,
 } from './StockCells'
 
 const formatAmount = (amount: number) => new Intl.NumberFormat('en-US', amount < 1
@@ -31,14 +31,9 @@ const columns = (currency: DisplayCurrency, brokenLogos: ReadonlySet<string>, on
     id: 'price',
     header: () => <span>Price</span>,
     cell: info => {
-      const { price, priceSource, amount } = info.row.original
-      return <div className='flex flex-col'>
-        <span>
-          <PriceMark priceSource={priceSource} />
-          {price === null ? 'no price' : currency.format(price, { isPrice: true })}
-        </span>
-        <span className='text-[13px] text-[#b4b0c4]'>{formatAmount(amount)}</span>
-      </div>
+      const { price, priceSource, change24h, changeFromBackup } = info.row.original
+      return <StockPriceCell text={price === null ? 'no price' : currency.format(price, { isPrice: true })}
+        priceSource={priceSource} change24h={change24h} changeFromBackup={changeFromBackup} />
     },
     enableGrouping: false,
   }),
@@ -55,12 +50,10 @@ const columns = (currency: DisplayCurrency, brokenLogos: ReadonlySet<string>, on
     id: 'total',
     header: () => <span>Total</span>,
     cell: info => {
-      const { value, change24h, changeFromBackup } = info.row.original
+      const { value, amount } = info.row.original
       return <div className='flex flex-col text-right'>
         <span>{value === null ? '—' : currency.format(value)}</span>
-        <span className={`text-[13px] ${changeColor(change24h)}`}>
-          <StockChange change24h={change24h} changeFromBackup={changeFromBackup} />
-        </span>
+        <span className='text-[13px] text-[#b4b0c4]'>{formatAmount(amount)}</span>
       </div>
     },
     enableGrouping: false,

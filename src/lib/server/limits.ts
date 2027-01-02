@@ -56,6 +56,15 @@ export const STOCK_LIST_CACHE_TTL_MS = 6 * 3_600_000
 export const STOCK_PRICE_CACHE_TTL_MS = 60_000
 /** A saved price older than this is not used: the source is read first, unless there is a backup price. */
 export const STOCK_PRICE_MAX_AGE_MS = 3_600_000
+/**
+ * Explore's 24h volume per token (issue #173). Newer than this it isn't read again: it is a sum over 24 h, and Jupiter's
+ * keyless quota is shared with the prices. Older, it is served at once and read again behind the answer.
+ */
+export const STOCK_VOLUME_CACHE_TTL_MS = 5 * 60_000
+/** A saved volume older than this is not used. */
+export const STOCK_VOLUME_MAX_AGE_MS = 3_600_000
+/** The longest an answer waits for a volume never read, from the start of the request. */
+export const STOCK_VOLUME_WAIT_MS = 1_000
 /** How long mallow remembers that it has priced a token. */
 export const STOCK_PRICE_KEEP_MS = 24 * 3_600_000
 /** Whether a split is close, for the backup price (ADR 0026): read again behind the answer after this. */

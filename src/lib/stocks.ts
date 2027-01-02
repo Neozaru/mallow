@@ -117,9 +117,18 @@ export type StockToken = { chainId: 'solana'; address: SolanaAddress } | { chain
 export const stockKey = ({ chainId, address }: StockToken) => `${chainId}:${address}`
 /**
  * `POST /api/stocks/prices`: USD per share, by `stockKey`. `failed`: keys without a price because a read failed, not
- * because there is none.
+ * because there is none. `volumes`: USD of the token traded on its chain in the last 24 h (issue #173), by `stockKey`;
+ * a token whose volume isn't known is absent.
  */
-export type StockPricesResponse = { prices: Record<string, StockPrice>; failed: string[] }
+export type StockPricesResponse = { prices: Record<string, StockPrice>; failed: string[]; volumes: Record<string, number> }
+
+const compactUsd = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', notation: 'compact' })
+
+/** "$1.9M", "$42K". Not known: "—", never "$0". */
+export function formatVolume(usd: number | null): string {
+  if (!usd) return '—'
+  return usd < 1 ? '<$1' : compactUsd.format(usd)
+}
 
 /** Rows Explore shows at a time, and the most tokens a price request takes: it bounds the issuer's calls (ADR 0018). */
 export const STOCK_PAGE_SIZE = 10
