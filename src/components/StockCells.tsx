@@ -1,6 +1,7 @@
 /** How a tokenized stock is drawn, on the Dashboard and in Explore. */
 import { useState } from 'react'
 import { STOCK_CHAIN_NAMES, type StockIssuer, type StockPrice, type StockVersion } from '@/lib/stocks'
+import { ChainIcon, chainIcons, PlatformIcon, platformIcons, showPlaceholder, TokenWrapper } from './Logos'
 
 export const sign = (value: number) => value > 0 ? '+' : value < 0 ? '−' : ''
 
@@ -31,28 +32,33 @@ function StockLogo({ src, ticker, onError }: StockLogoProps) {
 }
 
 type StockNameProps = {
-  stock: { name: string; symbol: string; ticker: string; logo: string | null };
-  /** A third line: who issued the token, and on which chain. */
-  origin?: string;
+  stock: { name: string; symbol: string; ticker: string; logo: string | null } & Pick<StockVersion, 'issuer' | 'chainId'>;
   brokenLogos: ReadonlySet<string>;
   onBrokenLogo: (url: string) => void;
 }
 
 const ISSUER_NAMES: Record<StockIssuer, string> = { xstocks: 'xStocks', coinbase: 'Coinbase', backed: 'Backed' }
 
-/** "Coinbase · Base": tells apart the same stock from two issuers (ADR 0019). */
-export const stockOrigin = ({ issuer, chainId }: Pick<StockVersion, 'issuer' | 'chainId'>) =>
-  `${ISSUER_NAMES[issuer]} · ${STOCK_CHAIN_NAMES[chainId]}`
-
-/** The first cell of a stock's row: logo, name, symbol and, if given, its origin. */
-export function StockName({ stock: { name, symbol, ticker, logo }, origin, brokenLogos, onBrokenLogo }: StockNameProps) {
+/**
+ * The first cell of a stock's row: logo, name and symbol, drawn like a yield row. The issuer's badge on the logo and the
+ * chain's logo after the name tell apart the same stock from two issuers (ADR 0019).
+ */
+export function StockName({ stock: { name, symbol, ticker, logo, issuer, chainId }, brokenLogos, onBrokenLogo }: StockNameProps) {
+  const issuerName = ISSUER_NAMES[issuer]
+  const chainName = STOCK_CHAIN_NAMES[chainId]
   return <div className='flex items-center gap-3'>
-    <StockLogo src={logo && !brokenLogos.has(logo) ? logo : null} ticker={ticker} onError={() => logo && onBrokenLogo(logo)} />
+    <TokenWrapper className='flex-none'>
+      <StockLogo src={logo && !brokenLogos.has(logo) ? logo : null} ticker={ticker} onError={() => logo && onBrokenLogo(logo)} />
+      <PlatformIcon src={platformIcons[issuer]} alt={issuerName} title={issuerName} onError={showPlaceholder} />
+    </TokenWrapper>
     {/* `w-0`: a long name is cut, instead of widening its column or wrapping. */}
     <div className='w-0 flex-1'>
-      <div className='truncate' title={name}>{name}</div>
+      <div className='flex'>
+        <div className='truncate' title={name}>{name}</div>
+        {/* `flex-none`: a long name is cut, never the chain's logo. */}
+        <ChainIcon className='flex-none' src={chainIcons[chainId]} alt={chainName} title={chainName} onError={showPlaceholder} />
+      </div>
       <div className='truncate text-[13px] text-grayTxt'>{symbol}</div>
-      {origin && <div className='truncate text-[11px] text-grayTxt' title={origin}>{origin}</div>}
     </div>
   </div>
 }

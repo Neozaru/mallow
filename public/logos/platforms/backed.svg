@@ -1,0 +1,14 @@
+<!-- Backed's symbol: the three shapes of the white logo on https://backed.fi/ (read 2027-01-02), without its wordmark,
+     unreadable in a badge. On black, as it is white.
+     https://cdn.prod.website-files.com/603de78742be86399f94ec70/67cde55db8c67a13adacaf55_backed-logo-white.svg -->
+<svg xmlns="http://www.w3.org/2000/svg" width="160" height="160" viewBox="-16 -16 160 160">
+  <rect x="-16" y="-16" width="160" height="160" fill="#000"/>
+  <path d="M0.098,60.361c0.535,-9.59 3.244,-19.2 8.323,-28.094c0.051,-0.089 0.102,-0.178 0.153,-0.266c0.051,-0.089 0.102,-0.177 0.154,-0.265c6.667,-11.424 16.346,-20.021 27.45,-25.366c11.95,-5.752 25.551,-7.738 38.826,-5.428c7.199,1.253 14.303,3.769 20.995,7.633c1.052,0.607 2.079,1.24 3.083,1.896c-13.024,-6.121 -28.809,-1.334 -36.135,11.354l-37.008,64.1c-13.713,-0.999 -24.698,-11.892 -25.841,-25.564Z" fill="url(#a)"/>
+  <path d="M99.102,10.48c8.038,5.258 15.006,12.409 20.169,21.255c0.051,0.088 0.103,0.177 0.154,0.265c0.051,0.089 0.102,0.177 0.152,0.266c6.56,11.486 9.166,24.167 8.243,36.456c-0.994,13.225 -6.074,25.996 -14.713,36.338c-4.684,5.608 -10.415,10.502 -17.108,14.366c-1.051,0.607 -2.113,1.18 -3.183,1.721c11.813,-8.219 15.56,-24.282 8.235,-36.97l-37.009,-64.101c7.722,-11.375 22.648,-15.442 35.06,-9.596Z" fill="url(#b)"/>
+  <path d="M92.798,121.161c-8.572,4.331 -18.249,6.79 -28.492,6.838c-0.102,0.001 -0.204,0.001 -0.306,0.001c-0.102,0 -0.204,-0 -0.307,-0.001c-13.227,-0.062 -25.512,-4.145 -35.693,-11.089c-10.956,-7.473 -19.476,-18.259 -24.113,-30.911c-2.514,-6.861 -3.887,-14.271 -3.887,-21.999c-0,-1.214 0.034,-2.42 0.101,-3.617c1.211,14.34 13.249,25.616 27.899,25.616l74.017,0c5.991,12.375 2.05,27.335 -9.219,35.162Z" fill="url(#c)"/>
+  <defs>
+    <linearGradient id="a" x1="0" y1="0" x2="1" y2="0" gradientUnits="userSpaceOnUse" gradientTransform="matrix(38.1039,-65.8481,65.8481,38.1039,25.9389,85.9253)"><stop offset="0" stop-color="#fff" stop-opacity="0.5"/><stop offset="1" stop-color="#fff"/></linearGradient>
+    <linearGradient id="b" x1="0" y1="0" x2="1" y2="0" gradientUnits="userSpaceOnUse" gradientTransform="matrix(37.9738,65.9222,-65.9222,37.9738,64.0427,20.0772)"><stop offset="0" stop-color="#fff" stop-opacity="0.5"/><stop offset="1" stop-color="#fff"/></linearGradient>
+    <linearGradient id="c" x1="0" y1="0" x2="1" y2="0" gradientUnits="userSpaceOnUse" gradientTransform="matrix(76.0772,0.0748611,-0.0748611,76.0772,25.9393,85.9246)"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0.5"/></linearGradient>
+  </defs>
+</svg>
