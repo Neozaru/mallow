@@ -8,7 +8,7 @@ import EthereumAddress from './EthereumAddress'
 import MallowTable from './MallowTable'
 import Placeholder, { LoadingStatus, TablePlaceholder } from './Placeholder'
 import {
-  changeColor, formatPercent, sign, StockName, stockOrigin, StockPriceCell, StockPriceNotes, useBrokenLogos,
+  changeColor, formatPercent, sign, StockName, StockPriceCell, StockPriceNotes, useBrokenLogos,
 } from './StockCells'
 
 const formatAmount = (amount: number) => new Intl.NumberFormat('en-US', amount < 1
@@ -23,8 +23,7 @@ const columnHelper = createColumnHelper<StockRow>()
 const columns = (currency: DisplayCurrency, brokenLogos: ReadonlySet<string>, onBrokenLogo: (url: string) => void) => [
   columnHelper.accessor('name', {
     header: () => <span>Stock</span>,
-    cell: info => <StockName stock={info.row.original} origin={stockOrigin(info.row.original)}
-      brokenLogos={brokenLogos} onBrokenLogo={onBrokenLogo} />,
+    cell: info => <StockName stock={info.row.original} brokenLogos={brokenLogos} onBrokenLogo={onBrokenLogo} />,
     enableGrouping: false,
   }),
   columnHelper.accessor(row => row.price ?? -1, {
@@ -107,7 +106,7 @@ const StockBalances = ({ stocks: { status, rows, failedSources }, currency, titl
     </ComponentHeader>
     <div className='pt-3'>{actions}</div>
     {isLoading ? <LoadingStatus>
-      <TablePlaceholder name='Stock' nameLines={3} columns={[
+      <TablePlaceholder name='Stock' columns={[
         { header: 'Price', lines: 2 },
         ...(displayAccounts ? [{ header: 'Account', lines: 1 }] : []),
         { header: 'Total', lines: 2, alignRight: true },

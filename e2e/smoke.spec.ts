@@ -761,8 +761,15 @@ const recordedStocks = recorded.stocks.answer.stocks.map(stock => {
   return { ...stock, value, change: stock.change24h === null ? null : value - value / (1 + stock.change24h) }
 }).sort((a, b) => b.value - a.value)
 const issuerNames = { xstocks: 'xStocks', coinbase: 'Coinbase', backed: 'Backed' }
-const originOf = ({ issuer, chainId }: { issuer: keyof typeof issuerNames; chainId: number | string }) =>
-  `${issuerNames[issuer]} · ${STOCK_CHAIN_NAMES[chainId]}`
+type Origin = { issuer: keyof typeof issuerNames; chainId: number | string }
+/** The issuer's badge and the chain's logo, found by their alt text, which is also their title. */
+async function expectOrigin(row: Locator, { issuer, chainId }: Origin) {
+  for (const name of [issuerNames[issuer], STOCK_CHAIN_NAMES[chainId]]) {
+    await expect(row.getByAltText(name, { exact: true })).toHaveAttribute('title', name)
+  }
+}
+/** A stock's own logo: the badge and the chain's logo have an alt text. */
+const stockLogo = (row: Locator) => row.locator('img[alt=""]')
 const sumOf = (values: number[]) => values.reduce((acc, value) => acc + value, 0)
 const usd = (value: number) => `$${Math.round(Math.abs(value)).toLocaleString('en-US')}`
 const signOf = (value: number) => value < 0 ? '−' : '+'
@@ -805,7 +812,8 @@ test('Stocks tab: each stock, its own total, and the currency of both tabs', asy
     // Its wallet, EVM or Solana, linked to where it can be looked up.
     expect(account).toEqual(isMobile ? undefined : stock.holders.map(accountLine))
     expect(await linksOf(rows.nth(i))).toEqual(isMobile ? [] : stock.holders.map(accountLink))
-    expect(name).toEqual([stock.name, stock.symbol, originOf(stock)])
+    expect(name).toEqual([stock.name, stock.symbol])
+    await expectOrigin(rows.nth(i), stock)
     expect(parseNumber(price[0])).toBeCloseTo(stock.price!, 1)
     // The 24h change under the price, the shares held under the total (issue #173).
     expect(price).toHaveLength(2)
@@ -816,7 +824,7 @@ test('Stocks tab: each stock, its own total, and the currency of both tabs', asy
     expect(parseNumber(total[1])).toBeCloseTo(stock.amount, 1)
     expect(price[0].startsWith('*')).toBe(isMarkedPrice(stock.priceSource))
     // The issuer's logo, really drawn.
-    const logo = rows.nth(i).locator('img')
+    const logo = stockLogo(rows.nth(i))
     await expect(logo).toHaveAttribute('src', stock.logo!)
     await expect.poll(() => logo.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(1)
   }
@@ -919,7 +927,7 @@ test('A stock held by two wallets is one row that lists both', async ({ page, is
 
   await expect(page.getByTestId('stock-row')).toHaveCount(recordedStocks.length)
   for (const stock of shared) {
-    const row = page.getByTestId('stock-row').filter({ hasText: stock.symbol }).filter({ hasText: originOf(stock) })
+    const row = page.getByTestId('stock-row').filter({ hasText: stock.symbol }).filter({ has: page.getByAltText(issuerNames[stock.issuer], { exact: true }) })
     await expect(row).toHaveCount(1)
     expect((await readStockRow(row)).account).toEqual(isMobile ? undefined : stock.holders.map(accountLine))
     expect(await linksOf(row)).toEqual(isMobile ? [] : stock.holders.map(accountLink))
@@ -990,11 +998,37 @@ test('A stock without a logo, or with a broken one, shows its first letter', asy
   for (const stock of [missing, broken]) {
     const row = page.getByTestId('stock-row').filter({ hasText: stock.symbol })
     await expect(row.getByTestId('stock-logo-placeholder')).toHaveText(stock.ticker[0])
-    await expect(row.locator('img')).toHaveCount(0)
+    await expect(stockLogo(row)).toHaveCount(0)
+    await expectOrigin(row, stock) // the letter has its badge too
   }
   await expect(page.getByTestId('stocks-total')).toHaveText(usd(sumOf(recordedStocks.map(s => s.value))))
   await expect(page.getByTestId('failed-stocks')).toHaveCount(0)
   await expectNoHorizontalScroll(page)
+})
+
+test('A long stock name is cut before its chain logo, and a badge that fails to load is a grey disc', async ({ page }) => {
+  const [long] = recordedStocks
+  await page.route('**/api/stocks', route => route.fulfill({
+    json: {
+      ...recorded.stocks.answer,
+      stocks: recorded.stocks.answer.stocks.map(stock =>
+        stock.address === long.address && stock.chainId === long.chainId ? { ...stock, name: 'A very long company name '.repeat(5) } : stock),
+    },
+  }))
+  await page.route('**/logos/platforms/*.svg', route => route.fulfill({ status: 404 }))
+  await watchAddresses(page, stockAddresses)
+  await page.goto('/dashboard')
+  await tab(page, 'Stocks').click({ timeout: TIMEOUT })
+
+  const row = page.getByTestId('stock-row').filter({ hasText: 'A very long' })
+  const name = row.getByTitle('A very long company name')
+  expect(await name.evaluate(element => element.scrollWidth > element.clientWidth)).toBe(true)
+  const chain = row.getByAltText(STOCK_CHAIN_NAMES[long.chainId], { exact: true })
+  await expect(chain).toBeInViewport({ ratio: 1 })
+  expect((await chain.boundingBox())!.width).toBe(16)
+  await expectNoHorizontalScroll(page)
+
+  await expect(page.getByAltText(issuerNames.xstocks, { exact: true }).first()).toHaveAttribute('src', /^data:image\/svg/)
 })
 
 test('The mUSD icon is drawn, and a grey disc takes its place if it fails to load', async ({ page }) => {
@@ -1429,14 +1463,14 @@ test('Explore and the Dashboard say which data is old', async ({ page }) => {
 
 const { stocks: catalog, prices: catalogPrices } = recorded.stockCatalog
 
-/** What a row of Explore's Stocks tab reads: name, symbol and origin, then price and 24h change, then 24h volume. */
+/** What a row of Explore's Stocks tab reads: name and symbol, then price and 24h change, then 24h volume. */
 function expectedStockCells(stock: typeof catalog[number]) {
   const { price, priceSource, change24h, changeFromBackup } = catalogPrices[stockKey(stock)]
   const usdPrice = price!.toLocaleString('en-US', { style: 'currency', currency: 'USD' })
   const change = change24h === null ? '—'
     : `${changeFromBackup ? '*' : ''}${change24h ? signOf(change24h) : ''}${Math.abs(change24h * 100).toFixed(2)}%`
   return [
-    [stock.name, stock.symbol, originOf(stock)],
+    [stock.name, stock.symbol],
     [`${isMarkedPrice(priceSource) ? '*' : ''}${usdPrice}`, change],
     [formatVolume(stock.volume24h)],
   ]
@@ -1468,6 +1502,7 @@ test('Explore Stocks tab: search and "Show more", pricing only the rows shown', 
   expect(asked, 'the Stable tab asks no stock price').toEqual([])
   await tab(page, 'Stocks').click()
   await expectRows(catalog.slice(0, 10))
+  for (const [i, stock] of catalog.slice(0, 10).entries()) await expectOrigin(rows.nth(i), stock)
   await expect(page.getByTestId('table-row').first()).toBeHidden()
   // The whole price traffic of a visit: one request for the first page (one Jupiter call, see the unit test).
   expect(asked).toEqual([keys.slice(0, 10)])

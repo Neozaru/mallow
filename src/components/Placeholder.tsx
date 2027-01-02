@@ -18,11 +18,10 @@ export const LoadingStatus = ({ children }: { children: React.ReactNode }) => (
   </div>
 )
 
-/** The lines of a table cell, each as high as the text it stands for: 16px, 13px, 11px. */
+/** The lines of a table cell, each as high as the text it stands for: 16px, 13px. */
 const LINES = [
   { box: 'h-6', bar: 'h-4' },
   { box: 'h-[19.5px]', bar: 'h-3' },
-  { box: 'h-[16.5px]', bar: 'h-2.5' },
 ]
 
 const Lines = ({ count, widths, alignRight }: { count: number; widths: string[]; alignRight?: boolean }) => (
@@ -38,7 +37,6 @@ export type PlaceholderColumn = { header: string; lines: number; alignRight?: bo
 type TablePlaceholderProps = {
   /** Header of the first column, the one with a logo. */
   name: string;
-  nameLines?: number;
   /** The other columns. */
   columns: PlaceholderColumn[];
 }
@@ -50,7 +48,7 @@ const CELL = 'flex-1 p-[5px] whitespace-nowrap first:flex-[2]'
 const BORDER = 'border-[rgb(50,15,105)]'
 
 /** A few rows shaped like those of `MallowTable`: a logo and its lines, then the amounts. */
-export const TablePlaceholder = ({ name, nameLines = 2, columns }: TablePlaceholderProps) => (
+export const TablePlaceholder = ({ name, columns }: TablePlaceholderProps) => (
   <div className={`flex flex-col rounded-lg border ${BORDER}`}>
     <div className={`${ROW} font-bold text-white`}>
       <div className={CELL}>{name}</div>
@@ -60,11 +58,11 @@ export const TablePlaceholder = ({ name, nameLines = 2, columns }: TablePlacehol
       <div className={CELL}>
         <div className='flex items-center gap-3'>
           <Placeholder className='h-8 w-8 flex-none rounded-full' />
-          <Lines count={nameLines} widths={['w-20', 'w-14', 'w-24']} />
+          <Lines count={2} widths={['w-20', 'w-14']} />
         </div>
       </div>
       {columns.map(({ header, lines, alignRight }) => <div key={header} className={CELL}>
-        <Lines count={lines} widths={['w-14', 'w-10', 'w-12']} alignRight={alignRight} />
+        <Lines count={lines} widths={['w-14', 'w-10']} alignRight={alignRight} />
       </div>)}
     </div>)}
   </div>

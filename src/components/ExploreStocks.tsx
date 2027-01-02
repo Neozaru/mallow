@@ -11,7 +11,7 @@ import FailedSources from './FailedSources'
 import MallowTable from './MallowTable'
 import Placeholder, { LoadingStatus, TablePlaceholder } from './Placeholder'
 import SearchBar, { SearchBarPlaceholder } from './SearchBar'
-import { StockName, stockOrigin, StockPriceCell, StockPriceNotes, useBrokenLogos } from './StockCells'
+import { StockName, StockPriceCell, StockPriceNotes, useBrokenLogos } from './StockCells'
 
 /** USD: Explore has no currency switch. */
 const usd = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' })
@@ -50,8 +50,7 @@ const ExploreStocks = () => {
       columnHelper.display({
         id: 'name',
         header: () => <span>Stock</span>,
-        cell: info => <StockName stock={info.row.original} origin={stockOrigin(info.row.original)}
-          brokenLogos={brokenLogos} onBrokenLogo={onBrokenLogo} />,
+        cell: info => <StockName stock={info.row.original} brokenLogos={brokenLogos} onBrokenLogo={onBrokenLogo} />,
       }),
       columnHelper.display({
         id: 'price',
@@ -80,7 +79,7 @@ const ExploreStocks = () => {
     return <LoadingStatus>
       <div className='pt-[10px]'>
         <SearchBarPlaceholder />
-        <TablePlaceholder name='Stock' nameLines={3} columns={[{ header: 'Price', lines: 2 }, { header: 'Volume', lines: 1, alignRight: true }]} />
+        <TablePlaceholder name='Stock' columns={[{ header: 'Price', lines: 2 }, { header: 'Volume', lines: 1, alignRight: true }]} />
       </div>
     </LoadingStatus>
   }
