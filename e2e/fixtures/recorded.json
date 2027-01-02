@@ -1,8 +1,8 @@
 {
- "recordedAt": "2026-12-31T02:35:25.604Z",
+ "recordedAt": "2027-01-02T07:56:51.735Z",
  "adapters": {
   "beefy": {
-   "fetchedAt": 1798684484234,
+   "fetchedAt": 1798876581592,
    "opportunities": [
     {
      "id": "morpho-base-steakhouse-prime-eurc",
@@ -10,14 +10,14 @@
      "poolTokenAddress": "0x01F1A592B0b757B2931bbcCf28227cdC1e892dde",
      "poolAddress": "0x01F1A592B0b757B2931bbcCf28227cdC1e892dde",
      "poolTokenDecimals": 6,
-     "apy": 0.0064979891327942374,
+     "apy": 0.006800334894185771,
      "platform": "beefy",
      "poolName": "Morpho Base Steakhouse Prime Eurc",
      "chainId": 8453,
      "type": "onchain",
-     "rateToPrincipal": 1.0213512105556637,
+     "rateToPrincipal": 1.0213839916363319,
      "lpSharePrice": {
-      "$bigint": "1021351210555663708"
+      "$bigint": "1021383991636331953"
      },
      "metadata": {
       "link": "https://app.beefy.com/vault/morpho-base-steakhouse-prime-eurc"
@@ -29,7 +29,7 @@
      "poolTokenAddress": "0x11bAa40e8821E4Df0b09C7087246C8E97d179938",
      "poolAddress": "0x11bAa40e8821E4Df0b09C7087246C8E97d179938",
      "poolTokenDecimals": 6,
-     "apy": 0.01828993570527751,
+     "apy": 0.01791649209359569,
      "platform": "beefy",
      "poolName": "Morpho V2 Ethereum Steakhouse Prime Usdt",
      "chainId": 1,
@@ -48,14 +48,14 @@
      "poolTokenAddress": "0x13EaA79178f2b6C0A43cA265B66d70b9d60F827a",
      "poolAddress": "0x13EaA79178f2b6C0A43cA265B66d70b9d60F827a",
      "poolTokenDecimals": 6,
-     "apy": 0.030682230161196034,
+     "apy": 0.031200363100887855,
      "platform": "beefy",
      "poolName": "Morpho Arb Steakhouse Usdc",
      "chainId": 42161,
      "type": "onchain",
-     "rateToPrincipal": 1.0304495753924034,
+     "rateToPrincipal": 1.0306585843057243,
      "lpSharePrice": {
-      "$bigint": "1030449575392403517"
+      "$bigint": "1030658584305724343"
      },
      "metadata": {
       "link": "https://app.beefy.com/vault/morpho-arb-steakhouse-usdc"
@@ -67,7 +67,7 @@
      "poolTokenAddress": "0x1A85938BC4719f9a6BCABDa377bDd42b584Be678",
      "poolAddress": "0x1A85938BC4719f9a6BCABDa377bDd42b584Be678",
      "poolTokenDecimals": 6,
-     "apy": 0.04478734925297179,
+     "apy": 0.05602216229116247,
      "platform": "beefy",
      "poolName": "Morpho V2 Ethereum Armitage Pendle Ecosystem Usdc",
      "chainId": 1,
@@ -86,14 +86,14 @@
      "poolTokenAddress": "0x1d23D806c8e78E862285464A91673486219acd9c",
      "poolAddress": "0x1d23D806c8e78E862285464A91673486219acd9c",
      "poolTokenDecimals": 6,
-     "apy": 0.013916336494528109,
+     "apy": 0.013610055673111346,
      "platform": "beefy",
      "poolName": "Morpho Arb Steakhouse Usdt",
      "chainId": 42161,
      "type": "onchain",
-     "rateToPrincipal": 1.0248752753081642,
+     "rateToPrincipal": 1.0249647255644512,
      "lpSharePrice": {
-      "$bigint": "1024875275308164259"
+      "$bigint": "1024964725564451017"
      },
      "metadata": {
       "link": "https://app.beefy.com/vault/morpho-arb-steakhouse-usdt"
@@ -105,14 +105,14 @@
      "poolTokenAddress": "0x35E7Bf11193C40B943df1fb33e20f947a6EB04E4",
      "poolAddress": "0x35E7Bf11193C40B943df1fb33e20f947a6EB04E4",
      "poolTokenDecimals": 6,
-     "apy": 0.047487057693822034,
+     "apy": 0.048310149066563765,
      "platform": "beefy",
      "poolName": "Morpho Eth Gauntlet Frontier Usdc",
      "chainId": 1,
      "type": "onchain",
-     "rateToPrincipal": 1.0402540131097313,
+     "rateToPrincipal": 1.040729136079244,
      "lpSharePrice": {
-      "$bigint": "1040254013109731282"
+      "$bigint": "1040729136079244138"
      },
      "metadata": {
       "link": "https://app.beefy.com/vault/morpho-eth-gauntlet-frontier-usdc"
@@ -124,14 +124,14 @@
      "poolTokenAddress": "0x3D4f7cC6C534c9b34914DFFceC52Bb8214455a74",
      "poolAddress": "0x3D4f7cC6C534c9b34914DFFceC52Bb8214455a74",
      "poolTokenDecimals": 6,
-     "apy": 0.06632103982184584,
+     "apy": 0.06813169261083105,
      "platform": "beefy",
      "poolName": "Morpho V2 Base Clearstar Reactor Usdc",
      "chainId": 8453,
      "type": "onchain",
-     "rateToPrincipal": 1.0805558925361907,
+     "rateToPrincipal": 1.0811635528335586,
      "lpSharePrice": {
-      "$bigint": "1080555892536190761"
+      "$bigint": "1081163552833558518"
      },
      "metadata": {
       "link": "https://app.beefy.com/vault/morpho-v2-base-clearstar-reactor-usdc"
@@ -143,14 +143,14 @@
      "poolTokenAddress": "0x3e101847e64987CE01E56918dcc8c437F4c6B24c",
      "poolAddress": "0x3e101847e64987CE01E56918dcc8c437F4c6B24c",
      "poolTokenDecimals": 6,
-     "apy": 0.0302862972282056,
+     "apy": 0.031205359945870214,
      "platform": "beefy",
      "poolName": "Morpho Arb Gauntlet Core Usdc",
      "chainId": 42161,
      "type": "onchain",
-     "rateToPrincipal": 1.0316812613641424,
+     "rateToPrincipal": 1.0319025457315674,
      "lpSharePrice": {
-      "$bigint": "1031681261364142287"
+      "$bigint": "1031902545731567302"
      },
      "metadata": {
       "link": "https://app.beefy.com/vault/morpho-arb-gauntlet-core-usdc"
@@ -162,7 +162,7 @@
      "poolTokenAddress": "0x456e524364B20c7e5F47281eD49bfE8980D93FeE",
      "poolAddress": "0x456e524364B20c7e5F47281eD49bfE8980D93FeE",
      "poolTokenDecimals": 18,
-     "apy": 0.046871043913997656,
+     "apy": 0.048035603737999866,
      "platform": "beefy",
      "poolName": "Sky Usds Spk",
      "chainId": 1,
@@ -181,14 +181,14 @@
      "poolTokenAddress": "0x48c22563d06826CA38ab32F7EcbcB94f03a287aa",
      "poolAddress": "0x48c22563d06826CA38ab32F7EcbcB94f03a287aa",
      "poolTokenDecimals": 6,
-     "apy": 0.030304865834879107,
+     "apy": 0.03127471371941267,
      "platform": "beefy",
      "poolName": "Morpho Arb Steakhouse V2 Usdc",
      "chainId": 42161,
      "type": "onchain",
-     "rateToPrincipal": 1.2010962302919062,
+     "rateToPrincipal": 1.2013497618399132,
      "lpSharePrice": {
-      "$bigint": "1201096230291905994"
+      "$bigint": "1201349761839913232"
      },
      "metadata": {
       "link": "https://app.beefy.com/vault/morpho-arb-steakhouse-v2-usdc"
@@ -200,14 +200,14 @@
      "poolTokenAddress": "0x48C845d0818bAA17d22b2c0bE41915ec084599bD",
      "poolAddress": "0x48C845d0818bAA17d22b2c0bE41915ec084599bD",
      "poolTokenDecimals": 6,
-     "apy": 0.03336649125042852,
+     "apy": 0.040414044588880975,
      "platform": "beefy",
      "poolName": "Morpho V2 Ethereum Steakhouse Prime Usdc",
      "chainId": 1,
      "type": "onchain",
-     "rateToPrincipal": 1.011830543124978,
+     "rateToPrincipal": 1.0118305447724274,
      "lpSharePrice": {
-      "$bigint": "1011830543124978176"
+      "$bigint": "1011830544772427429"
      },
      "metadata": {
       "link": "https://app.beefy.com/vault/morpho-v2-ethereum-steakhouse-prime-usdc"
@@ -219,14 +219,14 @@
      "poolTokenAddress": "0x4fB81F52e8606F5Eaf5E840DCAbF8611286Cc46b",
      "poolAddress": "0x4fB81F52e8606F5Eaf5E840DCAbF8611286Cc46b",
      "poolTokenDecimals": 6,
-     "apy": 0.05044678555745757,
+     "apy": 0.04586027475084064,
      "platform": "beefy",
      "poolName": "Morpho V2 Ethereum Steakhouse High Yield Usdc",
      "chainId": 1,
      "type": "onchain",
-     "rateToPrincipal": 1.0231373999020847,
+     "rateToPrincipal": 1.023527501075413,
      "lpSharePrice": {
-      "$bigint": "1023137399902084798"
+      "$bigint": "1023527501075412996"
      },
      "metadata": {
       "link": "https://app.beefy.com/vault/morpho-v2-ethereum-steakhouse-high-yield-usdc"
@@ -238,14 +238,14 @@
      "poolTokenAddress": "0x562Ea6FfFD1293b9433E7b81A2682C31892ea013",
      "poolAddress": "0x562Ea6FfFD1293b9433E7b81A2682C31892ea013",
      "poolTokenDecimals": 6,
-     "apy": 0.044693331636903935,
+     "apy": 0.03934512245562027,
      "platform": "beefy",
      "poolName": "Morpho Smokehouse Usdc",
      "chainId": 1,
      "type": "onchain",
-     "rateToPrincipal": 1.1197341927674989,
+     "rateToPrincipal": 1.1200499127467918,
      "lpSharePrice": {
-      "$bigint": "1119734192767498802"
+      "$bigint": "1120049912746791713"
      },
      "metadata": {
       "link": "https://app.beefy.com/vault/morpho-smokehouse-usdc"
@@ -257,14 +257,14 @@
      "poolTokenAddress": "0x5e293d57f13269Cf40729042356C30B083c1ac29",
      "poolAddress": "0x5e293d57f13269Cf40729042356C30B083c1ac29",
      "poolTokenDecimals": 6,
-     "apy": 0.07082783289399319,
+     "apy": 0.061210684942002956,
      "platform": "beefy",
      "poolName": "Morpho V2 Ethereum Clearstar 3jane Ecosystem Vault Usdc",
      "chainId": 1,
      "type": "onchain",
-     "rateToPrincipal": 1.0346799008685454,
+     "rateToPrincipal": 1.035112517757947,
      "lpSharePrice": {
-      "$bigint": "1034679900868545484"
+      "$bigint": "1035112517757947025"
      },
      "metadata": {
       "link": "https://app.beefy.com/vault/morpho-v2-ethereum-clearstar-3jane-ecosystem-vault-usdc"
@@ -276,14 +276,14 @@
      "poolTokenAddress": "0x83152eE78d8f20Bba134A5FF000D551355Ce3996",
      "poolAddress": "0x83152eE78d8f20Bba134A5FF000D551355Ce3996",
      "poolTokenDecimals": 6,
-     "apy": 0.04713211075393405,
+     "apy": 0.04541209641581718,
      "platform": "beefy",
      "poolName": "Morpho Base Gauntlet Frontier Usdc",
      "chainId": 8453,
      "type": "onchain",
-     "rateToPrincipal": 1.1023849007501985,
+     "rateToPrincipal": 1.1027245759112088,
      "lpSharePrice": {
-      "$bigint": "1102384900750198542"
+      "$bigint": "1102724575911208664"
      },
      "metadata": {
       "link": "https://app.beefy.com/vault/morpho-base-gauntlet-frontier-usdc"
@@ -295,14 +295,14 @@
      "poolTokenAddress": "0x99925188f1B92661A443376319370ACFF1D68B87",
      "poolAddress": "0x99925188f1B92661A443376319370ACFF1D68B87",
      "poolTokenDecimals": 6,
-     "apy": 0.02938427725820344,
+     "apy": 0.03066922496253877,
      "platform": "beefy",
      "poolName": "Morpho Arb Hyperithm Usdc",
      "chainId": 42161,
      "type": "onchain",
-     "rateToPrincipal": 1.0318187686784228,
+     "rateToPrincipal": 1.0320246886638138,
      "lpSharePrice": {
-      "$bigint": "1031818768678422870"
+      "$bigint": "1032024688663813790"
      },
      "metadata": {
       "link": "https://app.beefy.com/vault/morpho-arb-hyperithm-usdc"
@@ -314,14 +314,14 @@
      "poolTokenAddress": "0x9a1F11F93939DBF1103A4321206b334181359A96",
      "poolAddress": "0x9a1F11F93939DBF1103A4321206b334181359A96",
      "poolTokenDecimals": 6,
-     "apy": 0.032908152627099646,
+     "apy": 0.040265346756006466,
      "platform": "beefy",
      "poolName": "Morpho Eth Gauntlet Prime Usdc",
      "chainId": 1,
      "type": "onchain",
-     "rateToPrincipal": 1.0319907874907257,
+     "rateToPrincipal": 1.0323245083046326,
      "lpSharePrice": {
-      "$bigint": "1031990787490725753"
+      "$bigint": "1032324508304632698"
      },
      "metadata": {
       "link": "https://app.beefy.com/vault/morpho-eth-gauntlet-prime-usdc"
@@ -333,17 +333,36 @@
      "poolTokenAddress": "0xAA5e4EEdfEC704c0F4c63A35Cf34b4Ec62c737Cc",
      "poolAddress": "0xAA5e4EEdfEC704c0F4c63A35Cf34b4Ec62c737Cc",
      "poolTokenDecimals": 6,
-     "apy": 0.04560019719428384,
+     "apy": 0.04647776017652898,
      "platform": "beefy",
      "poolName": "Morpho V2 Ethereum Armitage Pendle Ecosystem High Yield Usdc",
      "chainId": 1,
      "type": "onchain",
-     "rateToPrincipal": 1.0111280961813778,
+     "rateToPrincipal": 1.0116607372613302,
      "lpSharePrice": {
-      "$bigint": "1011128096181377771"
+      "$bigint": "1011660737261330320"
      },
      "metadata": {
       "link": "https://app.beefy.com/vault/morpho-v2-ethereum-armitage-pendle-ecosystem-high-yield-usdc"
+     }
+    },
+    {
+     "id": "morpho-op-gauntlet-prime-usdc",
+     "symbol": "USDC",
+     "poolTokenAddress": "0xb3D2afBBc8485E3C89C8e511470988526763eAA8",
+     "poolAddress": "0xb3D2afBBc8485E3C89C8e511470988526763eAA8",
+     "poolTokenDecimals": 6,
+     "apy": 0.009937656512770744,
+     "platform": "beefy",
+     "poolName": "Morpho Op Gauntlet Prime Usdc",
+     "chainId": 10,
+     "type": "onchain",
+     "rateToPrincipal": 1.0384593510176932,
+     "lpSharePrice": {
+      "$bigint": "1038459351017693139"
+     },
+     "metadata": {
+      "link": "https://app.beefy.com/vault/morpho-op-gauntlet-prime-usdc"
      }
     },
     {
@@ -352,7 +371,7 @@
      "poolTokenAddress": "0xb8e63b5a00b59DcA4DC275a1f91a5f14D7C2058f",
      "poolAddress": "0xb8e63b5a00b59DcA4DC275a1f91a5f14D7C2058f",
      "poolTokenDecimals": 6,
-     "apy": 0.0763450200573603,
+     "apy": 0.06019842890721978,
      "platform": "beefy",
      "poolName": "Morpho V2 Ethereum Steakhouse Reservoir Usdc",
      "chainId": 1,
@@ -371,14 +390,14 @@
      "poolTokenAddress": "0xbBA4D1CEcc111BDC74bD2f95050Fb11aCB3b8A5E",
      "poolAddress": "0xbBA4D1CEcc111BDC74bD2f95050Fb11aCB3b8A5E",
      "poolTokenDecimals": 6,
-     "apy": 0.03119575698648548,
+     "apy": 0.037671249918357276,
      "platform": "beefy",
      "poolName": "Morpho Steakhouse Usdc",
      "chainId": 1,
      "type": "onchain",
-     "rateToPrincipal": 1.0798332593939066,
+     "rateToPrincipal": 1.079833259395984,
      "lpSharePrice": {
-      "$bigint": "1079833259393906564"
+      "$bigint": "1079833259395984133"
      },
      "metadata": {
       "link": "https://app.beefy.com/vault/morpho-steakhouse-usdc"
@@ -390,14 +409,14 @@
      "poolTokenAddress": "0xBced10660D87ecE552E1F3652927Bc7C87CccA75",
      "poolAddress": "0xBced10660D87ecE552E1F3652927Bc7C87CccA75",
      "poolTokenDecimals": 6,
-     "apy": 0.030439736974289457,
+     "apy": 0.031197266627465563,
      "platform": "beefy",
      "poolName": "Morpho Arb Gauntlet Prime Usdc",
      "chainId": 42161,
      "type": "onchain",
-     "rateToPrincipal": 1.254051698002886,
+     "rateToPrincipal": 1.2543054157561937,
      "lpSharePrice": {
-      "$bigint": "1254051698002885771"
+      "$bigint": "1254305415756193702"
      },
      "metadata": {
       "link": "https://app.beefy.com/vault/morpho-arb-gauntlet-prime-usdc"
@@ -409,14 +428,14 @@
      "poolTokenAddress": "0xbFFF0B9Db6BeC840512496836F7Ee0f50B62187c",
      "poolAddress": "0xbFFF0B9Db6BeC840512496836F7Ee0f50B62187c",
      "poolTokenDecimals": 6,
-     "apy": 0.12196268159739189,
+     "apy": 0.0780830604950318,
      "platform": "beefy",
      "poolName": "Morpho V2 Base Re7 Venice Ecosystem Usdc",
      "chainId": 8453,
      "type": "onchain",
-     "rateToPrincipal": 1.206155456845642,
+     "rateToPrincipal": 1.206755140688713,
      "lpSharePrice": {
-      "$bigint": "1206155456845642089"
+      "$bigint": "1206755140688712965"
      },
      "metadata": {
       "link": "https://app.beefy.com/vault/morpho-v2-base-re7-venice-ecosystem-usdc"
@@ -428,14 +447,14 @@
      "poolTokenAddress": "0xCCB979379754d605FB4819A3e394D2e4087fC70e",
      "poolAddress": "0xCCB979379754d605FB4819A3e394D2e4087fC70e",
      "poolTokenDecimals": 6,
-     "apy": 0.039795620109597904,
+     "apy": 0.04082701283714782,
      "platform": "beefy",
      "poolName": "Morpho Base Gauntlet Prime Usdc",
      "chainId": 8453,
      "type": "onchain",
-     "rateToPrincipal": 1.0372881695552565,
+     "rateToPrincipal": 1.0375184876404924,
      "lpSharePrice": {
-      "$bigint": "1037288169555256500"
+      "$bigint": "1037518487640492318"
      },
      "metadata": {
       "link": "https://app.beefy.com/vault/morpho-base-gauntlet-prime-usdc"
@@ -447,14 +466,14 @@
      "poolTokenAddress": "0xF1C55b6E063ee90A33FFE62deBe618962bae021e",
      "poolAddress": "0xF1C55b6E063ee90A33FFE62deBe618962bae021e",
      "poolTokenDecimals": 6,
-     "apy": 0.04590645131612524,
+     "apy": 0.04770792444396076,
      "platform": "beefy",
      "poolName": "Morpho Base Steakhouse High Yield Usdc",
      "chainId": 8453,
      "type": "onchain",
-     "rateToPrincipal": 1.0631045660956109,
+     "rateToPrincipal": 1.0634741628865882,
      "lpSharePrice": {
-      "$bigint": "1063104566095610905"
+      "$bigint": "1063474162886588155"
      },
      "metadata": {
       "link": "https://app.beefy.com/vault/morpho-base-steakhouse-high-yield-usdc"
@@ -466,7 +485,7 @@
      "poolTokenAddress": "0xfa0346E0AFad914307738D8451dD7dD7C8F28cbd",
      "poolAddress": "0xfa0346E0AFad914307738D8451dD7dD7C8F28cbd",
      "poolTokenDecimals": 6,
-     "apy": 0.034065112262833104,
+     "apy": 0.039479356709642664,
      "platform": "beefy",
      "poolName": "Morpho Eth Kpk Usdc",
      "chainId": 1,
@@ -485,14 +504,14 @@
      "poolTokenAddress": "0xfa8C3e8aaD32b2819C371B205c5BA1AeB72F7F29",
      "poolAddress": "0xfa8C3e8aaD32b2819C371B205c5BA1AeB72F7F29",
      "poolTokenDecimals": 6,
-     "apy": 0.028789591380925558,
+     "apy": 0.030575448057641046,
      "platform": "beefy",
      "poolName": "Morpho V2 Ethereum Steakhouse High Yield Usdt",
      "chainId": 1,
      "type": "onchain",
-     "rateToPrincipal": 1.0111229752169564,
+     "rateToPrincipal": 1.0141471831844917,
      "lpSharePrice": {
-      "$bigint": "1011122975216956399"
+      "$bigint": "1014147183184491762"
      },
      "metadata": {
       "link": "https://app.beefy.com/vault/morpho-v2-ethereum-steakhouse-high-yield-usdt"
@@ -502,7 +521,7 @@
    "partialFailures": []
   },
   "sky-ssr": {
-   "fetchedAt": 1798684483976,
+   "fetchedAt": 1798876581607,
    "opportunities": [
     {
      "id": "ssr-1",
@@ -515,7 +534,7 @@
      "poolAddress": "0xa3931d71877c0e7a3148cb7eb4463524fec27fbd",
      "poolTokenDecimals": 18,
      "apy": 0.038,
-     "rateToPrincipal": 1.1216378566936802,
+     "rateToPrincipal": 1.1218926523672546,
      "metadata": {
       "link": "https://app.sky.money/?widget=savings"
      }
@@ -531,7 +550,7 @@
      "poolAddress": "0x5875eee11cf8398102fdad704c9e96607675467a",
      "poolTokenDecimals": 18,
      "apy": 0.038,
-     "rateToPrincipal": 1.1216378566936802,
+     "rateToPrincipal": 1.1218926523672546,
      "metadata": {
       "link": "https://app.sky.money/?widget=savings"
      }
@@ -540,7 +559,7 @@
    "partialFailures": []
   },
   "sdai-gnosis": {
-   "fetchedAt": 1798684484708,
+   "fetchedAt": 1798876582225,
    "opportunities": [
     {
      "id": "sexy-dai",
@@ -552,7 +571,7 @@
      "poolTokenDecimals": 18,
      "chainId": 100,
      "apy": 0.038,
-     "rateToPrincipal": 1.2743337733664868,
+     "rateToPrincipal": 1.2746955146059196,
      "type": "onchain",
      "metadata": {
       "link": "https://agavefinance.eth.limo/sdai/"
@@ -562,7 +581,7 @@
    "partialFailures": []
   },
   "morpho": {
-   "fetchedAt": 1798684484308,
+   "fetchedAt": 1798876582538,
    "opportunities": [
     {
      "id": "8453-0xf24608e0ccb972b0b0f4a6446a0bbf58c701a026",
@@ -573,10 +592,10 @@
      "poolAddress": "0xf24608E0CCb972b0b0f4A6446a0BBf58c701a026",
      "poolTokenDecimals": 18,
      "chainId": 8453,
-     "apy": 0.006311399962951159,
-     "rateToPrincipal": 1.036844226177029,
+     "apy": 0.006533914504034177,
+     "rateToPrincipal": 1.036883038359219,
      "lpSharePrice": {
-      "$bigint": "1036844"
+      "$bigint": "1036883"
      },
      "type": "onchain",
      "metadata": {
@@ -592,10 +611,10 @@
      "poolAddress": "0xeE8F4eC5672F09119b96Ab6fB59C27E1b7e44b61",
      "poolTokenDecimals": 18,
      "chainId": 8453,
-     "apy": 0.0439446195451203,
-     "rateToPrincipal": 1.126430346117804,
+     "apy": 0.04519841284342441,
+     "rateToPrincipal": 1.126728989780036,
      "lpSharePrice": {
-      "$bigint": "1126430"
+      "$bigint": "1126729"
      },
      "type": "onchain",
      "metadata": {
@@ -611,10 +630,10 @@
      "poolAddress": "0xdd0f28e19C1780eb6396170735D45153D261490d",
      "poolTokenDecimals": 18,
      "chainId": 1,
-     "apy": 0.0338931206496591,
-     "rateToPrincipal": 1.143554082916001,
+     "apy": 0.04120589112173878,
+     "rateToPrincipal": 1.143833418916969,
      "lpSharePrice": {
-      "$bigint": "1143554"
+      "$bigint": "1143833"
      },
      "type": "onchain",
      "metadata": {
@@ -630,10 +649,10 @@
      "poolAddress": "0xc1256Ae5FF1cf2719D4937adb3bbCCab2E00A2Ca",
      "poolTokenDecimals": 18,
      "chainId": 8453,
-     "apy": 0.03601501498389892,
-     "rateToPrincipal": 1.100333011611216,
+     "apy": 0.03695109439875921,
+     "rateToPrincipal": 1.100572634000598,
      "lpSharePrice": {
-      "$bigint": "1100333"
+      "$bigint": "1100573"
      },
      "type": "onchain",
      "metadata": {
@@ -668,10 +687,10 @@
      "poolAddress": "0xBEEFE94c8aD530842bfE7d8B397938fFc1cb83b2",
      "poolTokenDecimals": 18,
      "chainId": 8453,
-     "apy": 0.0418727626588844,
-     "rateToPrincipal": 1.070156736884155,
+     "apy": 0.042898902665174043,
+     "rateToPrincipal": 1.070427668488291,
      "lpSharePrice": {
-      "$bigint": "1070157"
+      "$bigint": "1070428"
      },
      "type": "onchain",
      "metadata": {
@@ -687,10 +706,10 @@
      "poolAddress": "0xBEefb9f61CC44895d8AEc381373555a64191A9c4",
      "poolTokenDecimals": 18,
      "chainId": 1,
-     "apy": 0.033690437136771445,
-     "rateToPrincipal": 1.061648531750677,
+     "apy": 0.04113425190950548,
+     "rateToPrincipal": 1.061908313101697,
      "lpSharePrice": {
-      "$bigint": "1061649"
+      "$bigint": "1061908"
      },
      "type": "onchain",
      "metadata": {
@@ -706,10 +725,10 @@
      "poolAddress": "0xbeEf96B330ef1Fe7Ebe41eCe0Bd4a41A94Bc03DC",
      "poolTokenDecimals": 18,
      "chainId": 1,
-     "apy": 0.03638044835534315,
-     "rateToPrincipal": 1.056376330864015,
+     "apy": 0.044348879421984844,
+     "rateToPrincipal": 1.056649371194129,
      "lpSharePrice": {
-      "$bigint": "1056376"
+      "$bigint": "1056649"
      },
      "type": "onchain",
      "metadata": {
@@ -725,10 +744,10 @@
      "poolAddress": "0xBeEF086b8807Dc5E5A1740C5E3a7C4c366eA6ab5",
      "poolTokenDecimals": 18,
      "chainId": 8453,
-     "apy": 0.0071198298598953436,
-     "rateToPrincipal": 1.062340493316971,
+     "apy": 0.00537247850690048,
+     "rateToPrincipal": 1.06237843936988,
      "lpSharePrice": {
-      "$bigint": "1062340"
+      "$bigint": "1062378"
      },
      "type": "onchain",
      "metadata": {
@@ -744,10 +763,10 @@
      "poolAddress": "0xbeeF010f9cb27031ad51e3333f9aF9C6B1228183",
      "poolTokenDecimals": 18,
      "chainId": 8453,
-     "apy": 0.032830099690529524,
-     "rateToPrincipal": 1.112566778301207,
+     "apy": 0.033723253142803555,
+     "rateToPrincipal": 1.112788476392941,
      "lpSharePrice": {
-      "$bigint": "1112567"
+      "$bigint": "1112788"
      },
      "type": "onchain",
      "metadata": {
@@ -763,10 +782,10 @@
      "poolAddress": "0x974c8FBf4fd795F66B85B73ebC988A51F1A040a9",
      "poolTokenDecimals": 18,
      "chainId": 1,
-     "apy": 0.030044196093843567,
-     "rateToPrincipal": 1.092881217981104,
+     "apy": 0.036674325812642294,
+     "rateToPrincipal": 1.093120449191339,
      "lpSharePrice": {
-      "$bigint": "1092881"
+      "$bigint": "1093120"
      },
      "type": "onchain",
      "metadata": {
@@ -782,10 +801,10 @@
      "poolAddress": "0x7BfA7C4f149E7415b73bdeDfe609237e29CBF34A",
      "poolTokenDecimals": 18,
      "chainId": 8453,
-     "apy": 0.039473354661111015,
-     "rateToPrincipal": 1.092225311691065,
+     "apy": 0.04060100023995372,
+     "rateToPrincipal": 1.092485943588175,
      "lpSharePrice": {
-      "$bigint": "1092225"
+      "$bigint": "1092486"
      },
      "type": "onchain",
      "metadata": {
@@ -801,10 +820,10 @@
      "poolAddress": "0x68Aea7b82Df6CcdF76235D46445Ed83f85F845A3",
      "poolTokenDecimals": 18,
      "chainId": 1,
-     "apy": 0.036412819685041065,
-     "rateToPrincipal": 1.062169198710534,
+     "apy": 0.044183182092997875,
+     "rateToPrincipal": 1.062442942466121,
      "lpSharePrice": {
-      "$bigint": "1062169"
+      "$bigint": "1062443"
      },
      "type": "onchain",
      "metadata": {
@@ -820,10 +839,10 @@
      "poolAddress": "0x56A76b428244a50513ec81e225a293d128fd581D",
      "poolTokenDecimals": 18,
      "chainId": 1,
-     "apy": 0.035079347572120945,
-     "rateToPrincipal": 1.049976557089713,
+     "apy": 0.042842775358470364,
+     "rateToPrincipal": 1.050244258089716,
      "lpSharePrice": {
-      "$bigint": "1049977"
+      "$bigint": "1050244"
      },
      "type": "onchain",
      "metadata": {
@@ -839,10 +858,10 @@
      "poolAddress": "0x4Ff4186188f8406917293A9e01A1ca16d3cf9E59",
      "poolTokenDecimals": 18,
      "chainId": 1,
-     "apy": 0.032469379007307175,
-     "rateToPrincipal": 1.095446549192816,
+     "apy": 0.039507035995934636,
+     "rateToPrincipal": 1.095701440774608,
      "lpSharePrice": {
-      "$bigint": "1095447"
+      "$bigint": "1095701"
      },
      "type": "onchain",
      "metadata": {
@@ -858,10 +877,10 @@
      "poolAddress": "0x2ed10624315b74a78f11FAbedAa1A228c198aEfB",
      "poolTokenDecimals": 18,
      "chainId": 1,
-     "apy": 0.01050883109442835,
-     "rateToPrincipal": 1.052517867449143,
+     "apy": 0.009999009947721849,
+     "rateToPrincipal": 1.052582018704158,
      "lpSharePrice": {
-      "$bigint": "1052518"
+      "$bigint": "1052582"
      },
      "type": "onchain",
      "metadata": {
@@ -896,10 +915,10 @@
      "poolAddress": "0x1401d1271C47648AC70cBcdfA3776D4A87CE006B",
      "poolTokenDecimals": 18,
      "chainId": 8453,
-     "apy": 0.039473690950691864,
-     "rateToPrincipal": 1.047199511137081,
+     "apy": 0.04060146575480328,
+     "rateToPrincipal": 1.047449422259871,
      "lpSharePrice": {
-      "$bigint": "1047200"
+      "$bigint": "1047449"
      },
      "type": "onchain",
      "metadata": {
@@ -910,7 +929,7 @@
    "partialFailures": []
   },
   "aave-v3": {
-   "fetchedAt": 1798684485423,
+   "fetchedAt": 1798876582867,
    "opportunities": [
     {
      "id": "1-0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48-0x2f39d218133afab8f2b819b1066c7e434ad94e9e",
@@ -921,7 +940,7 @@
      "platform": "aave",
      "poolName": "Aave USDC",
      "chainId": 1,
-     "apy": 0.0283713243099335,
+     "apy": 0.0484998950046327,
      "rateToPrincipal": 1,
      "type": "onchain",
      "metadata": {
@@ -937,7 +956,7 @@
      "platform": "aave",
      "poolName": "Aave DAI",
      "chainId": 1,
-     "apy": 0.030386844523528467,
+     "apy": 0.030509971701743188,
      "rateToPrincipal": 1,
      "type": "onchain",
      "metadata": {
@@ -953,7 +972,7 @@
      "platform": "aave",
      "poolName": "Aave USDT",
      "chainId": 1,
-     "apy": 0.031852090579608694,
+     "apy": 0.032614800721636694,
      "rateToPrincipal": 1,
      "type": "onchain",
      "metadata": {
@@ -986,7 +1005,7 @@
      "poolName": "Aave sDAI",
      "chainId": 1,
      "apy": 0.038,
-     "rateToPrincipal": 1.2743337733664868,
+     "rateToPrincipal": 1.2746955146059196,
      "type": "onchain",
      "metadata": {
       "link": "https://app.aave.com/reserve-overview/?underlyingAsset=0x83f20f44975d03b1b09e64809b757c47f942beea&marketName=proto_mainnet_v3"
@@ -1001,7 +1020,7 @@
      "platform": "aave",
      "poolName": "Aave USDS",
      "chainId": 1,
-     "apy": 0.042093505962549536,
+     "apy": 0.04210015737019731,
      "rateToPrincipal": 1,
      "type": "onchain",
      "metadata": {
@@ -1017,7 +1036,7 @@
      "platform": "aave",
      "poolName": "Aave EURC",
      "chainId": 1,
-     "apy": 0.018203838752061774,
+     "apy": 0.02050841383707147,
      "rateToPrincipal": 1,
      "type": "onchain",
      "metadata": {
@@ -1038,6 +1057,70 @@
      "type": "onchain",
      "metadata": {
       "link": "https://app.aave.com/reserve-overview/?underlyingAsset=0xaca92e438df0b2401ff60da7e4337b687a2435da&marketName=proto_mainnet_v3"
+     }
+    },
+    {
+     "id": "10-0xda10009cbd5d07dd0cecc66161fc93d7c9000da1-0xa97684ead0e402dc232d5a977953df7ecbab3cdb",
+     "symbol": "DAI",
+     "poolTokenAddress": "0x82E64f49Ed5EC1bC6e43DAD4FC8Af9bb3A2312EE",
+     "poolAddress": "0x82E64f49Ed5EC1bC6e43DAD4FC8Af9bb3A2312EE",
+     "poolTokenDecimals": 18,
+     "platform": "aave",
+     "poolName": "Aave DAI",
+     "chainId": 10,
+     "apy": 0.01451937362599609,
+     "rateToPrincipal": 1,
+     "type": "onchain",
+     "metadata": {
+      "link": "https://app.aave.com/reserve-overview/?underlyingAsset=0xda10009cbd5d07dd0cecc66161fc93d7c9000da1&marketName=proto_optimism_v3"
+     }
+    },
+    {
+     "id": "10-0x7f5c764cbc14f9669b88837ca1490cca17c31607-0xa97684ead0e402dc232d5a977953df7ecbab3cdb",
+     "symbol": "USDC",
+     "poolTokenAddress": "0x625E7708f30cA75bfd92586e17077590C60eb4cD",
+     "poolAddress": "0x625E7708f30cA75bfd92586e17077590C60eb4cD",
+     "poolTokenDecimals": 6,
+     "platform": "aave",
+     "poolName": "Aave USDC",
+     "chainId": 10,
+     "apy": 0.0014496990317067748,
+     "rateToPrincipal": 1,
+     "type": "onchain",
+     "metadata": {
+      "link": "https://app.aave.com/reserve-overview/?underlyingAsset=0x7f5c764cbc14f9669b88837ca1490cca17c31607&marketName=proto_optimism_v3"
+     }
+    },
+    {
+     "id": "10-0x94b008aa00579c1307b0ef2c499ad98a8ce58e58-0xa97684ead0e402dc232d5a977953df7ecbab3cdb",
+     "symbol": "USDT",
+     "poolTokenAddress": "0x6ab707Aca953eDAeFBc4fD23bA73294241490620",
+     "poolAddress": "0x6ab707Aca953eDAeFBc4fD23bA73294241490620",
+     "poolTokenDecimals": 6,
+     "platform": "aave",
+     "poolName": "Aave USDT",
+     "chainId": 10,
+     "apy": 0.02417214376231791,
+     "rateToPrincipal": 1,
+     "type": "onchain",
+     "metadata": {
+      "link": "https://app.aave.com/reserve-overview/?underlyingAsset=0x94b008aa00579c1307b0ef2c499ad98a8ce58e58&marketName=proto_optimism_v3"
+     }
+    },
+    {
+     "id": "10-0x0b2c639c533813f4aa9d7837caf62653d097ff85-0xa97684ead0e402dc232d5a977953df7ecbab3cdb",
+     "symbol": "USDC",
+     "poolTokenAddress": "0x38d693cE1dF5AaDF7bC62595A37D667aD57922e5",
+     "poolAddress": "0x38d693cE1dF5AaDF7bC62595A37D667aD57922e5",
+     "poolTokenDecimals": 6,
+     "platform": "aave",
+     "poolName": "Aave USDC",
+     "chainId": 10,
+     "apy": 0.028039315160522715,
+     "rateToPrincipal": 1,
+     "type": "onchain",
+     "metadata": {
+      "link": "https://app.aave.com/reserve-overview/?underlyingAsset=0x0b2c639c533813f4aa9d7837caf62653d097ff85&marketName=proto_optimism_v3"
      }
     },
     {
@@ -1065,7 +1148,7 @@
      "platform": "aave",
      "poolName": "Aave WXDAI",
      "chainId": 100,
-     "apy": 0.014829904480996525,
+     "apy": 0.014960021035095306,
      "rateToPrincipal": 1,
      "type": "onchain",
      "metadata": {
@@ -1081,7 +1164,7 @@
      "platform": "aave",
      "poolName": "Aave EURe",
      "chainId": 100,
-     "apy": 0.020719371465579117,
+     "apy": 0.02173219322106723,
      "rateToPrincipal": 1,
      "type": "onchain",
      "metadata": {
@@ -1098,7 +1181,7 @@
      "poolName": "Aave sDAI",
      "chainId": 100,
      "apy": 0.038,
-     "rateToPrincipal": 1.2743337733664868,
+     "rateToPrincipal": 1.2746955146059196,
      "type": "onchain",
      "metadata": {
       "link": "https://app.aave.com/reserve-overview/?underlyingAsset=0xaf204776c7245bf4147c2612bf6e5972ee483701&marketName=proto_gnosis_v3"
@@ -1113,7 +1196,7 @@
      "platform": "aave",
      "poolName": "Aave USDC.e",
      "chainId": 100,
-     "apy": 0.03135010247095149,
+     "apy": 0.03128185032032316,
      "rateToPrincipal": 1,
      "type": "onchain",
      "metadata": {
@@ -1145,7 +1228,7 @@
      "platform": "aave",
      "poolName": "Aave USDC",
      "chainId": 8453,
-     "apy": 0.036683202917957125,
+     "apy": 0.03687517028207976,
      "rateToPrincipal": 1,
      "type": "onchain",
      "metadata": {
@@ -1161,7 +1244,7 @@
      "platform": "aave",
      "poolName": "Aave GHO",
      "chainId": 8453,
-     "apy": 0.05111464566135426,
+     "apy": 0.0391943167594484,
      "rateToPrincipal": 1,
      "type": "onchain",
      "metadata": {
@@ -1177,7 +1260,7 @@
      "platform": "aave",
      "poolName": "Aave EURC",
      "chainId": 8453,
-     "apy": 0.006164078233414694,
+     "apy": 0.00636813135165859,
      "rateToPrincipal": 1,
      "type": "onchain",
      "metadata": {
@@ -1193,7 +1276,7 @@
      "platform": "aave",
      "poolName": "Aave DAI",
      "chainId": 42161,
-     "apy": 0.019757594841723014,
+     "apy": 0.019764478547196873,
      "rateToPrincipal": 1,
      "type": "onchain",
      "metadata": {
@@ -1209,7 +1292,7 @@
      "platform": "aave",
      "poolName": "Aave USDC",
      "chainId": 42161,
-     "apy": 0.00572199591094269,
+     "apy": 0.005724777689000593,
      "rateToPrincipal": 1,
      "type": "onchain",
      "metadata": {
@@ -1225,7 +1308,7 @@
      "platform": "aave",
      "poolName": "Aave USD₮0",
      "chainId": 42161,
-     "apy": 0.027950018655375164,
+     "apy": 0.02846026132032442,
      "rateToPrincipal": 1,
      "type": "onchain",
      "metadata": {
@@ -1241,7 +1324,7 @@
      "platform": "aave",
      "poolName": "Aave USDC",
      "chainId": 42161,
-     "apy": 0.034235969271445565,
+     "apy": 0.03516487101639698,
      "rateToPrincipal": 1,
      "type": "onchain",
      "metadata": {
@@ -1257,7 +1340,7 @@
      "platform": "aave",
      "poolName": "Aave GHO",
      "chainId": 42161,
-     "apy": 0.04920251879888049,
+     "apy": 0.03640132027464804,
      "rateToPrincipal": 1,
      "type": "onchain",
      "metadata": {
@@ -1268,7 +1351,7 @@
    "partialFailures": []
   },
   "aave-umbrella": {
-   "fetchedAt": 1798684485565,
+   "fetchedAt": 1798876582984,
    "opportunities": [
     {
      "id": "aave-staked-usdc",
@@ -1279,8 +1362,8 @@
      "platform": "aave",
      "poolName": "Aave Staked USDC",
      "chainId": 1,
-     "apy": 0.05813354849360887,
-     "rateToPrincipal": 1.19884324,
+     "apy": 0.07817951703332938,
+     "rateToPrincipal": 1.19905633,
      "type": "onchain",
      "metadata": {
       "link": "https://app.aave.com/staking/?marketName=proto_mainnet_v3"
@@ -1295,8 +1378,8 @@
      "platform": "aave",
      "poolName": "Aave Staked USDT",
      "chainId": 1,
-     "apy": 0.06143777458052412,
-     "rateToPrincipal": 1.18631877,
+     "apy": 0.06220048472255212,
+     "rateToPrincipal": 1.18623976,
      "type": "onchain",
      "metadata": {
       "link": "https://app.aave.com/staking/?marketName=proto_mainnet_v3"
@@ -1322,7 +1405,7 @@
    "partialFailures": []
   },
   "pendle-pt": {
-   "fetchedAt": 1798684487969,
+   "fetchedAt": 1798876584135,
    "opportunities": [
     {
      "id": "pendle-8453-0x6144511e1bd935c258b7b9075f120474df1b1e5f",
@@ -1547,7 +1630,7 @@
       "$date": "2025-10-30T00:00:00.000Z"
      },
      "type": "onchain",
-     "rateToPrincipal": 1.19884324,
+     "rateToPrincipal": 1.19905633,
      "metadata": {
       "link": "https://app.pendle.finance/trade/markets/0x14cfb8b051f0b35045afa79c70f7e4b0b1f32442?view=pt&chain=ethereum"
      }
@@ -1566,7 +1649,7 @@
       "$date": "2025-10-30T00:00:00.000Z"
      },
      "type": "onchain",
-     "rateToPrincipal": 1.18631877,
+     "rateToPrincipal": 1.18623976,
      "metadata": {
       "link": "https://app.pendle.finance/trade/markets/0xbb28865ffde901c705fb2fddb351424883a6a441?view=pt&chain=ethereum"
      }
@@ -1632,7 +1715,7 @@
    "partialFailures": []
   },
   "spark-savings": {
-   "fetchedAt": 1798684486450,
+   "fetchedAt": 1798876582218,
    "opportunities": [
     {
      "id": "spark-usdc-1",
@@ -1640,7 +1723,7 @@
      "symbol": "USDC",
      "poolName": "Savings USDC",
      "apy": 0.037999998803906365,
-     "rateToPrincipal": 1.046018918265,
+     "rateToPrincipal": 1.046256580588,
      "poolTokenDecimals": 6,
      "platform": "spark",
      "type": "onchain",
@@ -1656,7 +1739,7 @@
      "symbol": "USDT",
      "poolName": "Savings USDT",
      "apy": 0.042500001796340836,
-     "rateToPrincipal": 1.042207817344,
+     "rateToPrincipal": 1.042472082951,
      "poolTokenDecimals": 6,
      "platform": "spark",
      "type": "onchain",
@@ -1672,7 +1755,7 @@
      "symbol": "USDS",
      "poolName": "sUSDS",
      "apy": 0.037999998803906365,
-     "rateToPrincipal": 1.1216379933227314,
+     "rateToPrincipal": 1.1218928407724293,
      "poolTokenDecimals": 18,
      "platform": "spark",
      "type": "onchain",
@@ -1688,7 +1771,7 @@
      "symbol": "USDS",
      "poolName": "sUSDS",
      "apy": 0.037999998803906365,
-     "rateToPrincipal": 1.1216379946492272,
+     "rateToPrincipal": 1.1218928420992267,
      "poolTokenDecimals": 18,
      "platform": "spark",
      "type": "onchain",
@@ -1702,7 +1785,7 @@
    "partialFailures": []
   },
   "sparklend": {
-   "fetchedAt": 1798684486725,
+   "fetchedAt": 1798876582635,
    "opportunities": [
     {
      "id": "sparklend-dai-1",
@@ -1713,7 +1796,7 @@
      "platform": "spark",
      "poolName": "SparkLend DAI",
      "chainId": 1,
-     "apy": 0.033667574658984956,
+     "apy": 0.03366747332485587,
      "rateToPrincipal": 1,
      "type": "onchain",
      "metadata": {
@@ -1729,7 +1812,7 @@
      "platform": "spark",
      "poolName": "SparkLend USDC",
      "chainId": 1,
-     "apy": 0.04276057867867333,
+     "apy": 0.04262859923793938,
      "rateToPrincipal": 1,
      "type": "onchain",
      "metadata": {
@@ -1745,7 +1828,7 @@
      "platform": "spark",
      "poolName": "SparkLend USDT",
      "chainId": 1,
-     "apy": 0.03868544008899999,
+     "apy": 0.038629982736902324,
      "rateToPrincipal": 1,
      "type": "onchain",
      "metadata": {
@@ -1761,7 +1844,7 @@
      "platform": "spark",
      "poolName": "SparkLend USDS",
      "chainId": 1,
-     "apy": 0.03229358711447339,
+     "apy": 0.032293030517719146,
      "rateToPrincipal": 1,
      "type": "onchain",
      "metadata": {
@@ -1772,7 +1855,7 @@
    "partialFailures": []
   },
   "fluid-lending": {
-   "fetchedAt": 1798684483838,
+   "fetchedAt": 1798876581602,
    "opportunities": [
     {
      "id": "fluid-usdc-1",
@@ -1780,8 +1863,8 @@
      "platform": "fluid",
      "poolName": "Fluid USDC",
      "chainId": 1,
-     "apy": 0.05802080815211563,
-     "rateToPrincipal": 1.236685,
+     "apy": 0.05929119632066615,
+     "rateToPrincipal": 1.237141,
      "poolTokenDecimals": 6,
      "poolTokenAddress": "0x9Fb7b4477576Fe5B32be4C1843aFB1e55F251B33",
      "poolAddress": "0x9Fb7b4477576Fe5B32be4C1843aFB1e55F251B33",
@@ -1796,8 +1879,8 @@
      "platform": "fluid",
      "poolName": "Fluid USDT",
      "chainId": 1,
-     "apy": 0.03821199868658476,
-     "rateToPrincipal": 1.223372,
+     "apy": 0.042060495731197634,
+     "rateToPrincipal": 1.223674,
      "poolTokenDecimals": 6,
      "poolTokenAddress": "0x5C20B550819128074FD538Edf79791733ccEdd18",
      "poolAddress": "0x5C20B550819128074FD538Edf79791733ccEdd18",
@@ -1812,8 +1895,8 @@
      "platform": "fluid",
      "poolName": "Fluid GHO",
      "chainId": 1,
-     "apy": 0.04226893128934184,
-     "rateToPrincipal": 1.141649398721,
+     "apy": 0.03748550273952733,
+     "rateToPrincipal": 1.141921320819,
      "poolTokenDecimals": 18,
      "poolTokenAddress": "0x6A29A46E21C730DcA1d8b23d637c101cec605C5B",
      "poolAddress": "0x6A29A46E21C730DcA1d8b23d637c101cec605C5B",
@@ -1828,8 +1911,8 @@
      "platform": "fluid",
      "poolName": "Fluid USDC",
      "chainId": 42161,
-     "apy": 0.048226829664550275,
-     "rateToPrincipal": 1.146071,
+     "apy": 0.05011533141589619,
+     "rateToPrincipal": 1.146422,
      "poolTokenDecimals": 6,
      "poolTokenAddress": "0x1A996cb54bb95462040408C06122D45D6Cdb6096",
      "poolAddress": "0x1A996cb54bb95462040408C06122D45D6Cdb6096",
@@ -1844,8 +1927,8 @@
      "platform": "fluid",
      "poolName": "Fluid USD₮0",
      "chainId": 42161,
-     "apy": 0.046027857448506015,
-     "rateToPrincipal": 1.145007,
+     "apy": 0.054218777656666495,
+     "rateToPrincipal": 1.145381,
      "poolTokenDecimals": 6,
      "poolTokenAddress": "0x4A03F37e7d3fC243e3f99341d36f4b829BEe5E03",
      "poolAddress": "0x4A03F37e7d3fC243e3f99341d36f4b829BEe5E03",
@@ -1860,8 +1943,8 @@
      "platform": "fluid",
      "poolName": "Fluid GHO",
      "chainId": 42161,
-     "apy": 0.04707441430440107,
-     "rateToPrincipal": 1.0569488343,
+     "apy": 0.04686501773372709,
+     "rateToPrincipal": 1.057242469915,
      "poolTokenDecimals": 18,
      "poolTokenAddress": "0x037dFf1C12805707d7c29F163E0F09fC9102657A",
      "poolAddress": "0x037dFf1C12805707d7c29F163E0F09fC9102657A",
@@ -1874,7 +1957,7 @@
    "partialFailures": []
   },
   "metamask-money": {
-   "fetchedAt": 1798684501035,
+   "fetchedAt": 1798876582152,
    "opportunities": [
     {
      "id": "metamask-money-143",
@@ -1883,8 +1966,8 @@
      "poolName": "mUSD Vault (7d APY)",
      "chainId": 143,
      "type": "onchain",
-     "apy": 0.05643625124512086,
-     "rateToPrincipal": 1.031392,
+     "apy": 0.05339994433138995,
+     "rateToPrincipal": 1.031736,
      "poolTokenDecimals": 6,
      "poolTokenAddress": "0x1C8a336051D2024E318A229d01F9F6CF96efD316",
      "poolAddress": "0x1C8a336051D2024E318A229d01F9F6CF96efD316",
@@ -1896,12 +1979,12 @@
    "partialFailures": []
   },
   "aave-app": {
-   "fetchedAt": 1798684483832,
+   "fetchedAt": 1798876582117,
    "opportunities": [],
    "partialFailures": []
   },
   "spiko": {
-   "fetchedAt": 1798684484047,
+   "fetchedAt": 1798876581744,
    "opportunities": [
     {
      "id": "spiko-ustbl-1",
@@ -1939,7 +2022,7 @@
    "partialFailures": []
   },
   "superstate": {
-   "fetchedAt": 1798684483924,
+   "fetchedAt": 1798876582138,
    "opportunities": [
     {
      "id": "superstate-ustb-1",
@@ -1948,8 +2031,8 @@
      "poolName": "Invesco US T-Bills fund, accredited only (30d APY)",
      "chainId": 1,
      "type": "onchain",
-     "apy": 0.03837224979500542,
-     "rateToPrincipal": 11.332137,
+     "apy": 0.038417050135532094,
+     "rateToPrincipal": 11.333294,
      "poolTokenDecimals": 6,
      "poolTokenAddress": "0x43415eB6ff9DB7E26A15b704e7A3eDCe97d31C4e",
      "poolAddress": "0x43415eB6ff9DB7E26A15b704e7A3eDCe97d31C4e",
@@ -1961,7 +2044,7 @@
    "partialFailures": []
   },
   "etherfi-liquid": {
-   "fetchedAt": 1798521129181,
+   "fetchedAt": 1798876582659,
    "opportunities": [
     {
      "id": "etherfi-liquid-usd-1",
@@ -1970,8 +2053,8 @@
      "poolName": "Liquid USD (30d APY)",
      "chainId": 1,
      "type": "onchain",
-     "apy": 0.04999656133911534,
-     "rateToPrincipal": 1.195155,
+     "apy": 0.048027390106474055,
+     "rateToPrincipal": 1.19546,
      "poolTokenDecimals": 6,
      "poolTokenAddress": "0x08c6F91e2B681FaF5e17227F2a44C307b3C1364C",
      "poolAddress": "0x08c6F91e2B681FaF5e17227F2a44C307b3C1364C",
@@ -1986,8 +2069,8 @@
      "poolName": "Liquid USD (30d APY)",
      "chainId": 10,
      "type": "onchain",
-     "apy": 0.049933953569574197,
-     "rateToPrincipal": 1.195155,
+     "apy": 0.04794886933487197,
+     "rateToPrincipal": 1.19546,
      "poolTokenDecimals": 6,
      "poolTokenAddress": "0x08c6F91e2B681FaF5e17227F2a44C307b3C1364C",
      "poolAddress": "0x08c6F91e2B681FaF5e17227F2a44C307b3C1364C",
@@ -2002,7 +2085,7 @@
      "poolName": "Liquid EUR (30d APY)",
      "chainId": 10,
      "type": "onchain",
-     "apy": 0.04344479997227113,
+     "apy": 0.0389583036459602,
      "rateToPrincipal": 1.03369345,
      "poolTokenDecimals": 18,
      "poolTokenAddress": "0xcC476B1a49bcDf5192561e87b6Fb8ea78aa28C13",
@@ -2015,7 +2098,7 @@
    "partialFailures": []
   },
   "jupiter-lend": {
-   "fetchedAt": 1798684483856,
+   "fetchedAt": 1798876581857,
    "opportunities": [
     {
      "id": "jupiter-usdc-solana",
@@ -2023,8 +2106,8 @@
      "platform": "jupiter",
      "poolName": "Jupiter Lend USDC",
      "chainId": "solana",
-     "apy": 0.0803661342737989,
-     "rateToPrincipal": 1.074973,
+     "apy": 0.04174792784260761,
+     "rateToPrincipal": 1.07527,
      "poolTokenDecimals": 6,
      "poolTokenAddress": "9BEcn9aPEmhSPbPQeFGjidRiEKki46fVQDyPpSQXPA2D",
      "poolAddress": "9BEcn9aPEmhSPbPQeFGjidRiEKki46fVQDyPpSQXPA2D",
@@ -2039,8 +2122,8 @@
      "platform": "jupiter",
      "poolName": "Jupiter Lend USDT",
      "chainId": "solana",
-     "apy": 0.03977048299076502,
-     "rateToPrincipal": 1.063101,
+     "apy": 0.037070593581427946,
+     "rateToPrincipal": 1.063338,
      "poolTokenDecimals": 6,
      "poolTokenAddress": "Cmn4v2wipYV41dkakDvCgFJpxhtaaKt11NyWV8pjSE8A",
      "poolAddress": "Cmn4v2wipYV41dkakDvCgFJpxhtaaKt11NyWV8pjSE8A",
@@ -2055,8 +2138,8 @@
      "platform": "jupiter",
      "poolName": "Jupiter Lend USDS",
      "chainId": "solana",
-     "apy": 0.06045705753204178,
-     "rateToPrincipal": 1.079139,
+     "apy": 0.029321655759614762,
+     "rateToPrincipal": 1.079364,
      "poolTokenDecimals": 6,
      "poolTokenAddress": "j14XLJZSVMcUYpAfajdZRpnfHUpJieZHS4aPektLWvh",
      "poolAddress": "j14XLJZSVMcUYpAfajdZRpnfHUpJieZHS4aPektLWvh",
@@ -2071,8 +2154,8 @@
      "platform": "jupiter",
      "poolName": "Jupiter Lend USDG",
      "chainId": "solana",
-     "apy": 0.09450258413513724,
-     "rateToPrincipal": 1.087848,
+     "apy": 0.06130575840773078,
+     "rateToPrincipal": 1.088286,
      "poolTokenDecimals": 6,
      "poolTokenAddress": "9fvHrYNw1A8Evpcj7X2yy4k4fT7nNHcA9L6UsamNHAif",
      "poolAddress": "9fvHrYNw1A8Evpcj7X2yy4k4fT7nNHcA9L6UsamNHAif",
@@ -2087,8 +2170,8 @@
      "platform": "jupiter",
      "poolName": "Jupiter Lend EURC",
      "chainId": "solana",
-     "apy": 0.027778832923989416,
-     "rateToPrincipal": 1.054625,
+     "apy": 0.028292850087212384,
+     "rateToPrincipal": 1.054819,
      "poolTokenDecimals": 6,
      "poolTokenAddress": "GcV9tEj62VncGithz4o4N9x6HWXARxuRgEAYk9zahNA8",
      "poolAddress": "GcV9tEj62VncGithz4o4N9x6HWXARxuRgEAYk9zahNA8",
@@ -2103,8 +2186,8 @@
      "platform": "jupiter",
      "poolName": "Jupiter Lend JupUSD",
      "chainId": "solana",
-     "apy": 0.06481385194693212,
-     "rateToPrincipal": 1.055514,
+     "apy": 0.05242812787093065,
+     "rateToPrincipal": 1.055906,
      "poolTokenDecimals": 6,
      "poolTokenAddress": "7GxATsNMnaC88vdwd2t3mwrFuQwwGvmYPrUQ4D6FotXk",
      "poolAddress": "7GxATsNMnaC88vdwd2t3mwrFuQwwGvmYPrUQ4D6FotXk",
@@ -2117,7 +2200,7 @@
    "partialFailures": []
   },
   "kamino-lend": {
-   "fetchedAt": 1798684483762,
+   "fetchedAt": 1798876581914,
    "opportunities": [
     {
      "id": "kamino-usdc-solana",
@@ -2125,7 +2208,7 @@
      "platform": "kamino",
      "poolName": "Kamino USDC",
      "chainId": "solana",
-     "apy": 0.04450087135861547,
+     "apy": 0.044976273237945286,
      "rateToPrincipal": 1,
      "poolTokenDecimals": 6,
      "poolTokenAddress": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
@@ -2141,7 +2224,7 @@
      "platform": "kamino",
      "poolName": "Kamino USDT",
      "chainId": "solana",
-     "apy": 0.03323966407241796,
+     "apy": 0.033172987025881895,
      "rateToPrincipal": 1,
      "poolTokenDecimals": 6,
      "poolTokenAddress": "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB",
@@ -2157,7 +2240,7 @@
      "platform": "kamino",
      "poolName": "Kamino PYUSD",
      "chainId": "solana",
-     "apy": 0.04380615437922408,
+     "apy": 0.04839827178706102,
      "rateToPrincipal": 1,
      "poolTokenDecimals": 6,
      "poolTokenAddress": "2b1kV6DkPAnxd5ixfnxCpjxmKwqjjaYmCZfHsFu24GXo",
@@ -2173,7 +2256,7 @@
      "platform": "kamino",
      "poolName": "Kamino USDG",
      "chainId": "solana",
-     "apy": 0.039732623077939566,
+     "apy": 0.039489769883601866,
      "rateToPrincipal": 1,
      "poolTokenDecimals": 6,
      "poolTokenAddress": "2u1tszSeqZ3qBWF3uNGPFc8TzMk2tdiwknnRMWGWjGWH",
@@ -2189,7 +2272,7 @@
      "platform": "kamino",
      "poolName": "Kamino USDS",
      "chainId": "solana",
-     "apy": 0.0381445209895821,
+     "apy": 0.03786782247611353,
      "rateToPrincipal": 1,
      "poolTokenDecimals": 6,
      "poolTokenAddress": "USDSwr9ApdHk5bvJKMjzff41FfuX8bSxdKcR81vTwcA",
@@ -2205,25 +2288,28 @@
  },
  "balances": {
   "8453:0x5875eee11cf8398102fdad704c9e96607675467a:0xba12222222228d8ba445958a75a0704d566bf2c8": "22647981902650982",
-  "8453:0x833589fcd6edb6e08f4c7c32d4f71b54bda02913:0xba12222222228d8ba445958a75a0704d566bf2c8": "55467126509",
+  "8453:0x833589fcd6edb6e08f4c7c32d4f71b54bda02913:0xba12222222228d8ba445958a75a0704d566bf2c8": "51247428381",
   "8453:0x820c137fa70c8691f0e44dc420a5e53c168921dc:0xba12222222228d8ba445958a75a0704d566bf2c8": "50806018829268591",
-  "8453:0x60a3e35cc302bfa44cb288bc5a4f316fdb1adb42:0xba12222222228d8ba445958a75a0704d566bf2c8": "2502510",
-  "8453:0x5875eee11cf8398102fdad704c9e96607675467a:0x1601843c5e9bc251a3272907010afa41fa18347e": "3922495493379972138581538",
-  "8453:0x833589fcd6edb6e08f4c7c32d4f71b54bda02913:0x1601843c5e9bc251a3272907010afa41fa18347e": "999164386796",
-  "8453:0x820c137fa70c8691f0e44dc420a5e53c168921dc:0x1601843c5e9bc251a3272907010afa41fa18347e": "1444227163253870182298322",
+  "8453:0x60a3e35cc302bfa44cb288bc5a4f316fdb1adb42:0xba12222222228d8ba445958a75a0704d566bf2c8": "3313407",
+  "8453:0x5875eee11cf8398102fdad704c9e96607675467a:0x1601843c5e9bc251a3272907010afa41fa18347e": "3936552047859744763887352",
+  "8453:0x833589fcd6edb6e08f4c7c32d4f71b54bda02913:0x1601843c5e9bc251a3272907010afa41fa18347e": "999827776685",
+  "8453:0x820c137fa70c8691f0e44dc420a5e53c168921dc:0x1601843c5e9bc251a3272907010afa41fa18347e": "1464285066780982893623380",
   "42161:0x724dc807b04555b71ed48a6896b6f41593b8c637:0xba12222222228d8ba445958a75a0704d566bf2c8": "1",
-  "42161:0xaf88d065e77c8cc2239327c5edb3a432268e5831:0xba12222222228d8ba445958a75a0704d566bf2c8": "8657919406",
-  "42161:0xfd086bc7cd5c481dcc9c85ebe478a1c0b69fcbb9:0xba12222222228d8ba445958a75a0704d566bf2c8": "67620308580",
-  "42161:0xddb46999f8891663a8f2828d25298f70416d7610:0x2b05f8e1cacc6974fd79a673a341fe1f58d27266": "70755998176591154455219740",
-  "42161:0xaf88d065e77c8cc2239327c5edb3a432268e5831:0x2b05f8e1cacc6974fd79a673a341fe1f58d27266": "9999401598032",
-  "1:0x98c23e9d8f34fefb1b7bd6a91b7ff122f4e16f5c:0x464c71f6c2f760dda6093dcb91c24c39e5d6e18c": "3163372267315",
-  "1:0x018008bfb33d285247a21d44e50697654f754e63:0x464c71f6c2f760dda6093dcb91c24c39e5d6e18c": "264185705558131452378545",
-  "1:0x23878914efe38d27c4d67ab83ed1b93a74d4086a:0x464c71f6c2f760dda6093dcb91c24c39e5d6e18c": "3823996339313",
-  "1:0x00907f9921424583e7ffbfedf84f92b7b2be4977:0x464c71f6c2f760dda6093dcb91c24c39e5d6e18c": "181768744055605547851094",
+  "42161:0xaf88d065e77c8cc2239327c5edb3a432268e5831:0xba12222222228d8ba445958a75a0704d566bf2c8": "6982970086",
+  "42161:0xfd086bc7cd5c481dcc9c85ebe478a1c0b69fcbb9:0xba12222222228d8ba445958a75a0704d566bf2c8": "75950158698",
+  "42161:0xddb46999f8891663a8f2828d25298f70416d7610:0x2b05f8e1cacc6974fd79a673a341fe1f58d27266": "71102731193517548147163549",
+  "42161:0xaf88d065e77c8cc2239327c5edb3a432268e5831:0x2b05f8e1cacc6974fd79a673a341fe1f58d27266": "9999277047195",
+  "10:0x7f5c764cbc14f9669b88837ca1490cca17c31607:0xba12222222228d8ba445958a75a0704d566bf2c8": "4648759266",
+  "10:0x01bff41798a0bcf287b996046ca68b395dbc1071:0xba12222222228d8ba445958a75a0704d566bf2c8": "94102",
+  "10:0x7f5c764cbc14f9669b88837ca1490cca17c31607:0xe8a8b458bcd1ececc6b6b58f80929b29ccecff40": "253",
+  "1:0x98c23e9d8f34fefb1b7bd6a91b7ff122f4e16f5c:0x464c71f6c2f760dda6093dcb91c24c39e5d6e18c": "3257571121436",
+  "1:0x018008bfb33d285247a21d44e50697654f754e63:0x464c71f6c2f760dda6093dcb91c24c39e5d6e18c": "275392034084373330848459",
+  "1:0x23878914efe38d27c4d67ab83ed1b93a74d4086a:0x464c71f6c2f760dda6093dcb91c24c39e5d6e18c": "3894609079853",
+  "1:0x00907f9921424583e7ffbfedf84f92b7b2be4977:0x464c71f6c2f760dda6093dcb91c24c39e5d6e18c": "206590532245035564226679",
   "1:0x4c612e3b15b96ff9a6faed838f8d07d479a8dd4c:0x464c71f6c2f760dda6093dcb91c24c39e5d6e18c": "8251997331833146394",
-  "1:0x32a6268f9ba3642dda7892add74f1d34469a4259:0x464c71f6c2f760dda6093dcb91c24c39e5d6e18c": "2553816100171911245989",
-  "1:0xaa6e91c82942aeae040303bf96c15a6dbcb82ca0:0x464c71f6c2f760dda6093dcb91c24c39e5d6e18c": "2822543486",
-  "1:0xaa0200d169ff3ba9385c12e073c5d1d30434ae7b:0x464c71f6c2f760dda6093dcb91c24c39e5d6e18c": "898672548",
+  "1:0x32a6268f9ba3642dda7892add74f1d34469a4259:0x464c71f6c2f760dda6093dcb91c24c39e5d6e18c": "2602532539896264977179",
+  "1:0xaa6e91c82942aeae040303bf96c15a6dbcb82ca0:0x464c71f6c2f760dda6093dcb91c24c39e5d6e18c": "3499511107",
+  "1:0xaa0200d169ff3ba9385c12e073c5d1d30434ae7b:0x464c71f6c2f760dda6093dcb91c24c39e5d6e18c": "1004358858",
   "1:0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48:0x464c71f6c2f760dda6093dcb91c24c39e5d6e18c": "95170158301",
   "1:0xdac17f958d2ee523a2206206994597c13d831ec7:0x464c71f6c2f760dda6093dcb91c24c39e5d6e18c": "32570814534",
   "1:0x6b175474e89094c44da98b954eedeac495271d0f:0x464c71f6c2f760dda6093dcb91c24c39e5d6e18c": "23788003563715366129266",
@@ -2232,49 +2318,50 @@
   "1:0x562ea6fffd1293b9433e7b81a2682c31892ea013:0x000000000004444c5dc75cb358380d2e3de08a90": "194554",
   "1:0x5e293d57f13269cf40729042356c30b083c1ac29:0x000000000004444c5dc75cb358380d2e3de08a90": "97105",
   "1:0xbba4d1cecc111bdc74bd2f95050fb11acb3b8a5e:0x000000000004444c5dc75cb358380d2e3de08a90": "4",
-  "1:0xa3931d71877c0e7a3148cb7eb4463524fec27fbd:0x000000000004444c5dc75cb358380d2e3de08a90": "136436830189652419475942",
-  "1:0xdd0f28e19c1780eb6396170735d45153d261490d:0x000000000004444c5dc75cb358380d2e3de08a90": "131052068073698563736",
+  "1:0xa3931d71877c0e7a3148cb7eb4463524fec27fbd:0x000000000004444c5dc75cb358380d2e3de08a90": "396406424077833381989211",
+  "1:0xdd0f28e19c1780eb6396170735d45153d261490d:0x000000000004444c5dc75cb358380d2e3de08a90": "130887107222456534855",
   "1:0xbeefff68cc520d68f82641eff84330c631e2490e:0x000000000004444c5dc75cb358380d2e3de08a90": "198017586369994406",
   "1:0xbeefb9f61cc44895d8aec381373555a64191a9c4:0x000000000004444c5dc75cb358380d2e3de08a90": "27968521607477796427",
   "1:0xbeef96b330ef1fe7ebe41ece0bd4a41a94bc03dc:0x000000000004444c5dc75cb358380d2e3de08a90": "812595208013297419",
   "1:0x974c8fbf4fd795f66b85b73ebc988a51f1a040a9:0x000000000004444c5dc75cb358380d2e3de08a90": "185323630480535810450",
-  "1:0x68aea7b82df6ccdf76235d46445ed83f85f845a3:0x000000000004444c5dc75cb358380d2e3de08a90": "34077504396983624241",
+  "1:0x68aea7b82df6ccdf76235d46445ed83f85f845a3:0x000000000004444c5dc75cb358380d2e3de08a90": "33711679825446032786",
   "1:0x56a76b428244a50513ec81e225a293d128fd581d:0x000000000004444c5dc75cb358380d2e3de08a90": "27977328215281379",
   "1:0x2ed10624315b74a78f11fabedaa1a228c198aefb:0x000000000004444c5dc75cb358380d2e3de08a90": "9163541998594373968",
-  "1:0x98c23e9d8f34fefb1b7bd6a91b7ff122f4e16f5c:0x000000000004444c5dc75cb358380d2e3de08a90": "3192597229",
-  "1:0x018008bfb33d285247a21d44e50697654f754e63:0x000000000004444c5dc75cb358380d2e3de08a90": "468518849931087232101",
-  "1:0x23878914efe38d27c4d67ab83ed1b93a74d4086a:0x000000000004444c5dc75cb358380d2e3de08a90": "2126055002",
+  "1:0x98c23e9d8f34fefb1b7bd6a91b7ff122f4e16f5c:0x000000000004444c5dc75cb358380d2e3de08a90": "3194387534",
+  "1:0x018008bfb33d285247a21d44e50697654f754e63:0x000000000004444c5dc75cb358380d2e3de08a90": "465710666362910636163",
+  "1:0x23878914efe38d27c4d67ab83ed1b93a74d4086a:0x000000000004444c5dc75cb358380d2e3de08a90": "2126218002",
   "1:0x4c612e3b15b96ff9a6faed838f8d07d479a8dd4c:0x000000000004444c5dc75cb358380d2e3de08a90": "86500670704941927296",
-  "1:0x32a6268f9ba3642dda7892add74f1d34469a4259:0x000000000004444c5dc75cb358380d2e3de08a90": "1613942221138060921",
-  "1:0xaa6e91c82942aeae040303bf96c15a6dbcb82ca0:0x000000000004444c5dc75cb358380d2e3de08a90": "246651426",
+  "1:0x32a6268f9ba3642dda7892add74f1d34469a4259:0x000000000004444c5dc75cb358380d2e3de08a90": "1613982284698952906",
+  "1:0xaa6e91c82942aeae040303bf96c15a6dbcb82ca0:0x000000000004444c5dc75cb358380d2e3de08a90": "246666549",
   "1:0xaa0200d169ff3ba9385c12e073c5d1d30434ae7b:0x000000000004444c5dc75cb358380d2e3de08a90": "4152049",
-  "1:0x6bf183243fdd1e306ad2c4450bc7dcf6f0bf8aa6:0x000000000004444c5dc75cb358380d2e3de08a90": "7353079660",
-  "1:0xa484ab92fe32b143aee7019fc1502b1daa522d31:0x000000000004444c5dc75cb358380d2e3de08a90": "1637179358",
-  "1:0x4f827a63755855cdf3e8f3bcd20265c833f15033:0x000000000004444c5dc75cb358380d2e3de08a90": "603454573902921189253",
+  "1:0x6bf183243fdd1e306ad2c4450bc7dcf6f0bf8aa6:0x000000000004444c5dc75cb358380d2e3de08a90": "7353881300",
+  "1:0xa484ab92fe32b143aee7019fc1502b1daa522d31:0x000000000004444c5dc75cb358380d2e3de08a90": "1726490932",
+  "1:0x4f827a63755855cdf3e8f3bcd20265c833f15033:0x000000000004444c5dc75cb358380d2e3de08a90": "603454573981375427181",
   "1:0xffec096c087c13cc268497b89a613cace4df9a48:0x000000000004444c5dc75cb358380d2e3de08a90": "47848055000434811924",
-  "1:0x28b3a8fb53b741a8fd78c0fb9a6b2393d896a43d:0x000000000004444c5dc75cb358380d2e3de08a90": "10660713",
+  "1:0x28b3a8fb53b741a8fd78c0fb9a6b2393d896a43d:0x000000000004444c5dc75cb358380d2e3de08a90": "10876873",
   "1:0xe2e7a17dff93280dec073c995595155283e3c372:0x000000000004444c5dc75cb358380d2e3de08a90": "21590315",
-  "1:0x4dedf26112b3ec8ec46e7e31ea5e123490b05b8b:0x000000000004444c5dc75cb358380d2e3de08a90": "55559673992781224724",
-  "1:0x377c3bd93f2a2984e1e7be6a5c22c525ed4a4815:0x000000000004444c5dc75cb358380d2e3de08a90": "96762264",
-  "1:0xe7df13b8e3d6740fe17cbe928c7334243d86c92f:0x000000000004444c5dc75cb358380d2e3de08a90": "255276779",
-  "1:0xc02ab1a5eaa8d1b114ef786d9bde108cd4364359:0x000000000004444c5dc75cb358380d2e3de08a90": "47437136275843309820",
-  "1:0x9fb7b4477576fe5b32be4c1843afb1e55f251b33:0x000000000004444c5dc75cb358380d2e3de08a90": "263948162",
+  "1:0x4dedf26112b3ec8ec46e7e31ea5e123490b05b8b:0x000000000004444c5dc75cb358380d2e3de08a90": "55557440156660987786",
+  "1:0x377c3bd93f2a2984e1e7be6a5c22c525ed4a4815:0x000000000004444c5dc75cb358380d2e3de08a90": "96787034",
+  "1:0xe7df13b8e3d6740fe17cbe928c7334243d86c92f:0x000000000004444c5dc75cb358380d2e3de08a90": "255335708",
+  "1:0xc02ab1a5eaa8d1b114ef786d9bde108cd4364359:0x000000000004444c5dc75cb358380d2e3de08a90": "47446321797196851108",
+  "1:0x9fb7b4477576fe5b32be4c1843afb1e55f251b33:0x000000000004444c5dc75cb358380d2e3de08a90": "231143537587",
   "1:0x5c20b550819128074fd538edf79791733ccedd18:0x000000000004444c5dc75cb358380d2e3de08a90": "1498968305",
   "1:0x6a29a46e21c730dca1d8b23d637c101cec605c5b:0x000000000004444c5dc75cb358380d2e3de08a90": "799083838774334969185",
-  "1:0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48:0x000000000004444c5dc75cb358380d2e3de08a90": "30604100947806",
-  "1:0xdac17f958d2ee523a2206206994597c13d831ec7:0x000000000004444c5dc75cb358380d2e3de08a90": "51127030174376",
-  "1:0x6b175474e89094c44da98b954eedeac495271d0f:0x000000000004444c5dc75cb358380d2e3de08a90": "352365539273806464921528",
-  "1:0xdc035d45d973e3ec169d2276ddab16f1e407384f:0x000000000004444c5dc75cb358380d2e3de08a90": "79929191521699194829628328",
-  "1:0x39b8b6385416f4ca36a20319f70d28621895279d:0x000000000004444c5dc75cb358380d2e3de08a90": "69384675195293082319034",
-  "1:0x1abaea1f7c830bd89acc67ec4af516284b1bc33c:0x000000000004444c5dc75cb358380d2e3de08a90": "1472711571207",
-  "1:0xe7c3d8c9a439fede00d2600032d5db0be71c3c29:0x000000000004444c5dc75cb358380d2e3de08a90": "37869879951763635406511693",
+  "1:0x08c6f91e2b681faf5e17227f2a44c307b3c1364c:0x000000000004444c5dc75cb358380d2e3de08a90": "176122241",
+  "1:0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48:0x000000000004444c5dc75cb358380d2e3de08a90": "26340735971677",
+  "1:0xdac17f958d2ee523a2206206994597c13d831ec7:0x000000000004444c5dc75cb358380d2e3de08a90": "55819716964838",
+  "1:0x6b175474e89094c44da98b954eedeac495271d0f:0x000000000004444c5dc75cb358380d2e3de08a90": "324245346921592745677914",
+  "1:0xdc035d45d973e3ec169d2276ddab16f1e407384f:0x000000000004444c5dc75cb358380d2e3de08a90": "76078967000059227589454441",
+  "1:0x39b8b6385416f4ca36a20319f70d28621895279d:0x000000000004444c5dc75cb358380d2e3de08a90": "80044655373189983780658",
+  "1:0x1abaea1f7c830bd89acc67ec4af516284b1bc33c:0x000000000004444c5dc75cb358380d2e3de08a90": "1563995339262",
+  "1:0xe7c3d8c9a439fede00d2600032d5db0be71c3c29:0x000000000004444c5dc75cb358380d2e3de08a90": "45605435397907861644010775",
   "1:0xa3931d71877c0e7a3148cb7eb4463524fec27fbd:0xba12222222228d8ba445958a75a0704d566bf2c8": "9639291720912",
-  "1:0x23878914efe38d27c4d67ab83ed1b93a74d4086a:0xba12222222228d8ba445958a75a0704d566bf2c8": "3172144",
-  "1:0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48:0xba12222222228d8ba445958a75a0704d566bf2c8": "245736546274",
-  "1:0xdac17f958d2ee523a2206206994597c13d831ec7:0xba12222222228d8ba445958a75a0704d566bf2c8": "75754538000",
-  "1:0x6b175474e89094c44da98b954eedeac495271d0f:0xba12222222228d8ba445958a75a0704d566bf2c8": "72554195417979599941120",
+  "1:0x23878914efe38d27c4d67ab83ed1b93a74d4086a:0xba12222222228d8ba445958a75a0704d566bf2c8": "3172761",
+  "1:0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48:0xba12222222228d8ba445958a75a0704d566bf2c8": "241581141581",
+  "1:0xdac17f958d2ee523a2206206994597c13d831ec7:0xba12222222228d8ba445958a75a0704d566bf2c8": "77488094046",
+  "1:0x6b175474e89094c44da98b954eedeac495271d0f:0xba12222222228d8ba445958a75a0704d566bf2c8": "69703095317086313015249",
   "1:0x1abaea1f7c830bd89acc67ec4af516284b1bc33c:0xba12222222228d8ba445958a75a0704d566bf2c8": "1",
-  "1:0xbeefb9f61cc44895d8aec381373555a64191a9c4:0x53e82abbb12638f09d9e624578ccb666217a765e": "5778162669643757915097208",
+  "1:0xbeefb9f61cc44895d8aec381373555a64191a9c4:0x53e82abbb12638f09d9e624578ccb666217a765e": "4830050949611389421919189",
   "1:0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48:0x53e82abbb12638f09d9e624578ccb666217a765e": "1024928",
   "1:0x11baa40e8821e4df0b09c7087246c8e97d179938:0xe8a8b458bcd1ececc6b6b58f80929b29ccecff40": "4382167",
   "1:0x1a85938bc4719f9a6bcabda377bdd42b584be678:0xe8a8b458bcd1ececc6b6b58f80929b29ccecff40": "528595",
@@ -2289,49 +2376,48 @@
   "1:0xbba4d1cecc111bdc74bd2f95050fb11acb3b8a5e:0xe8a8b458bcd1ececc6b6b58f80929b29ccecff40": "1099442052",
   "1:0xfa8c3e8aad32b2819c371b205c5ba1aeb72f7f29:0xe8a8b458bcd1ececc6b6b58f80929b29ccecff40": "15643478",
   "1:0xa3931d71877c0e7a3148cb7eb4463524fec27fbd:0xe8a8b458bcd1ececc6b6b58f80929b29ccecff40": "133139292743265635",
-  "1:0x98c23e9d8f34fefb1b7bd6a91b7ff122f4e16f5c:0xe8a8b458bcd1ececc6b6b58f80929b29ccecff40": "52407",
-  "1:0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48:0xe8a8b458bcd1ececc6b6b58f80929b29ccecff40": "259181813043",
-  "1:0xdac17f958d2ee523a2206206994597c13d831ec7:0xe8a8b458bcd1ececc6b6b58f80929b29ccecff40": "665179963088",
-  "1:0x6b175474e89094c44da98b954eedeac495271d0f:0xe8a8b458bcd1ececc6b6b58f80929b29ccecff40": "314449058996020027334126",
+  "1:0x98c23e9d8f34fefb1b7bd6a91b7ff122f4e16f5c:0xe8a8b458bcd1ececc6b6b58f80929b29ccecff40": "52421",
+  "1:0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48:0xe8a8b458bcd1ececc6b6b58f80929b29ccecff40": "262047337567",
+  "1:0xdac17f958d2ee523a2206206994597c13d831ec7:0xe8a8b458bcd1ececc6b6b58f80929b29ccecff40": "673658958513",
+  "1:0x6b175474e89094c44da98b954eedeac495271d0f:0xe8a8b458bcd1ececc6b6b58f80929b29ccecff40": "315486926677372749250366",
   "1:0xdc035d45d973e3ec169d2276ddab16f1e407384f:0xe8a8b458bcd1ececc6b6b58f80929b29ccecff40": "219725000000000000000",
   "1:0x39b8b6385416f4ca36a20319f70d28621895279d:0xe8a8b458bcd1ececc6b6b58f80929b29ccecff40": "50000000000000000",
   "1:0x1abaea1f7c830bd89acc67ec4af516284b1bc33c:0xe8a8b458bcd1ececc6b6b58f80929b29ccecff40": "99721246",
-  "1:0xffec096c087c13cc268497b89a613cace4df9a48:0xdace1121e10500e9e29d071f01593fd76b000f08": "23881064072446140046413",
-  "1:0xa3931d71877c0e7a3148cb7eb4463524fec27fbd:0x1601843c5e9bc251a3272907010afa41fa18347e": "6319589536283855712977524",
+  "1:0xffec096c087c13cc268497b89a613cace4df9a48:0xdace1121e10500e9e29d071f01593fd76b000f08": "23878198558889068606322",
+  "1:0xa3931d71877c0e7a3148cb7eb4463524fec27fbd:0x1601843c5e9bc251a3272907010afa41fa18347e": "4280605329492883001842163",
   "1:0x56a76b428244a50513ec81e225a293d128fd581d:0x1601843c5e9bc251a3272907010afa41fa18347e": "728492700595213433",
-  "1:0x98c23e9d8f34fefb1b7bd6a91b7ff122f4e16f5c:0x1601843c5e9bc251a3272907010afa41fa18347e": "59225",
-  "1:0x23878914efe38d27c4d67ab83ed1b93a74d4086a:0x1601843c5e9bc251a3272907010afa41fa18347e": "6023556",
-  "1:0x32a6268f9ba3642dda7892add74f1d34469a4259:0x1601843c5e9bc251a3272907010afa41fa18347e": "5755415904870944",
-  "1:0x4dedf26112b3ec8ec46e7e31ea5e123490b05b8b:0x1601843c5e9bc251a3272907010afa41fa18347e": "268886675078242076247896606",
-  "1:0x377c3bd93f2a2984e1e7be6a5c22c525ed4a4815:0x1601843c5e9bc251a3272907010afa41fa18347e": "6074978595958",
-  "1:0xe7df13b8e3d6740fe17cbe928c7334243d86c92f:0x1601843c5e9bc251a3272907010afa41fa18347e": "238324375185836",
-  "1:0xc02ab1a5eaa8d1b114ef786d9bde108cd4364359:0x1601843c5e9bc251a3272907010afa41fa18347e": "553607196072829934292148091",
-  "1:0xdac17f958d2ee523a2206206994597c13d831ec7:0x1601843c5e9bc251a3272907010afa41fa18347e": "4014339813",
-  "1:0xdc035d45d973e3ec169d2276ddab16f1e407384f:0x1601843c5e9bc251a3272907010afa41fa18347e": "59501557031323806101",
-  "100:0xaf204776c7245bf4147c2612bf6e5972ee483701:0xba12222222228d8ba445958a75a0704d566bf2c8": "29350178553011721246815",
-  "100:0xddafbb505ad214d7b80b1f830fccc89b60fb7a83:0xba12222222228d8ba445958a75a0704d566bf2c8": "1666691627",
-  "100:0xe91d153e0b41518a2ce8dd3d7944fa863463a97d:0xba12222222228d8ba445958a75a0704d566bf2c8": "159383095364127014434215",
-  "100:0xcb444e90d8198415266c6a2724b7900fb12fc56e:0xba12222222228d8ba445958a75a0704d566bf2c8": "3307735783100449215953"
+  "1:0x98c23e9d8f34fefb1b7bd6a91b7ff122f4e16f5c:0x1601843c5e9bc251a3272907010afa41fa18347e": "59241",
+  "1:0x23878914efe38d27c4d67ab83ed1b93a74d4086a:0x1601843c5e9bc251a3272907010afa41fa18347e": "6024727",
+  "1:0x32a6268f9ba3642dda7892add74f1d34469a4259:0x1601843c5e9bc251a3272907010afa41fa18347e": "5755559221555538",
+  "1:0x4dedf26112b3ec8ec46e7e31ea5e123490b05b8b:0x1601843c5e9bc251a3272907010afa41fa18347e": "275202563839972668409470911",
+  "1:0x377c3bd93f2a2984e1e7be6a5c22c525ed4a4815:0x1601843c5e9bc251a3272907010afa41fa18347e": "6364278655757",
+  "1:0xe7df13b8e3d6740fe17cbe928c7334243d86c92f:0x1601843c5e9bc251a3272907010afa41fa18347e": "238924293530418",
+  "1:0xc02ab1a5eaa8d1b114ef786d9bde108cd4364359:0x1601843c5e9bc251a3272907010afa41fa18347e": "581842399424938302845900347",
+  "1:0xdac17f958d2ee523a2206206994597c13d831ec7:0x1601843c5e9bc251a3272907010afa41fa18347e": "3303461116",
+  "100:0xaf204776c7245bf4147c2612bf6e5972ee483701:0xba12222222228d8ba445958a75a0704d566bf2c8": "29878242399598166075455",
+  "100:0xddafbb505ad214d7b80b1f830fccc89b60fb7a83:0xba12222222228d8ba445958a75a0704d566bf2c8": "1614122413",
+  "100:0xe91d153e0b41518a2ce8dd3d7944fa863463a97d:0xba12222222228d8ba445958a75a0704d566bf2c8": "157134692912706339850768",
+  "100:0xcb444e90d8198415266c6a2724b7900fb12fc56e:0xba12222222228d8ba445958a75a0704d566bf2c8": "3303847719940003556725"
  },
  "sexyDaiAssets": {
-  "0xaf204776c7245bf4147c2612bf6e5972ee483701:29350178553011721246815": "37401924889485988100168"
+  "0xaf204776c7245bf4147c2612bf6e5972ee483701:29878242399598166075455": "38085661571076188513545"
  },
  "solana": {
   "balances": {
    "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v:B3q4P4XSmycvoHLaiEjchsGDafFPhKokvHvNRuW29N1y": {
-    "balance": "9120616381963",
+    "balance": "10370651958948",
     "decimals": 6,
-    "uiAmount": 9120616.381963
+    "uiAmount": 10370651.958948
    },
    "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v:ApniVWuZbZoruTAJdyJcLBA4AVw4DKGdV5fHxo6qrAZT": {
-    "balance": "138532080380",
+    "balance": "132779805737",
     "decimals": 6,
-    "uiAmount": 138532.08038
+    "uiAmount": 132779.805737
    },
    "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v:7RQXW5KEBgHCcy1eSNs1Kh7BWaEL46q8jb9t18S151bL": {
-    "balance": "2277558771",
+    "balance": "1825471545",
     "decimals": 6,
-    "uiAmount": 2277.558771
+    "uiAmount": 1825.471545
    }
   },
   "expected": [
@@ -2339,7 +2425,7 @@
     "account": "B3q4P4XSmycvoHLaiEjchsGDafFPhKokvHvNRuW29N1y",
     "symbol": "USDC",
     "mint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
-    "amount": 9120616.381963
+    "amount": 10370651.958948
    }
   ]
  },
@@ -2367,10 +2453,10 @@
      "logo": "https://api.coinbase.com/v1/tokenized-stocks/images/SNDKc.png",
      "minted": true,
      "priceSource": "defillama",
-     "change24h": -0.00868394032104968,
-     "price": 84.16230985484037,
-     "amount": 11229.1003976,
-     "value": 945067.0270539224,
+     "change24h": -0.03767462567198301,
+     "price": 81.12926331641535,
+     "amount": 12737.90102912,
+     "value": 1033416.5266899144,
      "holders": [
       "0x2836e062a3fe75943a7F4A552E2365b98E414E75"
      ]
@@ -2388,10 +2474,10 @@
      "logo": "https://api.coinbase.com/v1/tokenized-stocks/images/AAPLc.png",
      "minted": true,
      "priceSource": "defillama",
-     "change24h": -0.002987232254677006,
-     "price": 337.19576894681256,
-     "amount": 408.24781317,
-     "value": 137659.4352827128,
+     "change24h": -0.011274329731137076,
+     "price": 333.31473190571273,
+     "amount": 531.46986343,
+     "value": 177146.7350451362,
      "holders": [
       "0xF5FCB9CDAFcE67d50AfEf298F88E709d2B946BA6"
      ]
@@ -2406,10 +2492,10 @@
      "symbol": "AAPLx",
      "logo": "https://xstocks-metadata.backed.fi/logos/tokens/AAPLx.png",
      "priceSource": "jupiter",
-     "change24h": -0.002925297122637465,
-     "price": 337.3340293463323,
-     "amount": 347.29189381,
-     "value": 117153.37389824585,
+     "change24h": -0.008839414290956204,
+     "price": 334.1370889807548,
+     "amount": 363.6705169,
+     "value": 121515.8078650924,
      "holders": [
       "ApniVWuZbZoruTAJdyJcLBA4AVw4DKGdV5fHxo6qrAZT"
      ]
@@ -2447,10 +2533,10 @@
      "symbol": "NFLXx",
      "logo": "https://xstocks-metadata.backed.fi/logos/tokens/NFLXx.png",
      "priceSource": "jupiter",
-     "change24h": -0.032005156414638025,
-     "price": 61.35431694855932,
-     "amount": 161.4222794,
-     "value": 9903.953692866498,
+     "change24h": -0.00024057211847088673,
+     "price": 61.290466702755054,
+     "amount": 162.0635509,
+     "value": 9932.950670166698,
      "holders": [
       "7RQXW5KEBgHCcy1eSNs1Kh7BWaEL46q8jb9t18S151bL"
      ]
@@ -2530,7 +2616,7 @@
     "wallets": [],
     "prices": []
    },
-   "fetchedAt": 1798796721353
+   "fetchedAt": 1798876591861
   },
   "logos": {
    "https://api.coinbase.com/v1/tokenized-stocks/images/SNDKc.png": "iVBORw0KGgoAAAANSUhEUgAAAMgAAADICAIAAAAiOjnJAAAWxklEQVR4nO2beZRUxbnAa7u9d0/PwAyIYIKaKIsJA64RiAiiUR8PUFYBl+CC5Ljhg+e+EI0aJaghaDSCgKxxRUIAWcQIKImCCuY8lxAB2Wbr6em9lneq7kzTwMwwA9R7/3y/cw9nGLrvrar7q6+++u4FK6UQAJxoyAk/IwCAWIAtQCzACiAWYAUQC7ACiAVYAcQCrABiAVYAsQArgFiAFUAswAogFmAFEAuwAogFWAHEAqwAYgFWALEAK4BYgBVALMAKIBZgBRALsAKIBVgBxAKsAGIBVgCxACuAWIAVQCzACiAWYAUQC7ACiAVYAcQCrABiAVYAsQArgFiAFUAswAogFmAFEAuwAogFWAHEAqwAYgFWALEAK4BYgBVALMAKIBZgBRALsAKIBVgBxAKsAGIBVgCxACuAWIAVQCzACiAWYAUQC7ACiAVYAcQCrABiAVYAsQArgFiAFUAswAogFmAFEAuwAogFWAHEAqwAYgFWALEAK4BYgBVALMAKIBZgBRALsAKIBVgBxAKsAGIBVgCxACuAWIAVQCzACiAWYAUQC7ACiAVYAcQCrABiAVYAsQArgFiAFUAswAogFmAFEAuwAogFWAHEAqwAYgFWYPoPpRDGqfdWpmf8Pr15U7aiAivV2hMpjB2lRJs2Hb/8BhcVuedsxfeFQJTyXbvSL72QXPp29puvRSbDIhHPDzv7+vX3XXu907WbkhKTgpkgJSIkt33bnvLu+q8Y64s21jAPpZ6f9Y7OW0BKy3Sb8ifhHDFWc/895LdPVDOGpPRLKc7octLWbfVnkxJRWjFsKH3nzVpKsRAt7A0OBJyOp/h79/YPH+np1z/fwcLrxmc8p+66vZoxzHnD1zBWSmLcYcs258wubgcLOysTieSM59KLF2a+/kqkUq0Y3vxoMFbMubhjUvGTT+tmUIowlpWV33c5jcRiOYwRIREhvPMWBoaNUJxjxpo7m/kA37e3ZtiQ7McfcYx1Ow1ECYEwrpk8KXblZeIvS8WBA8dg1fFiBr3utbnVF56be+Ixue0LlU5jpVQsJrduyU1/pqrP+bVPPIaJaW0rwUpllQqsX1d97xTt5f9N75JJ9D//5K+8XHnZgKrLB2Y2f6xvYesbX2hVdvu2qosu5A/cyz//TB6TVSeWeqv+vaPmikvJR5tyBVZpsTCl1VPuDjw7LYNxglLZqjBzQjDzJvbsNHXDOL53T4zSDMbuzZcYZwiJU5qtq/M8dH/1lEmY0mNwC0lZRUjqzdfF/n2IUlXQf0sohDIY11GaxRivXlVz0YW1M2foS+eDU8uREmEsdu+q/sUl7LOtMcby4/P/ibEq+8Xn1f36ks8/0+H80FEl6XVrM9Of2ccYUkqHencJY0y15MjH9mNGCMRYcvkyPnlSDaVZQogQOla5bTABBgshMa5wHDR9Wvq9lbgFU19/0f26ASuVwziSSKTeXar/2kqxtM2M4RaOiTkQYxhjbPqip4oQ6I5fxZ6frleWfOMJ0ac92hgqc0eqJk8K7N0TcxzMubukKPP1Fh2F+cMJwSzl6Y0bYpdejHbvrKWUCKEwVmag3IPFpz/DEMoolV8BsVIRzomZdk2FL/efBEK1x9M+k8Hwf30bv36sJEQq5d5yadK1EOfKnF9fSykhpcK49qknfAMGNp+9SYyDUnqlTCOUxJiYfrmtTS+cH7ph/MHEpYXNrI2Vco45b/k0kgilEMqatIyYiRGj1H/3nanuZ/n79UeZjPY+mSziPMt5c6ualNgMUfqtN9KE5LMxhZDPZIRu15rCvaMphNIme0MnApXLYcdJrlheN2qYTCTSlFIhJCFEypAQ+SFimU0bcH4SY33HdE/GjGMdO+lFtKlbqJRijH/9FVm0QH/zGBqtlD4ymcrRw1l1ddxY72rhU0oUFcnhI0UshpcsIsYJLGVCKbRpg9i1k3bsVLicFyIxDinFy3vmzruAf/B+cNsXCeMWFkL/sPFD/u037NTTDsmLm8F0PzB6TOqnPbAeupaFOozFnu/R2rVFe3bHzCaAKCXNba6aOKHDP7Zij0cp5buwT+a+B9G335CF85UbmY4cJLNfyWzaGOY81rDcSIwDSokfnSEHD9FxtPlh5lwtW+rbvi3VMMeOC86x4yQWLai7YZzgPEsIFUJQGhAi6zj8F1fi0093P8hkdbW5vrkkpWHO8ZR7ix58pIUXqi4uwS+9oIOhlHoEaXObiCMXwYqbbwx88o8qxoiZixJjL8YoHC5budbpUY4Qip97XvbuO+vM8icJCWYyuW1faLEa3XVSGhZCDRjY7q13sePIZLJiYL/g3zen3K9TWpTNJt/4c+TuKS0RS0dK85ngmHEIIT9qHbKmpu6Zp/xP/SbjBmMhEpSWfPNVcsmi4LjrEOee8y9A519QilBNu/Zo+jO1hatkA24PZcUB3Q7TX4UxQ0gURcuWr6SdTmlRS+64a3/PnziVFRJjvawX7oub/I7U692RGSFj8Rdnpm+7NYexIIRKKRmLcJ77Qed2CxY7vc7Of5BgjwcfusA5P/mp/jmVUum0ymbrL3DEoT8gBPvxGVHOg5lMOJcr4pxXVrQoeplFuvaFP3jmzircb1NKPVJG/vSq06NcX12I4OixiWCQmSUcE+IgJPburc88DkVPelOXC9z6K+w4KpEggUDov/7bafgoViqDUGLJIp28tyY71NuFJgah8ZHh+iDRaGTq4/4nnw6aRdy1JIdx3ZzZ+mdCkJRuH30DLxUmODU5cB7PwVnklnWixa5V+gyZjMrlmmkPaVsqvL4yzkO5XCCdLuJcJRLN9FevWqGQThN9PmTyxfxR++Tj/LZb04Rws4ZIxqKcq5692qxdr60yHXcvymhZe7x7Z9aMO5IyjXH6icdYx06es8+pv44JRdrxQyOEHhpCnDO7JMdeqxjTOZBS4WAIe70tiVXpjRtSk27PmV0eLiyxPPBwYNBgvZB7vQhjRQj2erEZCNd7PYhNJRZK5RDy+/065fd6kVL+/pdUtj/Ju3dPlhAkRBJjZ+uW3NYtnvKeTS2mjQx0K/co2G2LlEiI8B2T9i17N7x+nQ66UqaUUp/+Q+zbS9u11410HLcM0aRSZsxZp1OSbuZgbmeGEM93O2ofeTA44Ve0rKy+65zrDxPSSPaiVOiaManduyQhCuMk594+fVFTcUupLELZF2fyHf86GNfN+pDd/DFe8FodIcos7ojSEs5zAwYWL1hCIhG3+pC/NvP264fnvpoxaSY2Ca//008OXHiu57zzA1cN8w0aTDufWv9ZN1DnDTOX9F3cH13cP9DEiDSCaas4sD82egTiXBBSv8cxVmUGDWl7/0PuVvbgmVqTGWjzzP5cSykEDoVCQ6+mf3g+Q4hOUCgNcZ5cvNBT3lOnL8gi2MQkpFT4llsz69e5HZGEeOvq+Ndfa7HyZjezFzGD7Dnn3IpQiCWTOuc18z+LkOfxqfv/ONM38LLA8JFO34tIMOh+Q99gM+cLmoKLHp7a+MmPGFssZQqh4IrlasXywz+OUK3plB5kQkJC8JGjoy/PJo6jf3loKZVEJk1O+3xeIfQm2dyYFCE6Wf5oE588aV9598pBlyfnzJb79+u5ZQq1eoa5hQl3TeJc/8YNg80XApRya0iVY0d7v9+VashGFaUBzlNndCn502y9QBwRHVvFwSlrfgheMzZh2qx/Y0at7o3XUTarsw3bxVKiO+J06x43ZRS9IcfYMTlTS89gWk5Ly8I3TWgjpV7iG3oXp1RVVOD58+oGX7m/R/fYXbfnNnyooyBjrjH6juTdLbhB+s9mozVGKEFINWOHHW6xyrUqICXvdXbxq68R88TiyOBHnC5doy/NYoTo7b0p/7hxL0FIDWMylcIrlmdvvH5febfq68emly3VyzOlenXAWDfR7QmlOgyaH5obJiEwY5X3TPavXR1jzN0GKkIcpWQ4XLzQRFSlDnlucxzoRirl9OylepQHTejWIZkQ345v0x9+oO+Z/UrpCcAEiaKHHo1f+ou22axOGd0BlzJnqhh1hKDvdqAZz1X2633gvJ7xx6fmtn2hpxdj9VFTCL1ENtygevOOD7NCH3we2EirlRCB4SPDK9eS3n18UhZxrptulmoshMA4TmmsYXIkhg7a16N77V23Z5uZHE2gLWQssWQR+d3TNfmEXWfkxCtl6KVZnq7ddBg//qJrIUJgQsLXjPWY/ZTpsd4BJBctqB8Uq0i9FOa+3B6WUlKKTbEwhxBp0zZfZDo6ZlnHPl/bN94RDz1Ky9oVcR4UQodbk7dhKbMmCmQwRlu3qEce3HtOj8pL+iVfnCl27dQ3qGGd0UcLuqwQCkpZzPlhR0QIt9aqSz+E0I82VU+4sT41OuLu68qv3pj06etbvT77wfrk/LnqnbeiFRUcIZ0wM6ZXK3dyGIe83+1QM56rmvEc+clP/YOH+gcPZd2616+vDclNo0OMGctt3xa/+Ze6FppP2CnVCfu9DwSHXHVYatXQy2OqkOV/JAQj5B969Z4H76PJpDDjm0RIvLu0uLZW733s6aVMuo2x3vy6v8CYSpkJBpkp9tSHk5ZgimGYsfC9DwRuvCXz9puJBfPY3z7Q+aIpw+qPGGmShCTdOur6dbn166rvm+K7qH9wxEjPgIGkuLj+bIWPw49sNSF+KdWAgXjgpXqf1JC8Y8bE5o8jSxbFTfLuulXyysuVBypK5s7Hfv9hp2X6diKkMhlEiKdPX0+fvuFHH8ssfTv72lx6WNPN/MsSkjE7rMBnW9VnW/c+9qjvwt7+q4b7rriyybKKuXMyHq8aNZwlEol8oc9YlbliUNuHHj0yVtWXZymVrX25hzH9XTf+m6aykzv6+g903n27llLEeZbSogP7U++t9P/nEP0xxznKCVs20Q9pPEJ6kjhO/PnpnnVr4oRgIRSlfilzPcpp+5NaWqF1MXPbvZ20tDQw/qbA+Juyf9+cXjifvPF6ZPdOhVCd2QDpCWy2hwlCFEI0HidL30otfaum/Um+y67wDxvm6fNzd7/cZBaLsQch74SJ/isHHfYvYYRqz+wSmfpwnOoCFpayirHipW9VXH5JyeI3aWmp3ss3nNYkVYzpLX3D+NLSssANN5auXl+2YTO57U5ycqeIEGEzuPoxEELu46qkye907Fn/Pr994v7y7jVjR4k9e/IZev0QK+Wu8VU3/9L/z+0JxtyXT3S1U4jU6T8umTVHb9DccF3YQcdBprjv1NbmN49Hqb6YZS736Sf6pppqRb4NoWuvk7pd5hmISaITc2bri1IqdvxLFtQvFK3fOhzcBFB6WDnnqAdmTMXjtY88mLr7zqRJ9Vzb9KOqMdfWFyNajsl99YDkSzlKec4+J/L078q2fOGfM18NvIw5TjHnPrP10YeUbiZTS2ktpWrvHjz75dgVl1aUnxV/cabOj5tugK4IJhK6KJVOH1afi9z/EJ32bEAI/cSPEMJ5NWPOhg8rB1yU+3K7e8vcg8V+8+uGO4MZ554hVzldu7kFTKfX2U6vs4MPPJxZviw5bw5buzqUy+kHTw3LauHkwPF4m8ULK6uqyt79a6EgWiPGYk8/6Xl9Sb4WKs20EMFgyaI/k6IivcdsmL7mATRW8Xj8hRkqkahbuMB9FNWSXaISIoGQmvow37PHE4novnTrrtuGsa//JZUdOvr27NYFLc7jGLPly6puGY+83vTihfqdDvOSBcNYtmuvz+VGFDOzk4sW4C+36y+2zAaFkPh+d3bNGv/Of6fdqoeZSAEh4p1P6zBytF5ZWphKmmZk/vaBWLeGOzr7pUKgdu1C42/WMUxKHIn4RozyjRjFv9yeWjgfLV4U+vZrYtIY4QYwM42zGOuSoZS+b77Ct92aOvlkHZAKhv1w3G1cPkM36JWN8/DE2xLRYj7+Oi5ljhDKeQ2lwX9u39/7PP/Qq1nnU7W1Osd6+AH3awKhIEKJU36gb4ZO3bU6SkoSifhHjPKPGMW3b0stWtBo090t6AGM1UcbZU2NXs7dYGusSq1elbn/nmzBIwtKqY9z7x9f8XQ/6/C3ycwXZawmdf89YbMIZlr8PgJWiiNEEwn17LQgQskfdna6ddcn5BwHAqFhw+mz03TFzqzpHCEy60/uw+nCojYbcEn+jrqPyetmv1K25r10/VuRR8Gt4mKEcgjpp3uuVRgz85i2zR9ewIGAVq1ZsQ7OItOM1Irl0ad+U2VGw4fQ/pM7abHc6e2+jYgx69I1/MivQ/99X2bViuTcOWTVXyOpVNoUj+qTa5PzZDweP+e591ZpsVqfXOpInMsFrxmLo9G6a0aQVCprHkInCaF1dcQ8VHDbf7BcEfd6q9wqfh6zR9WXFwJJybp2Cz/y67JPPgsueVMNGkL8/mLOdaJHiPv+jJ4cZp9ycFAo5Tu/i427RiAkpMzXQqOc48n3BK8e3njCbi6djUSqGNMvCLSq5wgJjBOmLwcXDhN7QhMm1vl8zK2TGWoZizVcXVHqEaI2GtUP8twNV74tRdGqhvE56uEOZoyxrMmr3FSSIBTh3PPbab6LB+iNamtL+cFgjLE6n6/W49HPVduUFPybTkPdOaCnqN/vGzS4ZMkb7T75HD/6GO5+VkDKIiGYUpJSd4ms32MdK3q94zxwxX+E31lOi4v95iE0kVIvuwVFL72DcA/dLFOXOuJMzTUddeselDIqBJNSL1j5FrsOcV45ZqSn4kB94bshYU9fdnnx1Md1AaKZ7YnbntaXmnSB+7C+mMazzqeGnpleJCWVUr855C5/nCuMJaWOEAGlos/PpGXt6mv3eYTIj08LD8S50uuWvkqREF5C8PTfR267s/kuN4nJOtwKp/6h0Sr0oVGAnnpaeMq9bT/6JLJshRo9hhQVlQgRcsvRjT72aRVM7/n8fX9e9NfVqH2HiHFLR42CEWjNfquxppd+/Gl4+So17jrctlRXa9Lp+ltiHi9W3z4xsGljvKAWqhP2H5/ZZvY8nWccX4W9dZhHcuHxN6vnZzrhcFgIp0E7R6mIECwapS/PDg4fedR1qiVghDxKhYTQ78dcPCC67sPwhIluffhEdKaZCx8aBRjzDhhYPGtu2ZbtbPrv1QU/owiFpBTH/JL0oW55e5QXr3lfntlVv1RyaLpGjqfp7kLmvXhA9KVZ7TZ/yh5/0unStf7tW0oT8+aQl/+YT9h1FQchGQ5HX52nk7BW7bdPCKZiF77pluL3N9DrbiAdOrrPWOjJnegvb4yu3xgae+0JsQohpLf0p/2IXXt9yV9Wlixf5T33vOarRyeewiggBO3QITBhYtt1H5atXJMefBUJ6Ke7x1u+M2Ud57TTo8tXqp69PO6bCg3o14CPuxMAcDjw/woBK4BYgBVALMAKIBZgBRALsAKIBVgBxAKsAGIBVgCxACuAWIAVQCzACiAWYAUQC7ACiAVYAcQCrABiAVYAsQArgFiAFUAswAogFmAFEAuwAogFWAHEAqwAYgFWALEAK4BYgBVALMAKIBZgBRALsAKIBVgBxAKsAGIBVgCxACuAWIAVQCzACiAWYAUQC7ACiAVYAcQCrABiAVYAsQArgFiAFUAswAogFmAFEAuwAogFWAHEAqwAYgFWALEAK4BYgBVALMAKIBZgBRALsAKIBVgBxAKsAGIBVgCxACuAWIAVQCzACiAWYAUQC7ACiAVYAcQCrABiAVYAsQArgFiAFUAswAogFmAFEAuwAogFWAHEAqwAYgFWALEAK4BYgBVALMAKIBZgBRALsAKIBVgBxAKsAGIBVgCxACuAWIAVQCzACiAWYAUQC7ACiAVYAcQCrABiAcgG/wvk4cDeOqLFIgAAAABJRU5ErkJggg==",
@@ -2823,109 +2909,111 @@
   ],
   "prices": {
    "solana:XsbEhLAtcf6HdfpFZ5xEMdqW8nfAvcsP5bdudRLJzJp": {
-    "price": 337.3340293463323,
+    "price": 334.1370889807548,
     "priceSource": "jupiter",
-    "change24h": -0.002925297122637465
+    "change24h": -0.008839414290956204
    },
    "solana:Xsc9qvGR1efVDFGLrVsmkzv3qi45LTBjeUKSPmx9qEh": {
-    "price": 135.35031784750072,
+    "price": 130.68325810903528,
     "priceSource": "jupiter",
-    "change24h": -0.0033632689865351513
+    "change24h": -0.03434466446637732
    },
    "solana:XspzcW1PRtgf6Wj92HCiZdjzKCyFekVD8P5Ueh3dRMX": {
-    "price": 456.6291855616812,
+    "price": 448.9474852485394,
     "priceSource": "jupiter",
-    "change24h": -0.006029680257375242
+    "change24h": -0.019717071525777827
    },
    "solana:Xs3eBt7uRfJX8QUs4suhyU8p2M6DoUDrJyWBa8LLZsg": {
-    "price": 269.6032809889284,
+    "price": 263.80720922915066,
     "priceSource": "jupiter",
-    "change24h": 0.0008898579418053208
+    "change24h": -0.02218373464394127
    },
    "solana:Xsa62P5mvPszXL1krVUnU5ar38bBSVcWAB6fmPCo5Zu": {
-    "price": 703.2344442613586,
+    "price": 686.9429216014399,
     "priceSource": "jupiter",
-    "change24h": 0.008317402444654197
+    "change24h": -0.01971603915060792
    },
    "8453:0xb200000000000000000000C2e324d24d7eEcd1fb": {
-    "price": 337.1957689398339,
+    "price": 333.31473190189007,
     "priceSource": "defillama",
-    "change24h": -0.002987232254677006
+    "change24h": -0.011274329731137076
    },
    "8453:0xb20000000000000000000078ee7ce2fE4908108C": {
-    "price": 135.37708543584736,
+    "price": 130.82801641070853,
     "priceSource": "defillama",
-    "change24h": -0.0025692933225347193
+    "change24h": -0.03324523190039338
    },
    "8453:0xB200000000000000000000Ab99cFa739E253872B": {
-    "price": 456.3891222893437,
+    "price": 447.3956140612685,
     "priceSource": "defillama",
-    "change24h": -0.007210397608044584
+    "change24h": -0.01970486783127939
    },
    "8453:0xb200000000000000000000d9192b6B456483C2E8": {
-    "price": 269.7043090749675,
+    "price": 264.14068743099983,
     "priceSource": "defillama",
-    "change24h": 0.001050273252285063
+    "change24h": -0.021553305887579772
    },
    "8453:0xb2000000000000000000008bC8786B856E61707C": {
-    "price": 703.1477245614099,
+    "price": 684.6292846696332,
     "priceSource": "defillama",
-    "change24h": 0.006050136515809251
+    "change24h": -0.026999633883694207
    },
    "solana:XsCPL9dNWBMvFtTmwcCA5v3xWPSMEBCszbQdiLLq6aN": {
-    "price": 281.23387798820767,
+    "price": 275.78611779163765,
     "priceSource": "jupiter",
-    "change24h": 0.00503512021742791
+    "change24h": -0.020694271122167072
    },
    "solana:XsgSaSvNSqLTtFuyWPBhK9196Xb9Bbdyjj4fH3cPJGo": {
-    "price": 388.0141810651399,
+    "price": 379.48096169547523,
     "priceSource": "jupiter",
-    "change24h": -0.003150271680386014
+    "change24h": -0.02350395635332749
    },
    "solana:XsDoVfqeBukxuZHWhdvWHBhgEHjGNst4MLodqsJHzoB": {
-    "price": 393.826393160475,
+    "price": 385.3972623260144,
     "priceSource": "jupiter",
-    "change24h": 0.02019695020886295
+    "change24h": -0.020620880310534176
    },
    "solana:Xs6B6zawENwAbWVi7w92rjazLuAr5Az59qgWKcNb45x": {
-    "price": 586.9050742195625,
+    "price": 585.322018422268,
     "priceSource": "jupiter",
-    "change24h": -0.0003336803943940862
+    "change24h": -0.0027524100215278423
    },
    "solana:XszvaiXGPwvk2nwb3o9C1CX4K6zH8sez11E6uyup6fe": {
-    "price": 343.0605350760794,
+    "price": 342.88080189779856,
     "priceSource": "jupiter",
-    "change24h": -0.0020022835404406867
+    "change24h": -0.0005239109716918924
    },
    "8453:0xb2000000000000000000002D0BA3164cc74f58B7": {
-    "price": 281.27359523920234,
+    "price": 275.1978048803861,
     "priceSource": "defillama",
-    "change24h": 0.006014552910826271
+    "change24h": -0.022645983355784764
    },
    "8453:0xB200000000000000000000Fc737aeA6196aB5a4c": {
-    "price": 388.5162141644771,
+    "price": 381.78838079717644,
     "priceSource": "defillama",
-    "change24h": -0.0016827507571284426
+    "change24h": -0.017316737685630947
    },
    "8453:0xb2000000000000000000001e800a7f5189430cD0": {
-    "price": 393.2203445015196,
+    "price": 385.17824163890117,
     "priceSource": "defillama",
-    "change24h": 0.01932623721748537
+    "change24h": -0.02219383560564669
    },
    "8453:0xb20000000000000000000024170488e788CBbCb4": {
     "price": 587.01,
     "priceSource": "defillama",
-    "change24h": -0.007355925324675363
+    "change24h": -0.01,
+    "changeFromBackup": true
    },
    "8453:0xb200000000000000000000c367d37d07150182A2": {
     "price": 350.1,
     "priceSource": "defillama",
-    "change24h": 0.0017167381974250518
+    "change24h": -0.01,
+    "changeFromBackup": true
    },
    "solana:XsaHND8sHyfMfsWPj6kSdd5VwvCayZvjYgKmmcNL5qh": {
-    "price": 164.0051372593184,
+    "price": 165.8315919841247,
     "priceSource": "jupiter",
-    "change24h": -0.0009157371623858101
+    "change24h": 0.011136570203398118
    },
    "solana:XsGVi5eo1Dh2zUpic4qACcjuWGjNv8GCt3dm5XcX6Dn": {
     "price": 100,
@@ -2940,14 +3028,14 @@
     "changeFromBackup": true
    },
    "solana:XsqgsbXwWogGJsNcVZ3TyVouy2MbTkfCFhCGGGcQZ2p": {
-    "price": 425.99261335652454,
+    "price": 429.9310283111666,
     "priceSource": "jupiter",
-    "change24h": -0.018399645039710852
+    "change24h": 0.009245265835973283
    },
    "solana:Xsnuv4omNoHozR6EEW5mXkw8Nrny5rB3jVfLqi6gKMH": {
-    "price": 1342.4332563513494,
+    "price": 1323.4936283819395,
     "priceSource": "jupiter",
-    "change24h": -0.00230519679946272
+    "change24h": -0.0006772534375872364
    },
    "solana:XsApJFV9MAktqnAc6jqzsHVujxkGm9xcSUffaBoYLKC": {
     "price": 100,
@@ -2958,7 +3046,8 @@
    "solana:XsYdjDjNUygZ7yGKfQaB6TxLh2gC6RRjzLtLAGJrhzV": {
     "price": 173.33508983437684,
     "priceSource": "jupiter",
-    "change24h": 0.00014723148386084543
+    "change24h": -0.01,
+    "changeFromBackup": true
    },
    "solana:XszjVtyhowGjSC5odCqBpW1CtXXwXjYokymrk7fGKD3": {
     "price": 100,
@@ -2969,13 +3058,44 @@
    "8453:0xb20000000000000000000090658e3f9b29E2f5C2": {
     "price": 257.09,
     "priceSource": "defillama",
-    "change24h": -0.0032566975535998368
+    "change24h": -0.01,
+    "changeFromBackup": true
    },
    "8453:0xB200000000000000000000f1a0F91e34892E4718": {
-    "price": 1323.5283741050696,
+    "price": 1321.0062897114517,
     "priceSource": "defillama",
-    "change24h": -0.009621729953923935
+    "change24h": -0.0019055763691677864
    }
+  },
+  "volumes": {
+   "solana:XsbEhLAtcf6HdfpFZ5xEMdqW8nfAvcsP5bdudRLJzJp": 208060.46318756952,
+   "solana:Xsc9qvGR1efVDFGLrVsmkzv3qi45LTBjeUKSPmx9qEh": 7236372.749370871,
+   "solana:XspzcW1PRtgf6Wj92HCiZdjzKCyFekVD8P5Ueh3dRMX": 321738.87913526315,
+   "solana:Xs3eBt7uRfJX8QUs4suhyU8p2M6DoUDrJyWBa8LLZsg": 134981.71803076196,
+   "solana:Xsa62P5mvPszXL1krVUnU5ar38bBSVcWAB6fmPCo5Zu": 225601.57099805388,
+   "8453:0xb200000000000000000000C2e324d24d7eEcd1fb": 2655557.599999999,
+   "8453:0xb20000000000000000000078ee7ce2fE4908108C": 25175879.319999993,
+   "8453:0xB200000000000000000000Ab99cFa739E253872B": 1659902.4499999997,
+   "8453:0xb200000000000000000000d9192b6B456483C2E8": 6185405.289999999,
+   "8453:0xb2000000000000000000008bC8786B856E61707C": 6168415.04,
+   "solana:XsCPL9dNWBMvFtTmwcCA5v3xWPSMEBCszbQdiLLq6aN": 533801.256350602,
+   "solana:XsgSaSvNSqLTtFuyWPBhK9196Xb9Bbdyjj4fH3cPJGo": 21093.761604945998,
+   "solana:XsDoVfqeBukxuZHWhdvWHBhgEHjGNst4MLodqsJHzoB": 1911107.4833674873,
+   "solana:Xs6B6zawENwAbWVi7w92rjazLuAr5Az59qgWKcNb45x": 8201.49998349606,
+   "solana:XszvaiXGPwvk2nwb3o9C1CX4K6zH8sez11E6uyup6fe": 24.65924011357653,
+   "8453:0xb2000000000000000000002D0BA3164cc74f58B7": 6145621.0200000005,
+   "8453:0xB200000000000000000000Fc737aeA6196aB5a4c": 230238.6,
+   "8453:0xb2000000000000000000001e800a7f5189430cD0": 4436063.68,
+   "8453:0xb20000000000000000000024170488e788CBbCb4": 40.86,
+   "solana:XsaHND8sHyfMfsWPj6kSdd5VwvCayZvjYgKmmcNL5qh": 726.1006774111754,
+   "solana:XsGVi5eo1Dh2zUpic4qACcjuWGjNv8GCt3dm5XcX6Dn": 4.726341373954201,
+   "solana:XsMAqkcKsUewDrzVkait4e5u4y8REgtyS7jWgCpLV2C": 19.92738070504299,
+   "solana:XsqgsbXwWogGJsNcVZ3TyVouy2MbTkfCFhCGGGcQZ2p": 164.8999590183172,
+   "solana:Xsnuv4omNoHozR6EEW5mXkw8Nrny5rB3jVfLqi6gKMH": 168.0367454312302,
+   "solana:XsApJFV9MAktqnAc6jqzsHVujxkGm9xcSUffaBoYLKC": 22.31833907372168,
+   "solana:XsYdjDjNUygZ7yGKfQaB6TxLh2gC6RRjzLtLAGJrhzV": 1.3961237249926504,
+   "solana:XszjVtyhowGjSC5odCqBpW1CtXXwXjYokymrk7fGKD3": 0.17702502156587316,
+   "8453:0xB200000000000000000000f1a0F91e34892E4718": 13542.75
   }
  },
  "positions": {
@@ -3028,8 +3148,8 @@
     "type": "standard",
     "chain": "base",
     "strategy": "0x97F0609d2d1fAdeD374FDACDf5fDf912fF0f656a",
-    "pricePerFullShare": "1021351210555663708",
-    "lastHarvest": 1798675831
+    "pricePerFullShare": "1021383991636331953",
+    "lastHarvest": 1798828838
    },
    {
     "id": "morpho-v2-ethereum-steakhouse-prime-usdt",
@@ -3120,8 +3240,8 @@
     "type": "standard",
     "chain": "arbitrum",
     "strategy": "0x2eA13561b0C041d51E47d7e98C2C28584eaC95AE",
-    "pricePerFullShare": "1030450639330899617",
-    "lastHarvest": 1798607429
+    "pricePerFullShare": "1030658584305724343",
+    "lastHarvest": 1798839620
    },
    {
     "id": "morpho-v2-ethereum-armitage-pendle-ecosystem-usdc",
@@ -3212,8 +3332,8 @@
     "type": "standard",
     "chain": "arbitrum",
     "strategy": "0x037BFC8f616eDF700C0F26371c794759Ab223ad3",
-    "pricePerFullShare": "1024875560444144439",
-    "lastHarvest": 1798625426
+    "pricePerFullShare": "1024964725564451017",
+    "lastHarvest": 1798857625
    },
    {
     "id": "morpho-eth-gauntlet-frontier-usdc",
@@ -3257,8 +3377,8 @@
     "isGovVault": false,
     "chain": "ethereum",
     "strategy": "0xa41fCb36B7AF061E9b377E6D66E621a7c5078073",
-    "pricePerFullShare": "1040254013109731282",
-    "lastHarvest": 1798512623
+    "pricePerFullShare": "1040729136079244138",
+    "lastHarvest": 1798799339
    },
    {
     "id": "morpho-v2-base-clearstar-reactor-usdc",
@@ -3303,8 +3423,8 @@
     "isGovVault": false,
     "chain": "base",
     "strategy": "0x8839494227ff33fCb3a4f2338C7826Fbc396634a",
-    "pricePerFullShare": "1080555892536190761",
-    "lastHarvest": 1798536917
+    "pricePerFullShare": "1081163552833558518",
+    "lastHarvest": 1798814421
    },
    {
     "id": "morpho-arb-gauntlet-core-usdc",
@@ -3349,8 +3469,8 @@
     "type": "standard",
     "chain": "arbitrum",
     "strategy": "0xFE2ceb2472Ef0b39C662a033e2a572cBb009AF6B",
-    "pricePerFullShare": "1031682336101795003",
-    "lastHarvest": 1798629031
+    "pricePerFullShare": "1031902545731567302",
+    "lastHarvest": 1798861266
    },
    {
     "id": "sky-usds-spk",
@@ -3438,8 +3558,8 @@
     "type": "standard",
     "chain": "arbitrum",
     "strategy": "0xEB1C6D141d31028D5fD7Eaa469E94319Fa87baa3",
-    "pricePerFullShare": "1201097198422274019",
-    "lastHarvest": 1798663229
+    "pricePerFullShare": "1201349761839913232",
+    "lastHarvest": 1798816222
    },
    {
     "id": "morpho-v2-ethereum-steakhouse-prime-usdc",
@@ -3484,7 +3604,7 @@
     "isGovVault": false,
     "chain": "ethereum",
     "strategy": "0xf4FE844839c1Cbc17Dc9EC52e12a8448B354c6ff",
-    "pricePerFullShare": "1011830543124978176",
+    "pricePerFullShare": "1011830544772427429",
     "lastHarvest": 1798178219
    },
    {
@@ -3530,8 +3650,8 @@
     "isGovVault": false,
     "chain": "ethereum",
     "strategy": "0x7cdB12711eE0B1551D27C71e0dD00515571BB051",
-    "pricePerFullShare": "1023137399902084798",
-    "lastHarvest": 1798537439
+    "pricePerFullShare": "1023527501075412996",
+    "lastHarvest": 1798766171
    },
    {
     "id": "morpho-smokehouse-usdc",
@@ -3577,8 +3697,8 @@
     "type": "standard",
     "chain": "ethereum",
     "strategy": "0xEA1C8999C20f76aFAFCe34ED6265890EFF8b3B36",
-    "pricePerFullShare": "1119735145204245196",
-    "lastHarvest": 1798683119
+    "pricePerFullShare": "1120049912746791713",
+    "lastHarvest": 1798857275
    },
    {
     "id": "morpho-v2-ethereum-clearstar-3jane-ecosystem-vault-usdc",
@@ -3626,8 +3746,8 @@
     "isGovVault": false,
     "chain": "ethereum",
     "strategy": "0xb50d373a65fCfC39C7E2D6Ab78D71Ac1b9f7b58d",
-    "pricePerFullShare": "1034681109557388375",
-    "lastHarvest": 1798663463
+    "pricePerFullShare": "1035112517757947025",
+    "lastHarvest": 1798859303
    },
    {
     "id": "morpho-base-gauntlet-frontier-usdc",
@@ -3672,8 +3792,8 @@
     "type": "standard",
     "chain": "base",
     "strategy": "0x1FdD1C2533B0bABab328eb4bCB3c94b19a3a5cEB",
-    "pricePerFullShare": "1102384900750198542",
-    "lastHarvest": 1798629699
+    "pricePerFullShare": "1102724575911208664",
+    "lastHarvest": 1798838287
    },
    {
     "id": "morpho-arb-hyperithm-usdc",
@@ -3718,8 +3838,8 @@
     "type": "standard",
     "chain": "arbitrum",
     "strategy": "0x5Dae568d7291aAbC597Ed5E000cB8b745EC8b273",
-    "pricePerFullShare": "1031819484308400253",
-    "lastHarvest": 1798679428
+    "pricePerFullShare": "1032024688663813790",
+    "lastHarvest": 1798832526
    },
    {
     "id": "morpho-eth-gauntlet-prime-usdc",
@@ -3763,8 +3883,8 @@
     "isGovVault": false,
     "chain": "ethereum",
     "strategy": "0x9B3C720622065582CADC194eF22DF948DfCB95A3",
-    "pricePerFullShare": "1031990787490725753",
-    "lastHarvest": 1798508963
+    "pricePerFullShare": "1032324508304632698",
+    "lastHarvest": 1798767635
    },
    {
     "id": "morpho-v2-ethereum-armitage-pendle-ecosystem-high-yield-usdc",
@@ -3809,8 +3929,54 @@
     "isGovVault": false,
     "chain": "ethereum",
     "strategy": "0x3FB835e01Aa4e6c6Db5FE1E6cfae28a159c0c1e3",
-    "pricePerFullShare": "1011128096181377771",
-    "lastHarvest": 1798434539
+    "pricePerFullShare": "1011660737261330320",
+    "lastHarvest": 1798695539
+   },
+   {
+    "id": "morpho-op-gauntlet-prime-usdc",
+    "name": "USDC (Gauntlet, Prime)",
+    "token": "USDC",
+    "tokenAddress": "0x0b2C639c533813f4Aa9D7837CAf62653d097Ff85",
+    "tokenDecimals": 6,
+    "earnContractAddress": "0xb3D2afBBc8485E3C89C8e511470988526763eAA8",
+    "earnedToken": "mooMorphoOpGauntletPrimeUSDC",
+    "earnedTokenAddress": "0xb3D2afBBc8485E3C89C8e511470988526763eAA8",
+    "oracle": "tokens",
+    "oracleId": "USDC",
+    "status": "active",
+    "createdAt": 1768921271,
+    "platformId": "morpho",
+    "curatorId": "gauntlet",
+    "assets": [
+     "USDC"
+    ],
+    "migrationIds": [
+     "morpho"
+    ],
+    "risks": {
+     "complex": false,
+     "curated": true,
+     "notAudited": false,
+     "notBattleTested": false,
+     "notCorrelated": false,
+     "notTimelocked": false,
+     "notVerified": false,
+     "synthAsset": false
+    },
+    "strategyTypeId": "single",
+    "underlyingPlatformUrl": "https://app.morpho.org/opmainnet/vault/0xC30ce6A5758786e0F640cC5f881Dd96e9a1C5C59/gauntlet-usdc-prime",
+    "network": "optimism",
+    "zaps": [
+     {
+      "strategyId": "single"
+     }
+    ],
+    "isGovVault": false,
+    "type": "standard",
+    "chain": "optimism",
+    "strategy": "0x64537d1fcF0dc05E5D5c316EBBB0aBd983e3cDF9",
+    "pricePerFullShare": "1038459351017693139",
+    "lastHarvest": 1798809027
    },
    {
     "id": "morpho-v2-ethereum-steakhouse-reservoir-usdc",
@@ -3902,7 +4068,7 @@
     "type": "standard",
     "chain": "ethereum",
     "strategy": "0xdCEe3AE4f82Bd085fF147B87a754517d8CAafF3b",
-    "pricePerFullShare": "1079833259393906564",
+    "pricePerFullShare": "1079833259395984133",
     "lastHarvest": 1798594439
    },
    {
@@ -3948,8 +4114,8 @@
     "type": "standard",
     "chain": "arbitrum",
     "strategy": "0x64415603590988CE1b3DDF2f205c759BCFB76c10",
-    "pricePerFullShare": "1254052987276800595",
-    "lastHarvest": 1798607520
+    "pricePerFullShare": "1254305415756193702",
+    "lastHarvest": 1798839681
    },
    {
     "id": "morpho-v2-base-re7-venice-ecosystem-usdc",
@@ -3994,8 +4160,8 @@
     "isGovVault": false,
     "chain": "base",
     "strategy": "0x9d6719c1115bD81f0B292d9C677f74240A5AFF08",
-    "pricePerFullShare": "1206157478862478545",
-    "lastHarvest": 1798683341
+    "pricePerFullShare": "1206755140688712965",
+    "lastHarvest": 1798856964
    },
    {
     "id": "morpho-base-gauntlet-prime-usdc",
@@ -4040,8 +4206,8 @@
     "type": "standard",
     "chain": "base",
     "strategy": "0xAbcD8A94Db286949B3D725bd3bC4601BC71cb369",
-    "pricePerFullShare": "1037289066227342443",
-    "lastHarvest": 1798684055
+    "pricePerFullShare": "1037518487640492318",
+    "lastHarvest": 1798843387
    },
    {
     "id": "morpho-base-steakhouse-high-yield-usdc",
@@ -4086,8 +4252,8 @@
     "type": "standard",
     "chain": "base",
     "strategy": "0xD90ec9e27c47FDF0f766c0D6fC4f0f47376dAA47",
-    "pricePerFullShare": "1063104566095610905",
-    "lastHarvest": 1798629699
+    "pricePerFullShare": "1063474162886588155",
+    "lastHarvest": 1798867671
    },
    {
     "id": "morpho-eth-kpk-usdc",
@@ -4178,16 +4344,16 @@
     "isGovVault": false,
     "chain": "ethereum",
     "strategy": "0x5971bd74E5E1f55F0C661FcE1AF0a037A664614f",
-    "pricePerFullShare": "1011122975216956399",
-    "lastHarvest": 1795503311
+    "pricePerFullShare": "1014147183184491762",
+    "lastHarvest": 1798767635
    }
   ],
   "boosts": []
  },
  "rates": {
-  "EUR": 1.0597,
-  "JPY": 0.0061528,
-  "BTC": 50835.03
+  "EUR": 1.0585,
+  "JPY": 0.0061501,
+  "BTC": 46730.75
  },
  "expected": [
   {
@@ -4195,56 +4361,56 @@
    "adapter": "aave-v3",
    "chainId": 1,
    "token": "0x98C23E9d8f34FEFb1B7BD6a91B7FF122F4e16F5c",
-   "amount": 3163372.300991
+   "amount": 3257571.297555
   },
   {
    "account": "0x464C71f6c2F760DdA6093dCB91C24c39e5d6e18c",
    "adapter": "aave-v3",
    "chainId": 1,
    "token": "0x018008bfb33d285247A21d44E50697654f754e63",
-   "amount": 264185.7085673396
+   "amount": 275392.0435325179
   },
   {
    "account": "0x000000000004444c5dc75cB358380D2e3dE08A90",
    "adapter": "sky-ssr",
    "chainId": 1,
    "token": "0xa3931d71877c0e7a3148cb7eb4463524fec27fbd",
-   "amount": 153032.7376777394
+   "amount": 444725.5428838445
   },
   {
    "account": "0x000000000004444c5dc75cB358380D2e3dE08A90",
    "adapter": "aave-umbrella",
    "chainId": 1,
    "token": "0x6bf183243FdD1e306ad2C4450BC7dcf6f0bf8Aa6",
-   "amount": 7353.07966
+   "amount": 7353.8813
   },
   {
    "account": "0x000000000004444c5dc75cB358380D2e3dE08A90",
    "adapter": "fluid-lending",
    "chainId": 1,
    "token": "0x6A29A46E21C730DcA1d8b23d637c101cec605C5B",
-   "amount": 912.273641556073
+   "amount": 912.4909239194878
   },
   {
    "account": "0xBA12222222228d8Ba445958a75a0704d566BF2C8",
    "adapter": "sdai-gnosis",
    "chainId": 100,
    "token": "0xaf204776c7245bF4147c2612BF6e5972Ee483701",
-   "amount": 37401.92599204213
+   "amount": 38085.66325686901
   },
   {
    "account": "0x53E82ABbb12638F09d9e624578ccB666217a765e",
    "adapter": "morpho",
    "chainId": 1,
    "token": "0xBEefb9f61CC44895d8AEc381373555a64191A9c4",
-   "amount": 6134378.381386
+   "amount": 5129072.066176
   },
   {
    "account": "0xE8A8B458BcD1Ececc6b6b58F80929b29cCecFF40",
    "adapter": "beefy",
    "chainId": 1,
    "token": "0x562Ea6FfFD1293b9433E7b81A2682C31892ea013",
-   "amount": 2465.883672
+   "amount": 2466.577062
   },
   {
    "account": "0xE8A8B458BcD1Ececc6b6b58F80929b29cCecFF40",
@@ -4258,28 +4424,28 @@
    "adapter": "pendle-pt",
    "chainId": 1,
    "token": "0xffec096c087c13cc268497b89a613cace4df9a48",
-   "amount": 23881.06407244614
+   "amount": 23878.198558889067
   },
   {
    "account": "0x2B05F8e1cACC6974fD79A673a341Fe1f58d27266",
    "adapter": "spark-savings",
    "chainId": 42161,
    "token": "0xdDb46999F8891663a8F2828d25298f70416d7610",
-   "amount": 79362618.53220695
+   "amount": 79769647.53818524
   },
   {
    "account": "0x1601843c5E9bC251A3272907010AFa41Fa18347E",
    "adapter": "sparklend",
    "chainId": 1,
    "token": "0x377C3bd93f2a2984E1E7bE6A5C22c525eD4A4815",
-   "amount": 6074978.69275
+   "amount": 6364278.959039
   },
   {
    "account": "0x1601843c5E9bC251A3272907010AFa41Fa18347E",
    "adapter": "sparklend",
    "chainId": 1,
    "token": "0xC02aB1A5eaA8d1B114EF786D9bde108cD4364359",
-   "amount": 553607202.7681653
+   "amount": 581842420.5348715
   }
  ]
 }
