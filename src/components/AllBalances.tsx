@@ -57,7 +57,7 @@ export const Total = styled.div<{ $isPartial: boolean; $length: number }>`
   color: ${({ $isPartial }) => $isPartial ? '#d98e04' : 'inherit'};
   font-size: 3rem;
   /* The width of the row less the button's, shared between the characters: 0.56em is a digit, the widest of them. */
-  font-size: min(3rem, calc((100cqw - 7rem) / ${({ $length }) => $length * 0.56}));
+  font-size: min(3rem, calc((100cqw - 8.5rem) / ${({ $length }) => $length * 0.56}));
   line-height: 4.5rem; /* Whatever the size: the header keeps its height */
   font-weight: bold;
   margin-bottom: 0px;
