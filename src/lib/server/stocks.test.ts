@@ -15,7 +15,6 @@ import { clearSolanaBalancesCache } from './solanaBalancesCache'
 import { clearStockListCache, fetchStockList, getStockList } from './stockList'
 import { loadCoinGecko, resetCoinGecko } from './coingeckoStocks'
 import { clearStockPriceCache, hasSplitAround, jupiterPrice, stockPriceReadsDone } from './stockPrices'
-import { clearStockVolumeCache } from './stockVolumes'
 
 // Samples: live answers of 2026-12-29 (ADR 0017), trimmed.
 const AAPLX = solanaAddress('XsbEhLAtcf6HdfpFZ5xEMdqW8nfAvcsP5bdudRLJzJp')
@@ -88,7 +87,6 @@ async function answerFetch(url: string, init?: { body?: string }) {
     return json(gecko.filter(stock => asked.includes((stock as { symbol: string }).symbol)))
   }
   if (hostname === 'api.coinbase.com') return json({ tokens: COINBASE })
-  if (pathname.startsWith('/tokens/v2/')) return json([]) // no volume: see stockVolumes.test.ts
   if (hostname === 'api.jup.ag') {
     return json(Object.fromEntries(searchParams.get('ids')!.split(',').flatMap(id => JUPITER[id] ? [[id, JUPITER[id]]] : [])))
   }
@@ -127,7 +125,6 @@ beforeEach(() => {
   resetCoinGecko()
   clearStockListCache()
   clearStockPriceCache()
-  clearStockVolumeCache()
   clearSolanaBalancesCache()
   resetRateLimits()
 })
@@ -472,7 +469,8 @@ describe('GET /api/stocks/list', () => {
     expect(answer.body.failed).toEqual([])
     expect(answer.body.stocks.map(s => s.symbol)).toEqual(['WMSx', 'NFLXx', 'AAPLx', 'AAPLc'])
     expect(answer.body.stocks[2]).toEqual(
-      { issuer: 'xstocks', chainId: 'solana', address: AAPLX, symbol: 'AAPLx', name: 'Apple', ticker: 'AAPL', logo: LOGO })
+      { issuer: 'xstocks', chainId: 'solana', address: AAPLX, symbol: 'AAPLx', name: 'Apple', ticker: 'AAPL', logo: LOGO,
+        volume24h: null })
     expect(calls('api.jup.ag') + calls('/price-data') + calls('coins.llama.fi')).toBe(0)
   })
 
@@ -576,12 +574,11 @@ describe('POST /api/stocks/prices', () => {
     const listed = (await getList()).body.stocks.map(s => s.address as SolanaAddress)
     expect(calls('api.jup.ag')).toBe(0)
     await getPrices(listed.slice(0, 10))
-    expect([calls('api.jup.ag/price/'), calls('api.jup.ag/tokens/')]).toEqual([1, 1]) // the prices, the volumes
+    expect(calls('api.jup.ag')).toBe(1)
     await getPrices(listed.slice(0, 10))
-    expect(calls('api.jup.ag')).toBe(2)
+    expect(calls('api.jup.ag')).toBe(1)
     await getPrices(listed.slice(10, 20))
-    // The volumes of the next rows came with the first page's: one call holds 100.
-    expect([calls('api.jup.ag/price/'), calls('api.jup.ag/tokens/')]).toEqual([2, 1])
+    expect(calls('api.jup.ag')).toBe(2)
     // Without any Jupiter price, at most 2 issuer calls a row.
     expect(calls('/price-data') + calls('/corporate-actions/upcoming')).toBe(40)
   })

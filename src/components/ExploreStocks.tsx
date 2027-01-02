@@ -4,7 +4,7 @@ import { chunk } from 'lodash'
 import { useDebounce } from 'use-debounce'
 import { useStockList, useStockPrices } from '@/hooks/useStockCatalog'
 import {
-  failedStockSources, formatVolume, searchStocks, STOCK_ISSUERS, STOCK_PAGE_SIZE, stockKey, type ListedStock,
+  failedStockSources, formatVolume, searchStocks, STOCK_ISSUERS, STOCK_PAGE_SIZE, stockKey, type ExploreStock,
 } from '@/lib/stocks'
 import ActionButton from './ActionButton'
 import FailedSources from './FailedSources'
@@ -16,11 +16,12 @@ import { StockName, stockOrigin, StockPriceCell, StockPriceNotes, useBrokenLogos
 /** USD: Explore has no currency switch. */
 const usd = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' })
 
-const columnHelper = createColumnHelper<ListedStock>()
+const columnHelper = createColumnHelper<ExploreStock>()
 
 /**
- * The Stocks tab of Explore (ADR 0018): every listed stock, priced only for the rows on screen. No sorting: a sort by
- * price, change or volume would only sort that part of the list.
+ * The Stocks tab of Explore (ADR 0018): every listed stock, priced only for the rows on screen. The most traded come
+ * first, as the list is answered (ADR 0027). No sorting by the visitor: by price or change it would only sort that part
+ * of the list.
  */
 const ExploreStocks = () => {
   const { data, isPending } = useStockList()
@@ -34,7 +35,7 @@ const ExploreStocks = () => {
   // The same array until the list changes: a table given new data on every render renders without end.
   const visible = useMemo(() => matches.slice(0, shown.pages * STOCK_PAGE_SIZE), [matches, shown.pages])
   const quotes = useStockPrices(chunk(visible, STOCK_PAGE_SIZE))
-  const quoteOf = (stock: ListedStock) => quotes.get(stockKey(stock))!
+  const quoteOf = (stock: ExploreStock) => quotes.get(stockKey(stock))!
   const failed = failedStockSources({
     lists: data?.failed ?? [],
     wallets: [],
@@ -69,12 +70,7 @@ const ExploreStocks = () => {
       columnHelper.display({
         id: 'volume',
         header: () => <span>Volume</span>,
-        cell: info => {
-          const { isLoading, volume24h } = quoteOf(info.row.original)
-          return <div className='text-right'>
-            {isLoading ? <Placeholder className='h-4 w-12' /> : formatVolume(volume24h)}
-          </div>
-        },
+        cell: info => <div className='text-right'>{formatVolume(info.row.original.volume24h)}</div>,
       }),
     ],
     getCoreRowModel: getCoreRowModel(),

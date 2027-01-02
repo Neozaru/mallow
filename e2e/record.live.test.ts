@@ -160,4 +160,4 @@ it('records the answers of the API routes', async () => {
     expected,
   }
   writeFileSync(FILE, `${redactSecrets(JSON.stringify(recorded, null, 1))}\n`)
-})
+}, 600_000) // the stock volumes alone take a few minutes (ADR 0027)

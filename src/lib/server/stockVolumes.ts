@@ -1,25 +1,33 @@
 /**
- * USD traded on chain in the last 24 hours, for Explore's Volume column (issue #173). Server only, read-only, no source
- * here needs a key. It is the token's own on its chain: never the share's, nor its issuers' together.
+ * USD traded on chain in the last 24 hours, for Explore's Volume column (issue #173) and its order (ADR 0027). Server
+ * only, read-only, no source here needs a key. It is the token's own on its chain: never the share's, nor its issuers'
+ * together.
  *
  * xStocks: Jupiter Tokens API v2 (https://developers.jup.ag/docs/api-reference/tokens/search),
- * `stats24h.buyVolume + sellVolume`. A swap is counted as a buy or as a sell, never as both.
+ * `stats24h.buyVolume + sellVolume`. Jupiter doesn't document whether a swap is in both: it is taken to be a buy or a
+ * sell, never both (inferred from TSLAx on 2027-01-02: 18,614 buys against 21,209 sells, about $48 each on both sides).
+ * If that is wrong, xStocks volumes are doubled.
  *
  * Coinbase: DexScreener (https://docs.dexscreener.com/api/reference), `volume.h24` added up over the token's pools. One
  * call per token: `/tokens/v1`, which takes 30 tokens at once, answers with a single pool for each.
  *
- * It must not hold back the price: a saved volume is served at once and read again behind the answer, and one never read
- * is waited for STOCK_VOLUME_WAIT_MS at most, and not at all while its source takes longer than that.
+ * The order needs the volume of every listed token, so the app reads them all in the background (src/instrumentation.ts),
+ * about hourly, and keeps them in memory. A request only takes what is there: none waits for a source.
  */
 import { LRUCache } from 'lru-cache'
+import { chunk } from 'lodash'
 import { base } from 'viem/chains'
-import { assertShape } from '@/adapters/errors'
+import { assertShape, type AdapterError } from '@/adapters/errors'
 import { fetchJson } from '@/adapters/fetchJson'
-import { stockKey, type StockToken } from '@/lib/stocks'
+import { exploreListing, STOCK_ISSUERS, stockKey, type StockToken } from '@/lib/stocks'
+import { isFeatureOn } from './features'
 import {
-  SHORT_CACHE_TTL_MS, STOCK_PRICE_CACHE_MAX_ENTRIES, STOCK_SOURCE_TIMEOUT_MS, STOCK_VOLUME_CACHE_TTL_MS,
-  STOCK_VOLUME_MAX_AGE_MS, STOCK_VOLUME_WAIT_MS,
+  STOCK_PRICE_CACHE_MAX_ENTRIES, STOCK_SOURCE_TIMEOUT_MS, STOCK_VOLUME_DEXSCREENER_INTERVAL_MS,
+  STOCK_VOLUME_JUPITER_INTERVAL_MS, STOCK_VOLUME_MAX_AGE_MS, STOCK_VOLUME_MAX_FAILURES, STOCK_VOLUME_REFRESH_INTERVAL_MS,
+  STOCK_VOLUME_RETRY_MS,
 } from './limits'
+import { processState } from './processState'
+import { getStockLists } from './stockList'
 
 export const JUPITER_TOKENS_URL = 'https://api.jup.ag/tokens/v2/search'
 export const DEXSCREENER_POOLS_URL = 'https://api.dexscreener.com/token-pairs/v1'
@@ -71,118 +79,117 @@ export async function fetchDexScreenerPools(chain: string, address: string): Pro
   return body
 }
 
-type SavedVolume = { volume: number | null; freshUntil: number }
+// One per process: the background read and the API routes are separate bundles (processState).
+const state = processState('stockVolumes', () => ({
+  // Only known volumes. Each expires on its own when it can't be read again.
+  volumes: new LRUCache<string, number>({
+    max: STOCK_PRICE_CACHE_MAX_ENTRIES, ttl: STOCK_VOLUME_MAX_AGE_MS, ttlResolution: 0,
+  }),
+  /** Whether a pass has ended since the start. */
+  passed: false,
+  timer: undefined as ReturnType<typeof setTimeout> | undefined,
+}))
 
-const cache = new LRUCache<string, SavedVolume>({
-  max: STOCK_PRICE_CACHE_MAX_ENTRIES, ttl: STOCK_VOLUME_MAX_AGE_MS, ttlResolution: 0,
-})
-/** The reads running now, by token. */
-const reading = new Map<string, Promise<void>>()
+/** The 24h volume of a listed token. null: not known (none traded, none said, or not read). */
+export const stockVolume = (token: StockToken): number | null => state.volumes.get(stockKey(token)) ?? null
 
-type Source = 'Jupiter' | 'DexScreener'
-const sourceOf = (token: StockToken): Source => token.chainId === 'solana' ? 'Jupiter' : 'DexScreener'
-/** The sources with a call that took longer than the wait, until one of theirs is quick again. */
-const slow = new Set<Source>()
+/** No pass has ended yet: the volumes are still to come. */
+export const stockVolumesPending = () => !state.passed
 
-/** Notes in `slow` how long the source takes, whether it answers or fails. */
-async function timed<T>(source: Source, call: Promise<T>): Promise<T> {
-  let late = false
-  const timer = setTimeout(() => { late = true; slow.add(source) }, STOCK_VOLUME_WAIT_MS)
-  try {
-    return await call
-  } finally {
-    clearTimeout(timer)
-    if (!late) slow.delete(source)
-  }
-}
-
-/** For tests. */
-export function clearStockVolumeCache() {
-  cache.clear()
-  reading.clear()
-  slow.clear()
-}
-
-/** Resolves when the reads running now are done. For tests. */
-export const stockVolumeReadsDone = () => Promise.all(reading.values())
-
-/** `undefined`: the read failed. What was saved then stays until it is too old, and the source is soon asked again. */
-function save(token: StockToken, volume: number | null | undefined) {
-  const key = stockKey(token)
-  const saved = cache.get(key)
-  if (volume === undefined && saved) {
-    saved.freshUntil = Date.now() + SHORT_CACHE_TTL_MS // changed in place: its age stays
-    return
-  }
-  const freshFor = volume === undefined ? SHORT_CACHE_TTL_MS : STOCK_VOLUME_CACHE_TTL_MS
-  cache.set(key, { volume: volume ?? null, freshUntil: Date.now() + freshFor })
-}
-
-function failed(source: string, tokens: StockToken[], error: unknown) {
-  console.error(`stock volumes: ${source} failed:`, (error as Error).message.slice(0, 80))
-  tokens.forEach(token => save(token, undefined))
-}
-
-export type SolanaToken = Extract<StockToken, { chainId: 'solana' }>
+type SolanaToken = Extract<StockToken, { chainId: 'solana' }>
 type EvmToken = Exclude<StockToken, SolanaToken>
+const isSolana = (token: StockToken): token is SolanaToken => token.chainId === 'solana'
+const isEvm = (token: StockToken): token is EvmToken => !isSolana(token)
 
-/** `along`: read in the same call. A failure isn't saved for them, so their own request still waits for a read. */
-async function readSolana(asked: SolanaToken[], along: SolanaToken[]) {
-  const tokens = [...asked, ...along]
-  try {
-    const answer = await timed('Jupiter', fetchJupiterTokens(tokens.map(token => token.address)))
-    const byMint = new Map(answer.map(entry => [entry.id, entry]))
-    tokens.forEach(token => save(token, jupiterVolume(byMint.get(token.address))))
-  } catch (error) {
-    failed('Jupiter', asked, error)
+/** The volume of each of these tokens, in their order, in one call. */
+async function readJupiter(tokens: SolanaToken[]): Promise<(number | null)[]> {
+  const answer = await fetchJupiterTokens(tokens.map(token => token.address))
+  const byMint = new Map(answer.map(entry => [entry.id, entry]))
+  return tokens.map(token => jupiterVolume(byMint.get(token.address)))
+}
+
+async function readDexScreener([token]: EvmToken[]): Promise<(number | null)[]> {
+  const pools = await fetchDexScreenerPools(POOL_CHAINS[token.chainId], token.address)
+  return [dexScreenerVolume(pools, token.address)]
+}
+
+const pause = (ms: number) => new Promise<void>(resolve => { setTimeout(resolve, ms) })
+
+/**
+ * The calls of one source, one at a time and at least `intervalMs` apart, into `found`. A failed one is made once more
+ * after the others. Returns false when STOCK_VOLUME_MAX_FAILURES failed in a row and the source was left there.
+ */
+async function readSource<T extends StockToken>(
+  source: string, calls: T[][], intervalMs: number, read: (tokens: T[]) => Promise<(number | null)[]>,
+  found: Map<string, number | null>,
+): Promise<boolean> {
+  const queue = calls.map(tokens => ({ tokens, again: true }))
+  let failures = 0
+  for (let i = 0; i < queue.length; i++) { // the queue grows
+    const { tokens, again } = queue[i]
+    const spacing = pause(intervalMs)
+    try {
+      const volumes = await read(tokens)
+      tokens.forEach((token, j) => found.set(stockKey(token), volumes[j]))
+      failures = 0
+    } catch (error) {
+      const { message, source: url } = error as AdapterError
+      // Without the URL: it would push the HTTP status out of the line.
+      console.error(`stock volumes: ${source} failed:`, (url ? message.replace(` ${url}`, '') : message).slice(0, 80))
+      if (++failures >= STOCK_VOLUME_MAX_FAILURES) return false
+      if (again) queue.push({ tokens, again: false })
+    }
+    if (i < queue.length - 1) await spacing
   }
-}
-
-async function readEvm(token: EvmToken) {
-  try {
-    const pools = await timed('DexScreener', fetchDexScreenerPools(POOL_CHAINS[token.chainId], token.address))
-    save(token, dexScreenerVolume(pools, token.address))
-  } catch (error) {
-    failed('DexScreener', [token], error)
-  }
-}
-
-function track(tokens: StockToken[], read: Promise<void>) {
-  const done = read.finally(() => tokens.forEach(token => reading.delete(stockKey(token))))
-  tokens.forEach(token => reading.set(stockKey(token), done))
-}
-
-/** Resolves when `done` does, or after `ms`. */
-async function atMost(ms: number, done: Promise<unknown>) {
-  let timer: ReturnType<typeof setTimeout> | undefined
-  await Promise.race([done, new Promise(resolve => { timer = setTimeout(resolve, ms) })])
-  clearTimeout(timer)
-}
-
-/** Neither fresh nor being read. */
-function isDue(token: StockToken): boolean {
-  const saved = cache.get(stockKey(token))
-  return (!saved || Date.now() >= saved.freshUntil) && !reading.has(stockKey(token))
+  return true
 }
 
 /**
- * The 24h volume of these listed tokens, in their order. null: not known (none traded, none said, a failed read, or one
- * still running). Never throws. `next`: Solana tokens likely asked soon, read along when Jupiter is called anyway, so
- * that "Show more" takes nothing from the quota it shares with the prices.
+ * One pass: reads the volume of every token Explore lists, and saves them all at once at the end, so the order doesn't
+ * move while it runs. A token whose read failed keeps its last volume. Returns false when a list or a source was left
+ * out.
  */
-export async function getStockVolumes(tokens: StockToken[], next: SolanaToken[] = []): Promise<(number | null)[]> {
-  const due = tokens.filter(isDue)
-  const solana = due.filter((token): token is SolanaToken => token.chainId === 'solana')
-  if (solana.length) {
-    const asked = new Set(tokens.map(stockKey))
-    const along = next.filter(token => !asked.has(stockKey(token)) && isDue(token)).slice(0, JUPITER_BATCH - solana.length)
-    track([...solana, ...along], readSolana(solana, along))
+export async function refreshStockVolumes(): Promise<boolean> {
+  const { stocks, failed } = await getStockLists(STOCK_ISSUERS)
+  const tokens: StockToken[] = exploreListing(stocks)
+  const found = new Map<string, number | null>()
+  const complete = await Promise.all([
+    readSource('Jupiter', chunk(tokens.filter(isSolana), JUPITER_BATCH), STOCK_VOLUME_JUPITER_INTERVAL_MS,
+      readJupiter, found),
+    readSource('DexScreener', chunk(tokens.filter(isEvm), 1), STOCK_VOLUME_DEXSCREENER_INTERVAL_MS,
+      readDexScreener, found),
+  ])
+  for (const [key, volume] of found) {
+    if (volume === null) state.volumes.delete(key)
+    else state.volumes.set(key, volume)
   }
-  for (const token of due) if (token.chainId !== 'solana') track([token], readEvm(token as EvmToken))
+  state.passed = true
+  return !failed.length && complete.every(Boolean)
+}
 
-  // Only a token with nothing saved is waited for, and not from a source that is slow now.
-  const unread = tokens.filter(token => !cache.has(stockKey(token)) && !slow.has(sourceOf(token)))
-    .map(token => reading.get(stockKey(token)))
-  if (unread.length) await atMost(STOCK_VOLUME_WAIT_MS, Promise.all(unread))
-  return tokens.map(token => cache.get(stockKey(token))?.volume ?? null)
+/** Started by src/instrumentation.ts. Returns false when nothing was: stocks off, or already running. */
+export function startStockVolumeRefresh(): boolean {
+  if (!isFeatureOn('stocks') || state.timer) return false
+  const schedule = (delay: number) => {
+    const timer = setTimeout(async () => {
+      const complete = await refreshStockVolumes().catch(error => {
+        console.error('stock volumes: the read failed:', (error as Error).message.slice(0, 80))
+        return false
+      })
+      if (state.timer === timer) schedule(complete ? STOCK_VOLUME_REFRESH_INTERVAL_MS : STOCK_VOLUME_RETRY_MS)
+    }, delay)
+    timer.unref?.() // never keeps the process alive
+    state.timer = timer
+  }
+  console.info(`Stocks: 24h volumes, read about every ${Math.round(STOCK_VOLUME_REFRESH_INTERVAL_MS / 60_000)} min`)
+  schedule(0)
+  return true
+}
+
+/** For tests. */
+export function resetStockVolumes() {
+  clearTimeout(state.timer)
+  state.timer = undefined
+  state.volumes.clear()
+  state.passed = false
 }

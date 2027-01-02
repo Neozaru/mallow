@@ -13,7 +13,6 @@ import { clearSolanaBalancesCache } from './solanaBalancesCache'
 import { clearStockListCache, fetchCoinbaseStockList } from './stockList'
 import { resetCoinGecko } from './coingeckoStocks'
 import { clearStockPriceCache, defiLlamaPrice, dexScreenerPrice, stockPriceReadsDone } from './stockPrices'
-import { clearStockVolumeCache } from './stockVolumes'
 
 const chain = vi.hoisted(() => ({
   balances: {} as Record<string, Record<string, bigint>>, // account → token → raw, lowercase
@@ -99,12 +98,7 @@ const fetchMock = vi.fn(async (url: string, init?: { body?: string }) => {
     const source: Record<string, unknown> = pathname.startsWith('/percentage') ? changes : llama
     return json({ coins: Object.fromEntries(asked.filter(a => a in source).map(a => [a, source[a]])) })
   }
-  if (pathname.startsWith('/token-pairs/')) {
-    const address = pathname.split('/').pop()!
-    return json(address === AAPLC ? [1_900_000, 600_000].map(h24 => ({ baseToken: { address }, volume: { h24 } })) : [])
-  }
   if (hostname === 'api.dexscreener.com') return json(pairs)
-  if (pathname.startsWith('/tokens/v2/')) return json([{ id: AAPLX, stats24h: { buyVolume: 90_000, sellVolume: 110_000 } }])
   if (hostname === 'api.jup.ag') return json({ [AAPLX]: { usdPrice: 343.71, priceChange24h: -0.31, liquidity: 500_000 } })
   return json({
     nodes: [{
@@ -157,7 +151,6 @@ beforeEach(() => {
   resetCoinGecko()
   clearStockListCache()
   clearStockPriceCache()
-  clearStockVolumeCache()
   clearBalancesCache()
   clearSolanaBalancesCache()
   resetRateLimits()
@@ -380,7 +373,7 @@ describe('Explore with Coinbase stocks', () => {
       ['AAPLx', 'Apple', 'xstocks'], ['AAPLc', 'Apple', 'coinbase'], ['SNDKc', 'Sandisk Corporation', 'coinbase'],
     ])
     expect(answer.body.stocks[1]).toEqual(
-      { issuer: 'coinbase', chainId: 8453, address: AAPLC, symbol: 'AAPLc', name: 'Apple', ticker: 'AAPL', logo: LOGO })
+      { issuer: 'coinbase', chainId: 8453, address: AAPLC, symbol: 'AAPLc', name: 'Apple', ticker: 'AAPL', logo: LOGO, volume24h: null })
   })
 
   it('shows one issuer when the other\'s list cannot be read, and names it', async () => {
@@ -411,20 +404,6 @@ describe('Explore with Coinbase stocks', () => {
     expect(answer.body.prices[`8453:${AAPLC}`].price).toBeCloseTo(343.87, 2)
     expect(answer.body.prices[`solana:${AAPLX}`]).toMatchObject({ price: 343.71, priceSource: 'jupiter' })
     expect(chain.calls).toEqual(['uiMultiplier']) // one multicall, no balance
-  })
-
-  it('gives each token\'s own 24h volume, not the share\'s, and leaves out the unknown ones', async () => {
-    const answer = await getPrices([onBase(SNDKC), onSolana, onBase(AAPLC)])
-    // AAPLx and AAPLc are the same share.
-    expect(answer.body.volumes).toEqual({ [`solana:${AAPLX}`]: 200_000, [`8453:${AAPLC}`]: 2_500_000 })
-  })
-
-  it('keeps every price, and warns of nothing, when no volume can be read', async () => {
-    failing = ['/token-pairs/', '/tokens/v2/']
-    const answer = await getPrices([onSolana, onBase(AAPLC)])
-    expect(answer.body).toMatchObject({ failed: [], volumes: {} })
-    expect(answer.body.prices[`solana:${AAPLX}`].price).toBe(343.71)
-    expect(answer.body.prices[`8453:${AAPLC}`].price).toBeCloseTo(343.87, 2)
   })
 
   it('gives Base tokens without a change CoinGecko\'s, in one call', async () => {

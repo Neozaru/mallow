@@ -1,1 +1,1 @@
-Explore → Stocks now shows how much of each stock token was traded in the last 24 hours (`—` when not known), and the 24h price change moved under the price. In the Dashboard's Stocks tab it moved there too, with the shares you hold now under the total.
+Explore → Stocks now lists the most traded stock tokens first and shows how much of each was traded in the last 24 hours (`—` when not known), and the 24h price change moved under the price. In the Dashboard's Stocks tab it moved there too, with the shares you hold now under the total.

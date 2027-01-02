@@ -19,7 +19,7 @@ The repo folder is `stabledancer` (old name): don't rename anything.
   `/api/portfolio`: wallets and manual positions, **never the exchange API keys**, by the hash of a secret id that is
   never shown, put in a URL or logged). Anything else in it needs an ADR. The rest of the server state is in-memory: an adapter-result cache (10 min without a database), a
   balances cache (60 s), a tokenized stock list cache (6 h), saved stock prices (fresh 60 s, then served while read
-  again, up to 1 h, ADR 0026), Explore's stock 24h volumes (fresh 5 min, up to 1 h) and CoinGecko's backup stock prices (ADR 0026: memory only, never the database; with
+  again, up to 1 h, ADR 0026), Explore's stock 24h volumes (ADR 0027: every listed token's, read by the app about every hour, kept up to 3 h) and CoinGecko's backup stock prices (ADR 0026: memory only, never the database; with
   `COINGECKO_API_KEY` refreshed by the app about every 5 minutes) built on
   `lru-cache`, and a per-IP rate limit on the read routes built on `rate-limiter-flexible` (no hand-rolled
   Maps/counters). Their limits live in `src/lib/server/limits.ts`;

@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import type { Page } from '@playwright/test'
 import { isEmptyPortfolio, type Portfolio } from '@/lib/portfolio'
-import { stockKey, type ListedStock, type StockPrice, type StocksResponse, type StockToken } from '@/lib/stocks'
+import { stockKey, type ExploreStock, type StockPrice, type StocksResponse, type StockToken } from '@/lib/stocks'
 
 /** Real answers of the API routes, saved by `yarn e2e:record`. */
 export type Recorded = {
@@ -29,7 +29,7 @@ export type Recorded = {
    * Explore's Stocks tab: GET /api/stocks/list cut to its first rows, and what POST /api/stocks/prices says of them,
    * by `chainId:address`.
    */
-  stockCatalog: { stocks: ListedStock[]; prices: Record<string, StockPrice>; volumes: Record<string, number> };
+  stockCatalog: { stocks: ExploreStock[]; prices: Record<string, StockPrice> };
   /** POST /api/positions/<id>, for the adapters that have it. */
   positions: Record<string, Record<string, unknown>[]>;
   /** The parts of api.beefy.finance/vaults and /boosts that the page reads itself. */
@@ -144,17 +144,17 @@ export async function useRecordedData(page: Page): Promise<string[]> {
       })
     }
     if (pathname === '/api/stocks/list') {
-      return route.fulfill({ json: { stocks: recorded.stockCatalog.stocks, failed: [] } })
+      return route.fulfill({ json: { stocks: recorded.stockCatalog.stocks, failed: [], volumesPending: false } })
     }
     if (pathname === '/api/stocks/prices') {
       const { tokens, mints } = request.postDataJSON() as { tokens?: StockToken[]; mints?: string[] }
-      const { prices, volumes } = recorded.stockCatalog
+      const { prices } = recorded.stockCatalog
       // `mints`: what a build from before Coinbase stocks were in Explore asks for (the "before" screenshot).
       const asked = tokens ? tokens.map(token => [stockKey(token), stockKey(token)])
         : mints!.map(mint => [mint, `solana:${mint}`])
       const byAsked = <T,>(values: Record<string, T>) =>
         Object.fromEntries(asked.flatMap(([as, key]) => key in values ? [[as, values[key]]] : []))
-      return route.fulfill({ json: { prices: byAsked(prices), volumes: byAsked(volumes), failed: [] } })
+      return route.fulfill({ json: { prices: byAsked(prices), failed: [] } })
     }
     if (pathname === '/api/stocks') {
       const { accounts } = request.postDataJSON() as { accounts: string[] }
