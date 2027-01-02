@@ -4,17 +4,20 @@ import { stockKey, type ListedStock, type StockListResponse, type StockPrice, ty
 
 /** The list changes rarely: the server keeps it 6 h. */
 const LIST_STALE_TIME_MS = 3_600_000
-/** A list without one of the issuers is asked again soon. */
+/** A list without one of the issuers, or without its volumes yet (ADR 0027), is asked again soon. */
 const PARTIAL_LIST_STALE_TIME_MS = 60_000
 /** As long as the server keeps a price: asking again sooner would return the same one. */
 const PRICE_STALE_TIME_MS = 60_000
 
-/** Every tokenized stock, without prices (ADR 0018, 0019). */
+/** Every tokenized stock, without prices (ADR 0018, 0019), the most traded first (ADR 0027). */
 export function useStockList() {
   return useQuery({
     queryKey: ['stock-list'],
     queryFn: () => apiRequest<StockListResponse>('/api/stocks/list'),
-    staleTime: ({ state }) => state.data?.failed.length ? PARTIAL_LIST_STALE_TIME_MS : LIST_STALE_TIME_MS,
+    staleTime: ({ state }) => state.data?.failed.length || state.data?.volumesPending
+      ? PARTIAL_LIST_STALE_TIME_MS : LIST_STALE_TIME_MS,
+    // A server just started has no volume yet: the page gets them without a reload.
+    refetchInterval: ({ state }) => state.data?.volumesPending ? PARTIAL_LIST_STALE_TIME_MS : false,
   })
 }
 

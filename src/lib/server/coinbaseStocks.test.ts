@@ -373,7 +373,7 @@ describe('Explore with Coinbase stocks', () => {
       ['AAPLx', 'Apple', 'xstocks'], ['AAPLc', 'Apple', 'coinbase'], ['SNDKc', 'Sandisk Corporation', 'coinbase'],
     ])
     expect(answer.body.stocks[1]).toEqual(
-      { issuer: 'coinbase', chainId: 8453, address: AAPLC, symbol: 'AAPLc', name: 'Apple', ticker: 'AAPL', logo: LOGO })
+      { issuer: 'coinbase', chainId: 8453, address: AAPLC, symbol: 'AAPLc', name: 'Apple', ticker: 'AAPL', logo: LOGO, volume24h: null })
   })
 
   it('shows one issuer when the other\'s list cannot be read, and names it', async () => {

@@ -63,18 +63,33 @@ function NotMarketMark({ title }: { title: string }) {
 }
 
 /** In front of a price that is the issuer's quote, or the backup. */
-export function PriceMark({ priceSource }: Pick<StockPrice, 'priceSource'>) {
+function PriceMark({ priceSource }: Pick<StockPrice, 'priceSource'>) {
   if (priceSource === 'issuer') return <NotMarketMark title='issuer price' />
   if (priceSource === 'coingecko') return <NotMarketMark title='CoinGecko price' />
   return null
 }
 
 /** A token's 24h change, marked when it is the backup's. */
-export function StockChange({ change24h, changeFromBackup }: Pick<StockPrice, 'change24h' | 'changeFromBackup'>) {
+function StockChange({ change24h, changeFromBackup }: Pick<StockPrice, 'change24h' | 'changeFromBackup'>) {
   return <>
     {changeFromBackup && <NotMarketMark title='24h change from CoinGecko' />}
     {formatPercent(change24h)}
   </>
+}
+
+type StockPriceCellProps = Pick<StockPrice, 'priceSource' | 'change24h' | 'changeFromBackup'> & { text: string }
+
+/** The price cell of a stock's row, on both pages: the price (`text`), with its 24h change below it. */
+export function StockPriceCell({ text, priceSource, change24h, changeFromBackup }: StockPriceCellProps) {
+  return <div className='flex flex-col'>
+    <span>
+      <PriceMark priceSource={priceSource} />
+      {text}
+    </span>
+    <span className={`text-[13px] ${changeColor(change24h)}`}>
+      <StockChange change24h={change24h} changeFromBackup={changeFromBackup} />
+    </span>
+  </div>
 }
 
 /**

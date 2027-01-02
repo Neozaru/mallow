@@ -56,6 +56,22 @@ export const STOCK_LIST_CACHE_TTL_MS = 6 * 3_600_000
 export const STOCK_PRICE_CACHE_TTL_MS = 60_000
 /** A saved price older than this is not used: the source is read first, unless there is a backup price. */
 export const STOCK_PRICE_MAX_AGE_MS = 3_600_000
+/**
+ * Explore's 24h volume (ADR 0027): the app reads every listed token's in the background, then again this long after.
+ * After a pass that left a list or a source out, sooner.
+ */
+export const STOCK_VOLUME_REFRESH_INTERVAL_MS = 3_600_000
+export const STOCK_VOLUME_RETRY_MS = 5 * 60_000
+/** A volume that can't be read again stays this long. */
+export const STOCK_VOLUME_MAX_AGE_MS = 3 * 3_600_000
+/**
+ * Between two calls of a pass. Jupiter's keyless quota (0.5 a second) is shared with the prices and Jupiter Lend.
+ * DexScreener takes one token a call.
+ */
+export const STOCK_VOLUME_JUPITER_INTERVAL_MS = 10_000
+export const STOCK_VOLUME_DEXSCREENER_INTERVAL_MS = 500
+/** Failed calls in a row after which a source is left until the next pass. */
+export const STOCK_VOLUME_MAX_FAILURES = 5
 /** How long mallow remembers that it has priced a token. */
 export const STOCK_PRICE_KEEP_MS = 24 * 3_600_000
 /** Whether a split is close, for the backup price (ADR 0026): read again behind the answer after this. */

@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { expect, test, type Locator, type Page } from '@playwright/test'
-import { STOCK_CHAIN_NAMES, stockKey } from '@/lib/stocks'
+import { formatVolume, STOCK_CHAIN_NAMES, stockKey } from '@/lib/stocks'
 import { databaseURL, featuresOffURL } from './playwright.config'
 import {
   collectErrors, expectNoBrokenText, expectNoHorizontalScroll, installWallet, parseNumber, readRows, readSettings, waitUntilLoaded,
@@ -807,10 +807,13 @@ test('Stocks tab: each stock, its own total, and the currency of both tabs', asy
     expect(await linksOf(rows.nth(i))).toEqual(isMobile ? [] : stock.holders.map(accountLink))
     expect(name).toEqual([stock.name, stock.symbol, originOf(stock)])
     expect(parseNumber(price[0])).toBeCloseTo(stock.price!, 1)
+    // The 24h change under the price, the shares held under the total (issue #173).
     expect(price).toHaveLength(2)
-    expect(parseNumber(price[1])).toBeCloseTo(stock.amount, 1)
-    expect(total).toEqual([usd(stock.value), stock.change === null ? '—'
-      : `${stock.changeFromBackup ? '*' : ''}${signOf(stock.change)}${Math.abs(stock.change24h! * 100).toFixed(2)}%`])
+    expect(price[1]).toBe(stock.change === null ? '—'
+      : `${stock.changeFromBackup ? '*' : ''}${signOf(stock.change)}${Math.abs(stock.change24h! * 100).toFixed(2)}%`)
+    expect(total).toHaveLength(2)
+    expect(total[0]).toBe(usd(stock.value))
+    expect(parseNumber(total[1])).toBeCloseTo(stock.amount, 1)
     expect(price[0].startsWith('*')).toBe(isMarkedPrice(stock.priceSource))
     // The issuer's logo, really drawn.
     const logo = rows.nth(i).locator('img')
@@ -1034,9 +1037,8 @@ test('A failed stock read or price is shown, never taken for no stock or $0', as
   await expect(page.getByTestId('stock-row').filter({ hasText: unpriced.symbol })).toContainText('no price')
   // The issuer's price is marked on its own line, and a missing change shows as such.
   const { price, total } = await readStockRow(page.getByTestId('stock-row').filter({ hasText: priced.symbol }))
-  expect(price).toHaveLength(2)
-  expect(price[0]).toMatch(/^\*\$[\d,.]+$/)
-  expect(total).toEqual([usd(priced.value), '—'])
+  expect(price).toEqual([expect.stringMatching(/^\*\$[\d,.]+$/), '—'])
+  expect(total).toEqual([usd(priced.value), expect.stringMatching(/^[\d,.]+$/)])
   await expect(page.getByText(MARK_NOTE)).toBeVisible()
   await expect(page.getByText('—: not in the 24h total.')).toBeVisible()
   // Every row but the unpriced one: the others have the issuer's price here. Something is left out: `*`, and no box
@@ -1119,7 +1121,7 @@ test('While Explore loads, placeholders show on both tabs', async ({ page }) => 
   const firstStock = page.getByTestId('stock-row').first()
   await expect(firstStock).toBeVisible({ timeout: TIMEOUT })
   await expect(loading(page)).toHaveCount(0)
-  await expect(firstStock.getByTestId('placeholder')).toHaveCount(2)
+  await expect(firstStock.getByTestId('placeholder')).toHaveCount(2) // price, change: the volume comes with the list
   await expect(page.locator('body')).not.toContainText('…')
 
   releasePrices()
@@ -1427,13 +1429,17 @@ test('Explore and the Dashboard say which data is old', async ({ page }) => {
 
 const { stocks: catalog, prices: catalogPrices } = recorded.stockCatalog
 
-/** What a row of Explore's Stocks tab reads: name, symbol and origin, price, 24h change. */
+/** What a row of Explore's Stocks tab reads: name, symbol and origin, then price and 24h change, then 24h volume. */
 function expectedStockCells(stock: typeof catalog[number]) {
   const { price, priceSource, change24h, changeFromBackup } = catalogPrices[stockKey(stock)]
   const usdPrice = price!.toLocaleString('en-US', { style: 'currency', currency: 'USD' })
   const change = change24h === null ? '—'
     : `${changeFromBackup ? '*' : ''}${change24h ? signOf(change24h) : ''}${Math.abs(change24h * 100).toFixed(2)}%`
-  return [[stock.name, stock.symbol, originOf(stock)],[`${isMarkedPrice(priceSource) ? '*' : ''}${usdPrice}`], [change]]
+  return [
+    [stock.name, stock.symbol, originOf(stock)],
+    [`${isMarkedPrice(priceSource) ? '*' : ''}${usdPrice}`, change],
+    [formatVolume(stock.volume24h)],
+  ]
 }
 
 const readStockCells = (page: Page) => page.getByTestId('stock-row')
@@ -1465,9 +1471,10 @@ test('Explore Stocks tab: search and "Show more", pricing only the rows shown', 
   await expect(page.getByTestId('table-row').first()).toBeHidden()
   // The whole price traffic of a visit: one request for the first page (one Jupiter call, see the unit test).
   expect(asked).toEqual([keys.slice(0, 10)])
-  // Each Coinbase stock comes right after the xStock of the same share, under the same name (ADR 0019).
-  expect(catalog[1].issuer).toBe('coinbase')
-  expect([catalog[1].name, catalog[0].issuer]).toEqual([catalog[0].name, 'xstocks'])
+  // The most traded first, both issuers together (ADR 0027).
+  const volumes = catalog.map(stock => stock.volume24h ?? 0)
+  expect(volumes).toEqual([...volumes].sort((a, b) => b - a))
+  expect(new Set(catalog.map(stock => stock.issuer))).toEqual(new Set(['xstocks', 'coinbase']))
   await expectNoBrokenText(page)
   await expectNoHorizontalScroll(page)
 
@@ -1515,7 +1522,7 @@ test('Explore warns when the stock list cannot be read, instead of showing no st
 
 test('Explore shows one issuer\'s stocks when the other\'s list cannot be read, and names it', async ({ page }) => {
   const xstocks = catalog.filter(stock => stock.issuer === 'xstocks')
-  await page.route('**/api/stocks/list', route => route.fulfill({ json: { stocks: xstocks, failed: ['coinbase'] } }))
+  await page.route('**/api/stocks/list', route => route.fulfill({ json: { stocks: xstocks, failed: ['coinbase'], volumesPending: false } }))
   await page.goto('/explore')
   await tab(page, 'Stocks').click()
   await expect(async () => {
@@ -1528,6 +1535,13 @@ test('Explore shows one issuer\'s stocks when the other\'s list cannot be read, 
 test('Explore shows a missing price as such, and warns when its read failed', async ({ page }) => {
   const [none, failed, noChange] = catalog
   const noPrice = { price: null, priceSource: null, change24h: null }
+  // A stock without a price keeps its volume, and one without a volume its price.
+  await page.route('**/api/stocks/list', route => route.fulfill({
+    json: {
+      stocks: catalog.map(stock => stock === none || stock === noChange ? { ...stock, volume24h: null } : stock),
+      failed: [], volumesPending: false,
+    },
+  }))
   await page.route('**/api/stocks/prices', route => route.fulfill({
     json: {
       prices: {
@@ -1543,8 +1557,9 @@ test('Explore shows a missing price as such, and warns when its read failed', as
   await tab(page, 'Stocks').click()
   await expect(page.getByTestId('failed-stocks')).toHaveText(`⚠️ Could not load: price of ${failed.symbol}.`, { timeout: TIMEOUT })
   const cells = await readStockCells(page)
-  expect(cells[0].slice(1)).toEqual([['—'], ['—']])
-  expect(cells[1].slice(1)).toEqual([['—'], ['—']])
+  expect(cells[0].slice(1)).toEqual([['—', '—'], ['—']])
+  expect(cells[1].slice(1)).toEqual([['—', '—'], [formatVolume(failed.volume24h)]])
+  expect(cells[2][1]).toEqual([expectedStockCells(noChange)[1][0], '—'])
   expect(cells[2][2]).toEqual(['—'])
 
   // The route refuses: the list stays, without any price.
@@ -1552,7 +1567,7 @@ test('Explore shows a missing price as such, and warns when its read failed', as
   await page.reload()
   await tab(page, 'Stocks').click()
   await expect(page.getByTestId('failed-stocks')).toContainText(`price of ${none.symbol}`, { timeout: TIMEOUT })
-  expect((await readStockCells(page)).map(row => row.slice(1))).toEqual(Array(10).fill([['—'], ['—']]))
+  expect((await readStockCells(page)).map(row => row[1])).toEqual(Array(10).fill(['—', '—']))
   await expectNoBrokenText(page)
   await expectNoHorizontalScroll(page)
 })

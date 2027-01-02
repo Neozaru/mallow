@@ -1,6 +1,7 @@
 /** Parts of `yarn e2e:record` for tokenized stocks: live reads through the routes' own code. */
 import { chunk } from 'lodash'
 import { expect } from 'vitest'
+import { refreshStockVolumes } from '@/lib/server/stockVolumes'
 import { STOCK_PAGE_SIZE, type StockPrice, type StockToken } from '@/lib/stocks'
 import { readStockListing } from '@/pages/api/stocks/list'
 import { readStockPrices } from '@/pages/api/stocks/prices'
@@ -34,6 +35,8 @@ export async function recordStockLogos(stocks: { symbol: string; logo: string | 
 
 /** The first rows of Explore's Stocks tab and their prices. Adds the logos of its first page to `logos`. */
 export async function recordStockCatalog(logos: Record<string, string>): Promise<Recorded['stockCatalog']> {
+  // The volumes of every listed token, which order the list (ADR 0027). A few minutes.
+  expect(await refreshStockVolumes(), 'a stock list or a volume source is down').toBe(true)
   const listing = await readStockListing()
   expect(listing.failed, 'a stock list is down').toEqual([])
   const stocks = listing.stocks.slice(0, RECORDED_STOCKS)
@@ -43,6 +46,10 @@ export async function recordStockCatalog(logos: Record<string, string>): Promise
     const answer = await readStockPrices(page.map(({ chainId, address }) => ({ chainId, address }) as StockToken))
     expect(answer.failed, 'a stock price source is down').toEqual([])
     for (const [key, price] of Object.entries(answer.prices)) prices[key] = withoutCoinGeckoData(price)
+  }
+  // A failed read only leaves the token without a volume: both sources must show.
+  for (const issuer of ['xstocks', 'coinbase']) {
+    expect(stocks.some(stock => stock.issuer === issuer && stock.volume24h), `no ${issuer} volume among the first`).toBe(true)
   }
   await recordStockLogos(stocks.slice(0, STOCK_PAGE_SIZE), logos)
   return { stocks, prices }

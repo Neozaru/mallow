@@ -18,6 +18,9 @@ import {
   DEFILLAMA_COINS_URL, defiLlamaPrice, DEXSCREENER_TOKENS_URL, dexScreenerPrice, fetchDefiLlamaChanges,
   fetchDefiLlamaPrices, fetchDexScreenerPairs, fetchIssuerPrice, fetchJupiterPrices, JUPITER_PRICE_URL, jupiterPrice,
 } from '@/lib/server/stockPrices'
+import {
+  DEXSCREENER_POOLS_URL, dexScreenerVolume, fetchDexScreenerPools, fetchJupiterTokens, JUPITER_TOKENS_URL, jupiterVolume,
+} from '@/lib/server/stockVolumes'
 import { getServerClient } from '../context/server'
 import { fetchJson } from '../fetchJson'
 
@@ -123,6 +126,18 @@ const coinbaseChecks: StockCheck[] = [
         }
       }
       return { count, failures, warnings }
+    },
+  },
+  {
+    // Explore's 24h volume (issue #173): every pool of the token, not the one `/tokens/v1` gives.
+    id: 'stock-volume-coinbase',
+    files: 'src/lib/server/stockVolumes.ts',
+    sources: [`${DEXSCREENER_POOLS_URL}/base/{address}`],
+    async run() {
+      const pools = await fetchDexScreenerPools('base', AAPLC)
+      const failures = dexScreenerVolume(pools, AAPLC) === null ? ['AAPLc: no 24h volume in any pool'] : []
+      if (pools.length < 2) failures.push(`AAPLc: ${pools.length} pool listed, 23 on 2027-01-02`)
+      return { count: pools.length, failures, warnings: [] }
     },
   },
   {
@@ -326,6 +341,19 @@ export const stockChecks: StockCheck[] = [
         }
       }
       return { count, failures, warnings }
+    },
+  },
+  {
+    // Explore's 24h volume (issue #173).
+    id: 'stock-volume-jupiter',
+    files: 'src/lib/server/stockVolumes.ts',
+    sources: [JUPITER_TOKENS_URL],
+    async run() {
+      const answer = await fetchJupiterTokens([AAPLX, NFLXX])
+      const failures = [['AAPLx', AAPLX], ['NFLXx', NFLXX]]
+        .filter(([, mint]) => jupiterVolume(answer.find(token => token.id === mint)) === null)
+        .map(([symbol]) => `${symbol}: no stats24h.buyVolume or sellVolume`)
+      return { count: 2 - failures.length, failures, warnings: [] }
     },
   },
   {

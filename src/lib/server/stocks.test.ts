@@ -469,7 +469,8 @@ describe('GET /api/stocks/list', () => {
     expect(answer.body.failed).toEqual([])
     expect(answer.body.stocks.map(s => s.symbol)).toEqual(['WMSx', 'NFLXx', 'AAPLx', 'AAPLc'])
     expect(answer.body.stocks[2]).toEqual(
-      { issuer: 'xstocks', chainId: 'solana', address: AAPLX, symbol: 'AAPLx', name: 'Apple', ticker: 'AAPL', logo: LOGO })
+      { issuer: 'xstocks', chainId: 'solana', address: AAPLX, symbol: 'AAPLx', name: 'Apple', ticker: 'AAPL', logo: LOGO,
+        volume24h: null })
     expect(calls('api.jup.ag') + calls('/price-data') + calls('coins.llama.fi')).toBe(0)
   })
 

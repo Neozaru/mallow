@@ -108,8 +108,13 @@ type ListedKeys = 'issuer' | 'chainId' | 'address' | 'symbol' | 'logo'
 /** One token of the Explore list (ADR 0018, 0019), without its price. */
 export type ListedStock = Pick<Stock, 'name' | 'ticker'> &
   (Pick<XStockVersion, ListedKeys> | Pick<CoinbaseStockVersion, ListedKeys>)
-/** `GET /api/stocks/list`. `failed`: the issuers whose list couldn't be read. */
-export type StockListResponse = { stocks: ListedStock[]; failed: StockIssuer[] }
+/** `volume24h`: USD of this token traded on its chain in the last 24 h (issue #173), null when not known. */
+export type ExploreStock = ListedStock & { volume24h: number | null }
+/**
+ * `GET /api/stocks/list`, the most traded first (ADR 0027). `failed`: the issuers whose list couldn't be read.
+ * `volumesPending`: the server hasn't read the volumes yet, ask again soon.
+ */
+export type StockListResponse = { stocks: ExploreStock[]; failed: StockIssuer[]; volumesPending: boolean }
 
 /** A token as `POST /api/stocks/prices` takes it. */
 export type StockToken = { chainId: 'solana'; address: SolanaAddress } | { chainId: number; address: EvmAddressInternal }
@@ -120,6 +125,14 @@ export const stockKey = ({ chainId, address }: StockToken) => `${chainId}:${addr
  * because there is none.
  */
 export type StockPricesResponse = { prices: Record<string, StockPrice>; failed: string[] }
+
+const compactUsd = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', notation: 'compact' })
+
+/** "$1.9M", "$42K". Not known: "—", never "$0". */
+export function formatVolume(usd: number | null): string {
+  if (!usd) return '—'
+  return usd < 1 ? '<$1' : compactUsd.format(usd)
+}
 
 /** Rows Explore shows at a time, and the most tokens a price request takes: it bounds the issuer's calls (ADR 0018). */
 export const STOCK_PAGE_SIZE = 10
@@ -138,8 +151,9 @@ export function mergeStockLists(lists: Stock[][]): Stock[] {
 }
 
 /**
- * Explore's order, from the merged lists: the xStocks list reversed (ADR 0018), each Coinbase token right after the
- * xStock of the same ISIN, then the Coinbase-only ones (ADR 0019). Only minted Coinbase tokens: nobody holds the others.
+ * Explore's order before the volumes (`sortByVolume`), from the merged lists: the xStocks list reversed (ADR 0018),
+ * each Coinbase token right after the xStock of the same ISIN, then the Coinbase-only ones (ADR 0019). Only minted
+ * Coinbase tokens: nobody holds the others.
  */
 export function exploreListing(stocks: Stock[]): ListedStock[] {
   const isXStock = (stock: Stock) => stock.versions.some(version => version.issuer === 'xstocks')
@@ -148,6 +162,11 @@ export function exploreListing(stocks: Stock[]): ListedStock[] {
       .filter(version => version.issuer !== 'coinbase' || version.minted)
       .map(({ issuer, chainId, address, symbol, logo }) =>
         ({ issuer, chainId, address, symbol, name, ticker, logo }) as ListedStock))
+}
+
+/** The highest 24h volume first (ADR 0027). Those without one follow, in the order they came. */
+export function sortByVolume<T extends Pick<ExploreStock, 'volume24h'>>(stocks: T[]): T[] {
+  return [...stocks].sort((a, b) => (b.volume24h ?? 0) - (a.volume24h ?? 0))
 }
 
 /** By name or symbol, ignoring case. An empty search matches everything. */

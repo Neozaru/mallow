@@ -23,9 +23,9 @@ export const DOWN_DATABASE = { DATABASE_URL: 'postgres://nobody@127.0.0.1:1/none
 const server = (serverPort: number, env: Record<string, string> = {}) => ({
   command: `yarn next start -p ${serverPort}`,
   cwd: '..',
-  // TRUST_PROXY: see useOwnVisitorIp. No database and no CoinGecko key, whatever .env.local says: no background refresh
-  // (ADR 0022, 0026).
-  env: { TRUST_PROXY: '1', DATABASE_URL: '', COINGECKO_API_KEY: '', ...env },
+  // TRUST_PROXY: see useOwnVisitorIp. No database and no CoinGecko key, whatever .env.local says, and no background
+  // refresh (ADR 0022, 0026, 0027).
+  env: { TRUST_PROXY: '1', DATABASE_URL: '', COINGECKO_API_KEY: '', OPPORTUNITIES_REFRESH: 'off', ...env },
   url: `http://localhost:${serverPort}/dashboard`,
   reuseExistingServer: !process.env.CI,
   timeout: 60_000,
