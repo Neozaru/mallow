@@ -71,6 +71,13 @@ describe('24h volume of a stock token (issue #173)', () => {
     expect(urls()).toEqual([`https://api.jup.ag/tokens/v2/search?query=${AAPLX},${WMSX}`])
   })
 
+  it('still waits for a next row\'s own read when the call that took it along failed', async () => {
+    failing = ['api.jup.ag']
+    await getStockVolumes([wmsx], [aaplx] as SolanaToken[])
+    failing = []
+    expect(await getStockVolumes([aaplx])).toEqual([200_000])
+  })
+
   it('is unknown, never 0, when nothing was traded or said', () => {
     expect(jupiterVolume(undefined)).toBeNull()
     expect(jupiterVolume({ stats24h: { buyVolume: 0, sellVolume: 0 } })).toBeNull()

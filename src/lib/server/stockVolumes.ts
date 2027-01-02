@@ -108,13 +108,15 @@ function failed(source: string, tokens: StockToken[], error: unknown) {
 export type SolanaToken = Extract<StockToken, { chainId: 'solana' }>
 type EvmToken = Exclude<StockToken, SolanaToken>
 
-async function readSolana(tokens: SolanaToken[]) {
+/** `along`: read in the same call. A failure isn't saved for them, so their own request still waits for a read. */
+async function readSolana(asked: SolanaToken[], along: SolanaToken[]) {
+  const tokens = [...asked, ...along]
   try {
     const answer = await fetchJupiterTokens(tokens.map(token => token.address))
     const byMint = new Map(answer.map(entry => [entry.id, entry]))
     tokens.forEach(token => save(token, jupiterVolume(byMint.get(token.address))))
   } catch (error) {
-    failed('Jupiter', tokens, error)
+    failed('Jupiter', asked, error)
   }
 }
 
@@ -155,9 +157,8 @@ export async function getStockVolumes(tokens: StockToken[], next: SolanaToken[] 
   const solana = due.filter((token): token is SolanaToken => token.chainId === 'solana')
   if (solana.length) {
     const asked = new Set(tokens.map(stockKey))
-    const along = next.filter(token => !asked.has(stockKey(token)) && isDue(token))
-    const batch = [...solana, ...along.slice(0, JUPITER_BATCH - solana.length)]
-    track(batch, readSolana(batch))
+    const along = next.filter(token => !asked.has(stockKey(token)) && isDue(token)).slice(0, JUPITER_BATCH - solana.length)
+    track([...solana, ...along], readSolana(solana, along))
   }
   for (const token of due) if (token.chainId !== 'solana') track([token], readEvm(token as EvmToken))
 
