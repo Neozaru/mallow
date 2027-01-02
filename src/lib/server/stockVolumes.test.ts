@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { solanaAddress } from '@/lib/solana'
 import { formatVolume, type StockToken } from '@/lib/stocks'
-import { SHORT_CACHE_TTL_MS, STOCK_VOLUME_CACHE_TTL_MS, STOCK_VOLUME_MAX_AGE_MS } from './limits'
+import { SHORT_CACHE_TTL_MS, STOCK_VOLUME_CACHE_TTL_MS, STOCK_VOLUME_MAX_AGE_MS, STOCK_VOLUME_WAIT_MS } from './limits'
 import {
   clearStockVolumeCache, dexScreenerVolume, getStockVolumes, jupiterVolume, stockVolumeReadsDone, type SolanaToken,
 } from './stockVolumes'
@@ -127,6 +127,28 @@ describe('24h volume of a stock token (issue #173)', () => {
     expect(fetchMock).toHaveBeenCalledTimes(1)
     answer()
     await stockVolumeReadsDone()
+    expect(await getStockVolumes([aaplx])).toEqual([200_000])
+  })
+
+  it('does not hold an answer for a source that is slow, until it is quick again', async () => {
+    vi.useRealTimers() // only Date is faked until now, and asking again doesn't add setTimeout
+    vi.useFakeTimers()
+    vi.setSystemTime(NOW)
+    let answer = () => {}
+    const held = new Promise<void>(resolve => { answer = resolve })
+    fetchMock.mockImplementation(async url => { await held; return answerFetch(url) })
+    const first = getStockVolumes([aaplx])
+    await vi.advanceTimersByTimeAsync(STOCK_VOLUME_WAIT_MS)
+    expect(await first).toEqual([null])
+    // Never read either, and answered with no time passing: nothing is waited for.
+    let next: (number | null)[] | undefined
+    void getStockVolumes([wmsx]).then(volumes => { next = volumes })
+    await vi.advanceTimersByTimeAsync(0)
+    expect(next).toEqual([null])
+    answer() // wmsx's call was quick: Jupiter is waited for again
+    await stockVolumeReadsDone()
+    await vi.advanceTimersByTimeAsync(STOCK_VOLUME_MAX_AGE_MS)
+    fetchMock.mockImplementation(answerFetch)
     expect(await getStockVolumes([aaplx])).toEqual([200_000])
   })
 

@@ -63,7 +63,10 @@ export const STOCK_PRICE_MAX_AGE_MS = 3_600_000
 export const STOCK_VOLUME_CACHE_TTL_MS = 5 * 60_000
 /** A saved volume older than this is not used. */
 export const STOCK_VOLUME_MAX_AGE_MS = 3_600_000
-/** The longest an answer waits for a volume never read, from the start of the request. */
+/**
+ * The longest an answer waits for a volume never read, from the start of the request. A source whose call took longer is
+ * not waited for until one of its calls is quicker.
+ */
 export const STOCK_VOLUME_WAIT_MS = 1_000
 /** How long mallow remembers that it has priced a token. */
 export const STOCK_PRICE_KEEP_MS = 24 * 3_600_000

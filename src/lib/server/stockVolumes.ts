@@ -9,7 +9,7 @@
  * call per token: `/tokens/v1`, which takes 30 tokens at once, answers with a single pool for each.
  *
  * It must not hold back the price: a saved volume is served at once and read again behind the answer, and one never read
- * is waited for STOCK_VOLUME_WAIT_MS at most.
+ * is waited for STOCK_VOLUME_WAIT_MS at most, and not at all while its source takes longer than that.
  */
 import { LRUCache } from 'lru-cache'
 import { base } from 'viem/chains'
@@ -79,10 +79,28 @@ const cache = new LRUCache<string, SavedVolume>({
 /** The reads running now, by token. */
 const reading = new Map<string, Promise<void>>()
 
+type Source = 'Jupiter' | 'DexScreener'
+const sourceOf = (token: StockToken): Source => token.chainId === 'solana' ? 'Jupiter' : 'DexScreener'
+/** The sources with a call that took longer than the wait, until one of theirs is quick again. */
+const slow = new Set<Source>()
+
+/** Notes in `slow` how long the source takes, whether it answers or fails. */
+async function timed<T>(source: Source, call: Promise<T>): Promise<T> {
+  let late = false
+  const timer = setTimeout(() => { late = true; slow.add(source) }, STOCK_VOLUME_WAIT_MS)
+  try {
+    return await call
+  } finally {
+    clearTimeout(timer)
+    if (!late) slow.delete(source)
+  }
+}
+
 /** For tests. */
 export function clearStockVolumeCache() {
   cache.clear()
   reading.clear()
+  slow.clear()
 }
 
 /** Resolves when the reads running now are done. For tests. */
@@ -112,7 +130,7 @@ type EvmToken = Exclude<StockToken, SolanaToken>
 async function readSolana(asked: SolanaToken[], along: SolanaToken[]) {
   const tokens = [...asked, ...along]
   try {
-    const answer = await fetchJupiterTokens(tokens.map(token => token.address))
+    const answer = await timed('Jupiter', fetchJupiterTokens(tokens.map(token => token.address)))
     const byMint = new Map(answer.map(entry => [entry.id, entry]))
     tokens.forEach(token => save(token, jupiterVolume(byMint.get(token.address))))
   } catch (error) {
@@ -122,7 +140,7 @@ async function readSolana(asked: SolanaToken[], along: SolanaToken[]) {
 
 async function readEvm(token: EvmToken) {
   try {
-    const pools = await fetchDexScreenerPools(POOL_CHAINS[token.chainId], token.address)
+    const pools = await timed('DexScreener', fetchDexScreenerPools(POOL_CHAINS[token.chainId], token.address))
     save(token, dexScreenerVolume(pools, token.address))
   } catch (error) {
     failed('DexScreener', [token], error)
@@ -162,8 +180,9 @@ export async function getStockVolumes(tokens: StockToken[], next: SolanaToken[] 
   }
   for (const token of due) if (token.chainId !== 'solana') track([token], readEvm(token as EvmToken))
 
-  // Only a token with nothing saved is waited for.
-  const unread = tokens.filter(token => !cache.has(stockKey(token))).map(token => reading.get(stockKey(token)))
+  // Only a token with nothing saved is waited for, and not from a source that is slow now.
+  const unread = tokens.filter(token => !cache.has(stockKey(token)) && !slow.has(sourceOf(token)))
+    .map(token => reading.get(stockKey(token)))
   if (unread.length) await atMost(STOCK_VOLUME_WAIT_MS, Promise.all(unread))
   return tokens.map(token => cache.get(stockKey(token))?.volume ?? null)
 }
