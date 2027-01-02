@@ -10,6 +10,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import dynamic from 'next/dynamic';
 import { useConnectModal } from '@rainbow-me/rainbowkit';
 import { FaEye, FaSave } from 'react-icons/fa';
+import { FiEye } from 'react-icons/fi';
 import SettingsService, { ExchangeId, EXCHANGES, Settings } from '@/lib/settingsService';
 import { isWalletAddress } from '@/lib/walletAddress';
 import EthereumAddress from './EthereumAddress';
@@ -124,7 +125,8 @@ const PortfolioView = ({ settings, onSources, checkAnother }: PortfolioViewProps
   const currency = useDisplayCurrency()
   // Small to look at, but 44px high to tap.
   const sourcesButton = <button type='button' className='group flex min-h-11 flex-none cursor-pointer items-center' onClick={onSources}>
-    <span className='rounded border border-[#B89F7D] px-2 py-1 text-sm group-hover:border-primary'>
+    <span className='flex items-center gap-1.5 rounded border border-[#B89F7D] px-2 py-1 text-sm group-hover:border-primary'>
+      <FiEye aria-hidden className='size-4 flex-none text-white' />
       Watchlist ({SettingsService.countSources(settings)})
     </span>
   </button>
